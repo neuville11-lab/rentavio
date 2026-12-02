@@ -693,7 +693,7 @@
     background:var(--bg-soft);
   }
   .badge.neo{border-color:var(--teal-soft-line);color:var(--teal);background:var(--teal-soft);}
-  .badge.pending{border-color:#E8C9A6;color:#8A5700;background:#FFF3DA;}
+  .badge.pending{border-color:#E8C9A6;color:#8A5700;background:#FFF3DA;}.badge.expired{border-color:#F0C6C1;color:#9C332A;background:#FCEBE8;}
   .badge.top{
     background:var(--teal-bright);
     color:#053b32;
@@ -2183,7 +2183,7 @@ const DATA =[
     "producto": "Cuenta Remunerada (nuevos clientes)",
     "rate": 3.25,
     "rateLabel": "TAE durante 1 año",
-    "desc": "3,25% TAE (3,20% TIN) durante un año para nuevos clientes con el código OPEN325 que traigan Bizum, sin exigir nómina. Hasta 200€ netos adicionales por dos recibos mensuales diferentes cargados y no devueltos: 20€ netos al mes durante un máximo de 10 meses. Alta hasta el 30/11/2026.",
+    "desc": "Promoción de captación al 3,25% TAE (3,20% TIN) durante un año con Bizum y hasta 200€ netos por recibos. La contratación con código OPEN325 terminó el 30/11/2026. No se ha verificado una prórroga; comprueba la campaña vigente antes de abrir cuenta.",
     "cap": "Desde 1€ y sin límite máximo",
     "condiciones": [
       [
@@ -2207,8 +2207,8 @@ const DATA =[
         "Hasta 200€ netos; 2 recibos mensuales cargados; alta hasta 30/11/2026"
       ]
     ],
-    "verdict": "El 3,25% TAE exige Bizum, no nómina ni recibos. Los dos recibos mensuales corresponden al bono adicional de hasta 200€ netos y deben cargarse sin devolución.",
-    "deadline": "Código OPEN325 hasta 30/11/2026",
+    "verdict": "Promoción vencida el 30/11/2026. No presentar el 3,25% TAE ni el bono de recibos como disponibles hasta confirmar nuevas condiciones oficiales.",
+    "deadline": "Vencida 30/11/2026; nueva vigencia por confirmar",
     "top": false,
     "sinCondicion": false,
     "montoMin": 1,
@@ -2223,7 +2223,8 @@ const DATA =[
     "extranjero": false,
     "dificultad": 2,
     "url": "https://www.openbank.es/cuenta-remunerada",
-    "actualizado": "20/11/2026"
+    "actualizado": "02/12/2026",
+    "status": "expired"
   },
   {
     "cat": "remunerada",
@@ -3599,7 +3600,7 @@ const DATA =[
     "producto": "Depósito Extra 12 meses (nuevos ingresos)",
     "rate": 2.88,
     "rateLabel": "TAE 12 meses",
-    "desc": "Depósito Extra CBNK a 12 meses: 2,88% TAE (2,85% TIN), desde 20.000€ y sin máximo publicado. Requiere incremento de saldo; intereses trimestrales. La oferta oficial está vigente hasta el 30/11/2026. Cancelación total o parcial con pérdida del 75% de los intereses percibidos sobre el importe cancelado.",
+    "desc": "Depósito Extra a 12 meses: 2,88% TAE, desde 20.000€, incremento de saldo e intereses trimestrales. La oferta indicada terminó el 30/11/2026; no se ha verificado renovación. La cancelación anticipada implica pérdida de parte de los intereses según las condiciones.",
     "cap": "Desde 20.000€; sin máximo publicado",
     "condiciones": [
       [
@@ -3623,8 +3624,8 @@ const DATA =[
         "Pérdida del 75% de los intereses percibidos"
       ]
     ],
-    "verdict": "La oferta se ha prorrogado hasta el 30/11/2026. Si cancelas anticipadamente, pierdes el 75% de los intereses percibidos sobre la parte cancelada.",
-    "deadline": "Hasta el 30/11/2026",
+    "verdict": "Oferta vencida el 30/11/2026; comprobar si CBNK la ha renovado antes de considerarla disponible.",
+    "deadline": "Vencido 30/11/2026; renovación por confirmar",
     "top": false,
     "sinCondicion": false,
     "montoMin": 20000,
@@ -3636,7 +3637,8 @@ const DATA =[
     "extranjero": false,
     "dificultad": 2,
     "url": "https://cbnk.es/personas/depositos/Deposito-extra-a-12-meses",
-    "actualizado": "16/11/2026"
+    "actualizado": "02/12/2026",
+    "status": "expired"
   },
   {
     "cat": "deposito",
@@ -4189,7 +4191,7 @@ const DATA =[
     "producto": "Depósito nuevos clientes 12 meses",
     "rate": 2.8,
     "rateLabel": "TAE 12 meses",
-    "desc": "Depósito Flexible Avantio para nuevos clientes, de 30.000€ a 300.000€, liquidación al vencimiento. Puede cancelarse; antes de seis meses se aplica el tipo de cancelación de las condiciones.",
+    "desc": "Oferta consultada para nuevos clientes: 2,80% TAE entre 30.000€ y 300.000€, con liquidación al vencimiento y cancelación bajo las condiciones del producto. La vigencia publicada terminó el 30/11/2026; no se ha verificado renovación.",
     "cap": "30.000€ – 300.000€",
     "condiciones": [
       [
@@ -4205,8 +4207,8 @@ const DATA =[
         "Hasta 30/11/2026"
       ]
     ],
-    "verdict": "Oferta para nuevos clientes hasta el 30/11/2026. La cancelación anticipada reduce la remuneración.",
-    "deadline": "Oferta hasta 30/11/2026",
+    "verdict": "Oferta vencida el 30/11/2026. Confirmar producto y condiciones actuales antes de publicar una nueva rentabilidad.",
+    "deadline": "Vencido 30/11/2026; nueva oferta por confirmar",
     "top": false,
     "sinCondicion": true,
     "montoMin": 30000,
@@ -4218,7 +4220,8 @@ const DATA =[
     "extranjero": false,
     "dificultad": 2,
     "url": "https://avantio.bancamarch.es/es/cuentas-y-depositos/deposito-12-meses/",
-    "actualizado": "16/11/2026"
+    "actualizado": "02/12/2026",
+    "status": "expired"
   },
   {
     "cat": "deposito",
@@ -6744,7 +6747,7 @@ const DATA =[
     "producto": "Depósito nuevos clientes 6 meses",
     "rate": 2.26,
     "rateLabel": "TAE 6 meses",
-    "desc": "Depósito a 6 meses para nuevos clientes al 2,26% TAE, con importe mínimo de 30.000€, según la documentación recibida.",
+    "desc": "Oferta consultada para nuevos clientes: 2,26% TAE desde 30.000€. La vigencia publicada terminó el 30/11/2026; no se ha verificado renovación.",
     "cap": "Desde 30.000€",
     "condiciones": [
       [
@@ -6764,10 +6767,10 @@ const DATA =[
         "Sí"
       ]
     ],
-    "verdict": "Oferta para nuevos clientes hasta el 30/11/2026. La cancelación anticipada reduce la remuneración.",
-    "deadline": "Oferta hasta 30/11/2026",
+    "verdict": "Oferta vencida el 30/11/2026. Confirmar producto y condiciones actuales antes de publicar una nueva rentabilidad.",
+    "deadline": "Vencido 30/11/2026; nueva oferta por confirmar",
     "url": "https://avantio.bancamarch.es/es/cuentas-y-depositos/deposito-6-meses/",
-    "actualizado": "16/11/2026",
+    "actualizado": "02/12/2026",
     "top": false,
     "sinCondicion": true,
     "montoMin": 30000,
@@ -6779,7 +6782,8 @@ const DATA =[
     ],
     "requiereNomina": false,
     "extranjero": false,
-    "dificultad": 1
+    "dificultad": 1,
+    "status": "expired"
   },
   {
     "cat": "deposito",
@@ -7539,6 +7543,7 @@ function render(){
         ? '<span class="badge nomina-rec">Nómina recomendada</span>'
         : '<span class="badge nomina-libre">Sin nómina</span>';
     const pendingBadge = item.status === 'pending' ? '<span class="badge pending">Pendiente de confirmar</span>' : '';
+    const expiredBadge = item.status === 'expired' ? '<span class="badge expired">Oferta vencida</span>' : '';
     const dif = item.dificultad || 1;
     const difInfo = DIFICULTAD_INFO[dif];
     const difBars = [1,2,3,4].map(n => `<span class="dif-bar ${n <= dif ? 'filled' : ''}" style="${n <= dif ? `background:${difInfo.color}` : ''}"></span>`).join('');
@@ -7552,6 +7557,7 @@ function render(){
             <span class="badge ${item.tipo === 'neobanco' ? 'neo' : ''}">${tipoLabel}</span>
             ${nominaBadge}
             ${pendingBadge}
+            ${expiredBadge}
             ${item.top ? '<span class="badge top">Destacada</span>' : ''}
             ${item.tipo === 'fondo' ? '<span class="badge">Capital en riesgo</span>' : ''}
           </div>
