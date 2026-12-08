@@ -450,14 +450,9 @@
   @media(max-width:600px){.revision-note{align-items:flex-start;flex-direction:column;gap:2px;}}
   .controls{
     padding:32px 0 0;
-    position:sticky;
-    top:61px;
+    position:static;
     background:var(--bg);
-    z-index:40;
     border-bottom:1px solid transparent;
-  }
-  .controls.is-stuck{
-    border-bottom-color:var(--line);
   }
   .tabs{
     display:flex;
@@ -7654,12 +7649,6 @@ document.getElementById('resetFilters').addEventListener('click', () => {
   document.querySelectorAll('.wopt').forEach(option => option.classList.remove('selected'));
   document.getElementById('resultsHero').style.display = 'none';
   render();
-});
-
-// sticky shadow on controls
-const controls = document.getElementById('controls');
-window.addEventListener('scroll', () => {
-  controls.classList.toggle('is-stuck', window.scrollY > 380);
 });
 
 // ===================== WIZARD LOGIC =====================
