@@ -366,7 +366,7 @@ $("g-local-import").addEventListener("click",async()=>{
 async function bootAuth(){
  if(!window.supabase?.createClient||!window.rentavioGananciasConfig){gate("No se ha podido cargar el acceso. Recarga la página.");return;}
  const {url,publicKey}=window.rentavioGananciasConfig;
- client=window.supabase.createClient(url,publicKey,{auth:{flowType:"pkce",storageKey:"rentavio-ganancias-auth-v1",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
+ client=window.supabase.createClient(url,publicKey,{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
  const callback=new URLSearchParams(location.search);
  client.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(event!=="INITIAL_SESSION")void readSession(session);},0);});
  const {data,error}=await client.auth.getSession();
