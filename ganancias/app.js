@@ -677,26 +677,6 @@ $("entry-form").addEventListener("submit", async (event) => {
   finally { busy = false; $("save-entry").disabled = false; $("save-entry").innerHTML = 'Guardar ganancia <span>✳</span>'; }
 });
 
-function downloadBackup(){
- const url=URL.createObjectURL(new Blob([JSON.stringify({format:"rentavio-ganancias-v1",...state},null,2)],{type:"application/json"}));
- const a=document.createElement("a");a.href=url;a.download=`rentavio-ganancias-${localDate(new Date())}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
-}
-$("backup-download").addEventListener("click",downloadBackup);
-$("backup-import").addEventListener("click",()=>$("backup-file").click());
-$("backup-file").addEventListener("change",async e=>{
- const file=e.target.files?.[0];e.target.value="";if(!file)return;
- try{
-  if(file.size>8*1024*1024)throw Error("La copia supera 8 MB.");
-  const data=JSON.parse(await file.text());if(data.format!=="rentavio-ganancias-v1")throw Error("Elige una copia de Ganancias de Rentavio."); validate(data);
-  const merge=(a,b)=>{const ids=new Set(a.map(x=>x.id));return [...a,...b.filter(x=>!ids.has(x.id))]};
-  const next={entries:merge(state.entries,data.entries),sales:merge(state.sales,data.sales)};
-  const n=next.entries.length+next.sales.length-state.entries.length-state.sales.length;
-  if(!n){toast("La copia no contiene registros nuevos.");return;}
-  if(!window.confirm(`Se añadirán ${n} registros, sin sustituir los actuales. ¿Importar?`))return;
-  await commit(next);toast(`Importados: ${n} registros.`);
- }catch(e){toast(e.message||"No se pudo importar la copia.");}
-});
-
 function gate(message){closeModal();closeSaleModal(true);closeSalePhoto();hide("app");show("g-auth");$("g-auth-status").textContent=message;}
 function googleUser(u){const m=u?.app_metadata||{};return m.provider==="google"||(Array.isArray(m.providers)&&m.providers.includes("google"));}
 async function readSession(session){
