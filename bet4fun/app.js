@@ -1221,3 +1221,69 @@ uploadZone.addEventListener('drop', event => { event.preventDefault(); uploadZon
 initializeCloud().catch(error => { showCloudGate('No se pudo conectar con Google: ' + (error?.message || 'error inesperado'), true); setCloudStatus('Error de conexión', true); });
 
 
+
+
+function mergeBet4funBackup(raw, current) {
+  if (raw?.format !== 'bet4fun-bets-v1' || !Array.isArray(raw.bets) || raw.bets.length > 20000 || !Array.isArray(current)) throw new Error('Elige una copia válida de Bet4fun.');
+  const result = current.slice();
+  const ids = new Set(current.map(bet => bet.id));
+  const fields = ['id','date','event','eventAt','eventDate','reviewAfter','type','sport','player','placed','promoEligible','promoStatus','result','actualProfit','isFreebetSingle','freebetValue','note','noteCreatedAt','noteMonth','verificationMethod','verifiedAt'];
+  const legFields = ['odds','stake','profit','region','outcome','bookmaker','selection','humanError','errorImpact'];
+  const pick = (obj, keys) => Object.fromEntries(keys.filter(k => Object.hasOwn(obj,k) && (obj[k] === null || ['string','number','boolean'].includes(typeof obj[k]))).map(k => [k,obj[k]]));
+  let added = 0, skipped = 0;
+  for (const data of raw.bets) {
+    if (!data || typeof data.id !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(data.id) || typeof data.event !== 'string' || !data.event.trim() || typeof data.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data.date) || !Array.isArray(data.legs) || !data.legs.length || data.legs.length > 50 || !data.legs.every(l => l && typeof l.bookmaker === 'string' && typeof l.selection === 'string' && [l.odds,l.stake,l.profit].every(v => typeof v === 'number' && Number.isFinite(v)))) throw new Error('La copia contiene una apuesta no válida. No se ha importado nada.');
+    if (ids.has(data.id)) { skipped++; continue; }
+    const bet = pick(data, fields);
+    bet.placed = bet.placed ?? true;
+    bet.promoEligible = bet.promoEligible ?? false;
+    bet.promoStatus = bet.promoStatus || (bet.promoEligible ? 'pending' : 'none');
+    bet.legs = data.legs.map(l => ({humanError:false,errorImpact:0,...pick(l,legFields)}));
+    result.push(bet); ids.add(data.id); added++;
+  }
+  return {result,added,skipped};
+}
+
+(() => {
+  const toolbar = document.querySelector('.period-row');
+  if (!toolbar) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'secondary-button';
+  button.textContent = 'Importar copia';
+  const picker = document.createElement('input');
+  picker.type = 'file';
+  picker.accept = '.json,application/json';
+  picker.hidden = true;
+  toolbar.append(button, picker);
+  button.addEventListener('click', () => picker.click());
+  picker.addEventListener('change', async () => {
+    const file = picker.files?.[0];
+    picker.value = '';
+    if (!file) return;
+    try {
+      if (file.size > 8 * 1024 * 1024) throw new Error('La copia supera los 8 MB.');
+      let backup;
+      try { backup = JSON.parse(await file.text()); } catch { throw new Error('No se pudo leer el archivo JSON.'); }
+      const initial = mergeBet4funBackup(backup, JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
+      if (!initial.added) {
+        window.alert('No hay apuestas nuevas en esta copia. No se ha cambiado nada.');
+        return;
+      }
+      if (!window.confirm('Se añadirán ' + initial.added + ' apuestas y se omitirán ' + initial.skipped + ' duplicadas. Tus registros actuales se conservan. ¿Importar?')) return;
+      const merged = mergeBet4funBackup(backup, JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
+      if (merged.added !== initial.added || merged.skipped !== initial.skipped) throw new Error('Los registros cambiaron en otra pestaña. Vuelve a seleccionar la copia.');
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged.result));
+      bets = merged.result;
+      updateDashboard();
+      const toast = document.querySelector('#toast');
+      if (toast) {
+        toast.textContent = 'Importadas: ' + merged.added + ' · Duplicadas omitidas: ' + merged.skipped;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 4500);
+      }
+    } catch (error) {
+      window.alert(error?.message || 'No se pudo importar la copia.');
+    }
+  });
+})();
