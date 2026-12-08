@@ -100,3 +100,5 @@ body[data-rv="ganancias"] .g-status{display:inline-block;font-size:10px;font-wei
 .sale-thumb-hint{max-width:70px;text-align:center;padding:3px;color:var(--rv-muted)}
 .sale-thumb-hint[hidden]{display:none}
 @media(max-width:520px){.sale-thumb-frame{width:76px;height:70px}}
+.g-sales-undated strong{color:var(--rv-section-ink);font-weight:750}
+.g-sales-undated p{margin:8px 0 5px}

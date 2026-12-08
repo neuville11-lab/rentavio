@@ -11,6 +11,9 @@ const key = "rentavio-ganancias-v1";
 let selectedMonth = monthKey(new Date()), entries = [], salesItems = [], activeSource = "Todos", activeSalesFilter = "all", busy = false, entryEdit = null, saleEdit = null;
 let state={entries:[],sales:[]}, client=null, user=null, revision=0, epoch=0, savingCloud=false;
 const validDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0,10) === s;
+const validMonth = x => typeof x==="string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(x);
+const bookedOn = item => validDate(item.saleDate) ? item.saleDate : validDate(item.accountDate) ? item.accountDate : validMonth(item.accountDate) ? item.accountDate+"-01" : "";
+const unbookedSale = item => item.status==="sold" && !bookedOn(item);
 const validId = x => typeof x === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(x);
 const cents = (n) => Number.isInteger(n) && Math.abs(n) <= 1000000000;
 const note = x => typeof x === "string" && x.length <= 300;
@@ -38,7 +41,8 @@ function saleOk(x){
  const cb=x.cashback;
  if(cb!==null&&!(cb&&nonnegative(cb.amount)&&cb.amount>0&&(Object.hasOwn(cashbackNames,cb.platform)&&cb.label===""||cb.platform==="other"&&textField(cb.label,70))))return false;
  if(x.photo!==null&&!photoIdOk(x.photo))return false;
- if(x.origin==="closet")return x.purchaseDate===""&&x.listedDate===""&&x.saleDate==="";
+ if(x.origin==="closet")return x.purchaseDate===""&&x.listedDate===""&&x.saleDate===""
+    &&(x.accountDate===undefined||x.accountDate===""||x.status==="sold"&&(validMonth(x.accountDate)||validDate(x.accountDate)));
  return validDate(x.purchaseDate)&&(x.listedDate===""||validDate(x.listedDate)&&x.listedDate>=x.purchaseDate)
    &&(x.status!=="sold"||validDate(x.saleDate)&&x.saleDate>=durationStart(x));
 }
@@ -71,7 +75,7 @@ async function update(bucket,item,id){
 }
 function hydrate(){
  salesItems=state.sales.slice().sort((a,b)=>(b.saleDate||b.purchaseDate).localeCompare(a.saleDate||a.purchaseDate));
- entries=[...state.entries,...salesItems.filter(x=>x.status==="sold"&&validDate(x.saleDate)).map(x=>({id:"sale:"+x.id,date:x.saleDate,source:"Ventas",title:x.title,note:x.note,amountCents:saleProfit(x),status:"settled",fromSale:true}))].sort((a,b)=>b.date.localeCompare(a.date));
+ entries=[...state.entries,...salesItems.filter(x=>x.status==="sold"&&bookedOn(x)).map(x=>({id:"sale:"+x.id,date:bookedOn(x),monthOnly:!x.saleDate&&validMonth(x.accountDate),source:"Ventas",title:x.title,note:x.note,amountCents:saleProfit(x),status:"settled",fromSale:true}))].sort((a,b)=>b.date.localeCompare(a.date));
  render(); renderSales();
 }
 const confirmed = rows => rows.filter(x=>x.status!=="pending");
@@ -289,13 +293,34 @@ async function removeSalePhoto(uid,id){
 }
 
 
+function renderSalesAccounting(){
+ const sold=salesItems.filter(x=>x.status==="sold");
+ const left=sold.filter(unbookedSale);
+ $("sales-all-time").textContent="Ventas online · beneficio acumulado: "+currency(sold.reduce((n,x)=>n+saleProfit(x),0));
+ $("sales-unbooked").classList.toggle("hidden",!left.length);
+ $("sales-undated").textContent=left.length===1?"1 venta antigua aún no tiene mes asignado.":left.length+" ventas antiguas aún no tienen mes asignado.";
+ $("sales-book-month").textContent="Sumar a "+formatMonth(selectedMonth);
+}
+$("sales-book-month").addEventListener("click",async()=>{
+ const button=$("sales-book-month"), month=selectedMonth;
+ const left=state.sales.filter(unbookedSale);
+ if(!user||!left.length)return;
+ if(!window.confirm("¿Sumar "+left.length+(left.length===1?" venta de armario a ":" ventas de armario a ")+formatMonth(month)+"? No se añadirá una fecha de venta."))return;
+ button.disabled=true;
+ try{
+  await commit({...state,sales:state.sales.map(x=>unbookedSale(x)?{...x,accountDate:month}:x)});
+  toast("Ventas incluidas en "+formatMonth(month)+".");
+ }catch(e){toast(e.message||"No se pudo actualizar el resumen.");}
+ finally{button.disabled=false;}
+});
 function render() {
   const thisMonth = entries.filter((entry) => entry.date.startsWith(selectedMonth));
   const total = sum(thisMonth);
+  renderSalesAccounting();
   const previousMonth = offsetMonth(selectedMonth, -1);
   const previousTotal = sum(entries.filter((entry) => entry.date.startsWith(previousMonth)));
   $("month-label").textContent = formatMonth(selectedMonth);
-  $("gain-today").textContent = " · Hoy: " + currency(sum(entries.filter(x=>x.date===localDate(new Date()))));
+  $("gain-today").textContent = " · Hoy: " + currency(sum(entries.filter(x=>!x.monthOnly&&x.date===localDate(new Date()))));
   $("total-value").textContent = currency(total);
   $("count-value").textContent = String(thisMonth.length);
   $("count-caption").textContent = thisMonth.length === 1 ? "movimiento este mes" : "movimientos este mes";
@@ -338,7 +363,7 @@ function renderRows(rows) {
   $("filter-pills").innerHTML = ["Todos", ...sources].map((source) => `<button type="button" class="filter-pill ${activeSource === source ? "selected" : ""}" data-quick-filter="${escapeHtml(source)}" aria-pressed="${activeSource === source}">${source === "Todos" ? "Todo" : escapeHtml(source)}</button>`).join("");
   document.querySelectorAll("[data-quick-filter]").forEach((button) => button.addEventListener("click", () => { activeSource = button.dataset.quickFilter; render(); }));
   $("records-subtitle").textContent = activeSource === "Todos" ? `Un vistazo a lo que has sumado en ${formatMonth(selectedMonth)}.` : `${activeSource} · ${formatMonth(selectedMonth)}`;
-  $("entries-body").innerHTML = shown.map((entry) => `<tr><td>${escapeHtml(formatDate(entry.date))}</td><td><span class="origin-tag"><i style="background:${colors[entry.source] || colors.Otros}"></i>${escapeHtml(entry.source)}</span></td><td class="concept">${escapeHtml(entry.title)}</td><td>${escapeHtml(entry.note || "—")}</td><td class="amount-cell">${escapeHtml(currency(entry.amountCents))}${entry.status==="pending"?" <small class=\"g-status\">Pendiente</small>":""}</td><td>${entry.fromSale?'<span class="g-status">Del inventario</span>':editButtons(entry,false)}${entry.fromSale?'':`<button class="delete-row" data-delete="${escapeHtml(entry.id)}" title="Borrar movimiento" aria-label="Borrar ${escapeHtml(entry.title)}">×</button>`}</td></tr>`).join("");
+  $("entries-body").innerHTML = shown.map((entry) => `<tr><td>${escapeHtml(entry.monthOnly?formatMonth(entry.date.slice(0,7)):formatDate(entry.date))}</td><td><span class="origin-tag"><i style="background:${colors[entry.source] || colors.Otros}"></i>${escapeHtml(entry.source)}</span></td><td class="concept">${escapeHtml(entry.title)}</td><td>${escapeHtml(entry.note || "—")}</td><td class="amount-cell">${escapeHtml(currency(entry.amountCents))}${entry.status==="pending"?" <small class=\"g-status\">Pendiente</small>":""}</td><td>${entry.fromSale?'<span class="g-status">Del inventario</span>':editButtons(entry,false)}${entry.fromSale?'':`<button class="delete-row" data-delete="${escapeHtml(entry.id)}" title="Borrar movimiento" aria-label="Borrar ${escapeHtml(entry.title)}">×</button>`}</td></tr>`).join("");
   $("entry-count").textContent = `${shown.length} ${shown.length === 1 ? "movimiento" : "movimientos"}`;
   $("table-total").textContent = currency(sum(shown));
   if (!rows.length) show("empty-state"); else hide("empty-state");
@@ -360,9 +385,6 @@ function renderSales() {
  $("sales-capital").textContent=currency(stock);$("sales-realized").textContent=currency(realized);$("sales-potential").textContent=currency(potential);
  $("sales-realized").className="sales-result"+(realized<0?" loss":"");$("sales-potential").className="sales-result"+(potential<0?" loss":"");
  $("sales-days").textContent=timed.length?Math.round(timed.reduce((a,b)=>a+b,0)/timed.length)+" días":"—";
- const undated=sold.filter(x=>!validDate(x.saleDate)), net=undated.reduce((n,x)=>n+saleProfit(x),0);
- $("sales-undated").classList.toggle("hidden",!undated.length);
- $("sales-undated").textContent=undated.length?"Ventas de armario sin fecha: "+currency(net)+" de resultado neto. Incluidas en Ventas online, no en este mes.":"";
  const search=$("sales-search").value.trim().toLocaleLowerCase("es-ES");
  const filters=[["all","Todos",salesItems.length],["active","En venta",available.length],["sold","Vendidos",sold.length]];
  $("sales-filters").innerHTML=filters.map(([key,label,count])=>'<button type="button" class="filter-pill '+(activeSalesFilter===key?"selected":"")+'" data-sale-filter="'+key+'" aria-pressed="'+(activeSalesFilter===key)+'">'+label+'<span>'+count+'</span></button>').join("");
@@ -438,7 +460,8 @@ $("sale-form").addEventListener("submit",async event=>{
   purchaseDate:dated?f.purchaseDate.value:"",listedDate:dated?f.listedDate.value:"",saleDate:dated&&sold?f.saleDate.value:"",
   expenses:expenseRows().map(r=>{const type=r.querySelector("[data-cost-type]").value;return {type,label:type==="other"?r.querySelector("[data-cost-label]").value.trim():"",amount:fieldMoney(r.querySelector("[data-cost-amount]"))};}),
   cashback:f.hasCashback.checked?{platform:f.platform.value,label:f.platform.value==="other"?f.platformOther.value.trim():"",amount:fieldMoney(f.cashbackAmount)}:null,
-  photo:photoRemoved?null:oldPhoto
+  photo:photoRemoved?null:oldPhoto,
+  accountDate:!dated&&sold?(saleEdit?.status==="sold"?(saleEdit.accountDate||saleEdit.saleDate||""):localDate(new Date())):""
  };
  const error=(message)=>{$("sale-form-error").textContent=message;show("sale-form-error");};
  if(dated&&item.listedDate&&item.listedDate<item.purchaseDate){error("La publicación no puede ser anterior a la compra.");return;}
