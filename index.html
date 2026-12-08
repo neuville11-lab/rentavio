@@ -1197,23 +1197,18 @@ footer{border-color:var(--line)}
 
 <link rel="stylesheet" href="/rentavio-estilo-v2.css?v=2">
 <style id="savings-compact-opening">
-.savings-shortcut{display:flex;align-items:center;padding-top:12px;padding-bottom:0}
+.savings-shortcut{display:flex;align-items:center;margin:0 0 8px}
 .savings-page-title{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .savings-shortcut-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid #22262a;border-radius:10px;background:#22262a;color:#fff;text-decoration:none;font-size:13px;font-weight:750}
 .savings-shortcut-link:hover{background:#39312a;color:#fff}
 .savings-shortcut-link:focus-visible{outline:2px solid #a3600d;outline-offset:3px}
 body[data-rv="cuentas"] #controls{padding-top:12px}
-@media(max-width:600px){.savings-shortcut{padding-top:8px}body[data-rv="cuentas"] #controls{padding-top:8px}}
+@media(max-width:600px){body[data-rv="cuentas"] #controls{padding-top:8px}}
 </style>
 </head>
 <body data-rv="cuentas">
 
 <header class="rv-header"><div class="rv-inner"><a class="rv-brand" href="/" aria-label="Rentavio, inicio"><span class="rv-logo" aria-hidden="true">R</span>Rentavio</a><div class="rv-rail-label">Explorar</div><nav class="rv-nav" aria-label="Navegación principal"><a href="/" aria-current="page"><span class="rv-index" aria-hidden="true">01</span>Cuentas y depósitos</a><a href="/promociones.html"><span class="rv-index" aria-hidden="true">02</span>Promociones</a><a href="/inversion.html"><span class="rv-index" aria-hidden="true">03</span>Inversión</a><a href="/bet4fun/"><span class="rv-index" aria-hidden="true">04</span>Bet4fun</a><a href="/ganancias/"><span class="rv-index" aria-hidden="true">05</span>Ganancias</a><a href="/blog.html"><span class="rv-index" aria-hidden="true">06</span>Blog</a></nav></div></header>
-
-<div class="wrap savings-shortcut">
-  <h1 class="savings-page-title">Cuentas y depósitos</h1>
-  <a class="savings-shortcut-link" href="/simulador.html">Calcular mi rendimiento <span aria-hidden="true">→</span></a>
-</div>
 
 <!-- ===================== WIZARD ===================== -->
 <section class="wizard" id="wizardSection" style="display:none;">
@@ -1375,6 +1370,10 @@ body[data-rv="cuentas"] #controls{padding-top:12px}
 
 <section class="results" id="resultsSection">
   <div class="wrap">
+    <div class="savings-shortcut">
+      <h1 class="savings-page-title">Cuentas y depósitos</h1>
+      <a class="savings-shortcut-link" href="/simulador.html">Calcular mi rendimiento <span aria-hidden="true">→</span></a>
+    </div>
     <div class="results-count" id="resultsCount">125 ofertas</div>
     <div class="rv-list-labels" aria-hidden="true"><span>Entidad y producto</span><span>Rentabilidad</span><span>Condiciones y acceso</span></div>
     <div id="cardContainer"></div>
