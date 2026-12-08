@@ -11,24 +11,22 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/rentavio-estilo-v2.css?v=2">
-  <link rel="stylesheet" href="./styles.css?v=7">
+  <link rel="stylesheet" href="./styles.css?v=8">
 </head>
 <body data-rv="ganancias">
 <header class="rv-header"><div class="rv-inner"><a class="rv-brand" href="/" aria-label="Rentavio, inicio"><span class="rv-logo" aria-hidden="true">R</span>Rentavio</a><div class="rv-rail-label">Explorar</div><nav class="rv-nav" aria-label="Navegación principal"><a href="/"><span class="rv-index" aria-hidden="true">01</span>Cuentas y depósitos</a><a href="/promociones.html"><span class="rv-index" aria-hidden="true">02</span>Promociones</a><a href="/inversion.html"><span class="rv-index" aria-hidden="true">03</span>Inversión</a><a href="/bet4fun/"><span class="rv-index" aria-hidden="true">04</span>Bet4fun</a><a href="/ganancias/" aria-current="page"><span class="rv-index" aria-hidden="true">05</span>Ganancias</a><a href="/blog.html"><span class="rv-index" aria-hidden="true">06</span>Blog</a></nav></div></header>
   <section id="g-auth" class="g-auth"><article><small>05 / ÁREA PERSONAL</small><h1>Ganancias</h1><p>Usa la misma cuenta de Google que en Bet4fun. Si ya tienes la sesión abierta en este navegador, entrarás directamente.</p><button id="g-google" type="button" disabled>Entrar o registrarme con Google</button><p id="g-auth-status" role="status">Comprobando la sesión…</p></article></section>
 <main id="app" class="app-shell hidden">
     <nav class="g-tabs" aria-label="Secciones de Ganancias">
-      <a id="nav-overview" class="active" href="#overview-view">Resumen</a>
-      <button id="nav-movements" type="button">Movimientos</button>
-      <button type="button" data-category="Surebets">Surebets</button>
-      <button type="button" data-category="Promociones">Promociones</button>
-      <button id="nav-sales" type="button">Ventas online</button>
+      <a id="nav-overview" data-g-view="overview" class="active" href="#resumen" aria-current="page">Resumen</a>
+      <a id="nav-surebets" data-g-view="surebets" href="#surebets">Surebets</a>
+      <a id="nav-promociones" data-g-view="promociones" href="#promociones">Promociones</a>
+      <a id="nav-sales" data-g-view="sales" href="#ventas">Ventas online</a>
     </nav>
 
     <div class="main-area">
       <header class="topbar"><div class="breadcrumb">Ganancias <span>/</span> <b>Resumen</b></div><div class="user-chip"><div id="avatar" class="avatar">R</div><span id="user-name">Este navegador</span><span class="online-dot" aria-hidden="true"></span><button id="g-signout" class="g-signout" type="button">Cerrar sesión</button></div></header>
       <div class="content">
-        <div class="g-sales-undated"><strong id="sales-all-time"></strong><div id="sales-unbooked" class="hidden"><p id="sales-undated"></p><button id="sales-book-month" class="g-edit" type="button"></button></div></div>
         <div id="demo-banner" class="demo-banner hidden"><span>✳ VISTA PREVIA</span><b>Datos de ejemplo</b><i>Los cambios aquí son temporales y no se sincronizan.</i></div>
         <div class="gain-tools"><span>Registro privado de tu cuenta <b id="gain-today"></b></span><div><button id="g-local-import" type="button" hidden>Traer datos del navegador</button><button id="backup-download" type="button">Descargar copia</button><button id="backup-import" type="button">Importar copia</button><input id="backup-file" type="file" accept=".json,application/json" hidden></div></div>
         <div id="overview-view">
@@ -39,6 +37,7 @@
           <article class="small-stat"><div class="small-stat-head"><span>MOVIMIENTOS ANOTADOS</span><span class="stat-symbol symbol-lilac">↗</span></div><div id="count-value" class="small-value">0</div><div id="count-caption" class="small-caption">movimientos este mes</div><div id="count-dots" class="count-dots"></div></article>
           <article class="small-stat average-card"><div class="small-stat-head"><span>MEDIA POR MOVIMIENTO</span><span class="stat-symbol symbol-peach">◌</span></div><div id="average-value" class="small-value">0,00 €</div><div class="small-caption">por cada movimiento</div><div class="average-mark">≈</div></article>
         </section>
+        <div class="g-sales-undated"><strong id="sales-all-time"></strong><div id="sales-unbooked" class="hidden"><p id="sales-undated"></p><button id="sales-book-month" class="g-edit" type="button"></button></div></div>
         <section class="visual-grid">
           <article class="panel trend-panel"><div class="panel-head"><div><h3>Tu balance, mes a mes</h3><p>Seis meses de progreso</p></div><span class="panel-badge">EVOLUCIÓN</span></div><p id="pending-amount" class="gain-pending" aria-live="polite"></p><div id="chart" class="chart"></div><div class="chart-bottom"><span><i class="legend-dot"></i> Ganancias registradas</span><span id="chart-total">—</span></div></article>
           <article class="panel source-panel"><div class="panel-head"><div><h3>De dónde viene</h3><p>Reparto de tus ingresos</p></div><span class="ring-symbol">◌</span></div><div id="source-list" class="source-list"></div><div id="source-empty" class="source-empty hidden">Aquí aparecerán tus fuentes<br>cuando anotes una ganancia.</div></article>
@@ -50,6 +49,22 @@
           <div class="table-foot"><span id="entry-count">0 movimientos</span><span>TOTAL <b id="table-total">0,00 €</b></span></div>
         </section>
         </div>
+        <section id="surebets-view" class="g-category-view g-category-surebets hidden" aria-labelledby="surebets-heading">
+          <header class="g-category-head"><div><p>REGISTRO DE RESULTADOS</p><h1 id="surebets-heading">Surebets</h1><span>Anota tus resultados netos y separa los confirmados de los pendientes.</span></div><button id="surebets-add" type="button" class="add-button"><span aria-hidden="true">＋</span> Anotar surebet</button></header>
+          <div class="g-category-period"><button type="button" class="g-edit" data-g-month="-1" aria-label="Mes anterior">←</button><strong id="surebets-month"></strong><button type="button" class="g-edit" data-g-month="1" aria-label="Mes siguiente">→</button></div>
+          <div class="g-category-metrics"><article><span>RESULTADO NETO CONFIRMADO</span><strong id="surebets-confirmed">—</strong></article><article><span>RESULTADO PENDIENTE</span><strong id="surebets-pending">—</strong></article></div>
+          <article class="panel g-category-list"><h2>Tus surebets</h2><p id="surebets-empty" class="g-category-empty hidden">Todavía no hay registros en este mes.</p>
+            <div class="table-wrap"><table aria-label="Tus surebets"><thead><tr><th>FECHA</th><th>CONCEPTO</th><th>ESTADO</th><th>NOTA</th><th>IMPORTE NETO</th><th></th></tr></thead><tbody id="surebets-rows"></tbody></table></div>
+          </article>
+        </section>
+        <section id="promociones-view" class="g-category-view g-category-promociones hidden" aria-labelledby="promociones-heading">
+          <header class="g-category-head"><div><p>SEGUIMIENTO DE RECOMPENSAS</p><h1 id="promociones-heading">Promociones</h1><span>Lleva un registro de las promociones y de lo que ya te han abonado.</span></div><button id="promociones-add" type="button" class="add-button"><span aria-hidden="true">＋</span> Anotar promoción</button></header>
+          <div class="g-category-period"><button type="button" class="g-edit" data-g-month="-1" aria-label="Mes anterior">←</button><strong id="promociones-month"></strong><button type="button" class="g-edit" data-g-month="1" aria-label="Mes siguiente">→</button></div>
+          <div class="g-category-metrics"><article><span>IMPORTE NETO CONFIRMADO</span><strong id="promociones-confirmed">—</strong></article><article><span>POR CONFIRMAR</span><strong id="promociones-pending">—</strong></article></div>
+          <article class="panel g-category-list"><h2>Tus promociones</h2><p id="promociones-empty" class="g-category-empty hidden">Todavía no hay registros en este mes.</p>
+            <div class="table-wrap"><table aria-label="Tus promociones"><thead><tr><th>FECHA</th><th>CONCEPTO</th><th>ESTADO</th><th>NOTA</th><th>IMPORTE NETO</th><th></th></tr></thead><tbody id="promociones-rows"></tbody></table></div>
+          </article>
+        </section>
         <section id="sales-view" class="sales-view hidden">
           <div class="sales-heading"><div><span class="eyebrow dark-eyebrow">INVENTARIO Y BENEFICIO <span class="eyebrow-stars">✳</span></span><h1>Ventas online</h1><p>Tus productos, lo que te han costado y lo que realmente te queda de cada venta.</p></div><button id="sale-add" class="add-button"><span>＋</span> Añadir artículo</button></div>
           <div class="sales-metrics">
@@ -71,7 +86,7 @@
     </div>
   </main>
 
-  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-backdrop" id="modal-close-bg"></div><form id="entry-form" class="modal-card"><div class="modal-head"><div><span class="eyebrow dark-eyebrow">NUEVO MOVIMIENTO</span><h2 id="modal-title">Suma una buena.</h2></div><button type="button" id="modal-close" class="modal-close" aria-label="Cerrar">×</button></div><label>¿Cuándo?<input name="date" type="date" required></label><label>¿De dónde viene?<select name="source"><option>Surebets</option><option>Promociones</option><option>Ventas</option><option>Otros</option></select></label><label>Estado<select name="status"><option value="settled">Confirmado</option><option value="pending">Pendiente</option></select></label><label>Concepto<input name="title" type="text" maxlength="100" placeholder="Ej. Surebet fútbol, venta de zapatillas…" required></label><label>Resultado neto <span class="label-muted">en euros, admite pérdidas</span><div class="money-input"><input name="amount" type="number" min="-10000000" max="10000000" step="0.01" inputmode="decimal" placeholder="0,00" required><span>€</span></div></label><label>Una nota para tu yo del futuro <span class="label-muted">opcional</span><textarea name="note" rows="2" maxlength="300" placeholder="Un detalle que quieras recordar…"></textarea></label><p id="form-error" class="form-error hidden"></p><div class="modal-actions"><button type="button" id="cancel-entry" class="cancel-button">Ahora no</button><button type="submit" id="save-entry" class="save-button">Guardar ganancia <span>✳</span></button></div></form></div>
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-backdrop" id="modal-close-bg"></div><form id="entry-form" class="modal-card"><div class="modal-head"><div><span class="eyebrow dark-eyebrow">NUEVO MOVIMIENTO</span><h2 id="modal-title">Suma una buena.</h2></div><button type="button" id="modal-close" class="modal-close" aria-label="Cerrar">×</button></div><label>¿Cuándo?<input name="date" type="date" required></label><label id="entry-source-field">¿De dónde viene?<select name="source"><option>Surebets</option><option>Promociones</option><option>Ventas</option><option>Otros</option></select></label><label>Estado<select name="status"><option value="settled">Confirmado</option><option value="pending">Pendiente</option></select></label><label>Concepto<input name="title" type="text" maxlength="100" placeholder="Ej. Surebet fútbol, venta de zapatillas…" required></label><label>Resultado neto <span class="label-muted">en euros, admite pérdidas</span><div class="money-input"><input name="amount" type="number" min="-10000000" max="10000000" step="0.01" inputmode="decimal" placeholder="0,00" required><span>€</span></div></label><label>Una nota para tu yo del futuro <span class="label-muted">opcional</span><textarea name="note" rows="2" maxlength="300" placeholder="Un detalle que quieras recordar…"></textarea></label><p id="form-error" class="form-error hidden"></p><div class="modal-actions"><button type="button" id="cancel-entry" class="cancel-button">Ahora no</button><button type="submit" id="save-entry" class="save-button">Guardar ganancia <span>✳</span></button></div></form></div>
   <dialog id="sale-photo-viewer" class="sale-photo-viewer" aria-labelledby="sale-photo-title">
     <div class="sale-photo-frame">
       <header><h2 id="sale-photo-title"></h2><button id="sale-photo-viewer-close" type="button" class="g-edit" autofocus>Cerrar <span aria-hidden="true">×</span></button></header>
@@ -144,7 +159,7 @@
   <button id="floating-add" class="floating-add" aria-label="Anotar una ganancia"><span>＋</span><b>Nueva ganancia</b><i>✳</i></button>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
-<script defer src="./app.js?v=7"></script>
+<script defer src="./app.js?v=8"></script>
 </body>
 </html>
 

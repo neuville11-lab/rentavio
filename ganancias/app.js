@@ -329,7 +329,7 @@ function render() {
   chip.textContent = previousTotal > 0 ? `${total >= previousTotal ? "+" : ""}${Math.round((total - previousTotal) / previousTotal * 100)}%` : (total ? "NUEVO" : "—");
   chip.style.background = total >= previousTotal ? "var(--lime)" : "#ffb2a1";
   $("count-dots").innerHTML = Array.from({ length: Math.min(thisMonth.length, 14) }, () => "<i></i>").join("");
-  $("pending-amount").textContent = thisMonth.some(x=>x.status==="pending") ? `Pendiente de confirmar: ${currency(thisMonth.filter(x=>x.status==="pending").reduce((n,x)=>n+x.amountCents,0))}` : ""; renderChart(); renderSources(confirmed(thisMonth)); renderRows(thisMonth);
+  $("pending-amount").textContent = thisMonth.some(x=>x.status==="pending") ? `Pendiente de confirmar: ${currency(thisMonth.filter(x=>x.status==="pending").reduce((n,x)=>n+x.amountCents,0))}` : ""; renderChart(); renderSources(confirmed(thisMonth)); renderRows(thisMonth); renderCategoryViews();
 }
 
 function renderChart() {
@@ -368,7 +368,7 @@ function renderRows(rows) {
   $("table-total").textContent = currency(sum(shown));
   if (!rows.length) show("empty-state"); else hide("empty-state");
   if (rows.length && !shown.length) $("entries-body").innerHTML = `<tr><td colspan="6" style="text-align:center;padding:30px;color:#9c97a5">No hay coincidencias con esa búsqueda.</td></tr>`;
-  document.querySelectorAll("[data-edit-entry]").forEach(button=>button.addEventListener("click",()=>openModal(button.dataset.editEntry)));
+  $("entries-body").querySelectorAll("[data-edit-entry]").forEach(button=>button.addEventListener("click",()=>openModal(button.dataset.editEntry)));
   document.querySelectorAll("[data-delete]").forEach((button) => button.addEventListener("click", () => void removeEntry(button.dataset.delete)));
 }
 
@@ -422,19 +422,43 @@ async function removeSale(id){
 }
 
 
-function setView(view) {
-  const sales = view === "sales";
-  if(sales && location.hash!=="#ventas")history.replaceState(null,"",location.pathname+location.search+"#ventas");
-  if(!sales && location.hash==="#ventas")history.replaceState(null,"",location.pathname+location.search);
-  $("overview-view").classList.toggle("hidden", sales);
-  $("sales-view").classList.toggle("hidden", !sales);
-  $("nav-overview").classList.toggle("active", !sales);
-  $("nav-sales").classList.toggle("active", sales);
-  $("nav-movements").classList.remove("active");
-  document.querySelector(".breadcrumb b").textContent = sales ? "Ventas online" : "Resumen";
-  window.scrollTo({ top: 0, behavior: "smooth" });
+const sectionViews={
+ overview:{hash:"resumen",label:"Resumen"},
+ surebets:{hash:"surebets",label:"Surebets",single:"surebet"},
+ promociones:{hash:"promociones",label:"Promociones",single:"promoción"},
+ sales:{hash:"ventas",label:"Ventas online"}
+};
+const categoryKeys=["surebets","promociones"];
+let entryScope="";
+const viewFromHash=()=>Object.keys(sectionViews).find(key=>"#"+sectionViews[key].hash===location.hash)||"overview";
+
+function setView(view,writeHash=false){
+ const target=sectionViews[view]||sectionViews.overview;
+ if(writeHash&&location.hash!=="#"+target.hash)history.pushState(null,"",location.pathname+location.search+"#"+target.hash);
+ for(const key of Object.keys(sectionViews)){
+  const on=key===view, tab=$("nav-"+key);
+  $(key+"-view").classList.toggle("hidden",!on);
+  tab.classList.toggle("active",on);
+  if(on)tab.setAttribute("aria-current","page");else tab.removeAttribute("aria-current");
+ }
+ document.querySelector(".breadcrumb b").textContent=target.label;
+ window.scrollTo({top:0,behavior:"instant"});
 }
 
+function renderCategoryViews(){
+ for(const key of categoryKeys){
+  const cfg=sectionViews[key],rows=entries.filter(x=>x.source===cfg.label&&x.date.startsWith(selectedMonth));
+  const settled=sum(rows),pending=rows.filter(x=>x.status==="pending").reduce((n,x)=>n+x.amountCents,0);
+  $(key+"-month").textContent=formatMonth(selectedMonth);
+  $(key+"-confirmed").textContent=currency(settled);
+  $(key+"-pending").textContent=currency(pending);
+  $(key+"-confirmed").classList.toggle("loss",settled<0);
+  $(key+"-pending").classList.toggle("loss",pending<0);
+  $(key+"-empty").classList.toggle("hidden",rows.length>0);
+  const tbody=$(key+"-rows");
+  tbody.innerHTML=rows.map(x=>'<tr><td>'+escapeHtml(formatDate(x.date))+'</td><td class="concept">'+escapeHtml(x.title)+'</td><td>'+(x.status==="pending"?'<span class="g-status">Pendiente</span>':"Confirmado")+'</td><td>'+escapeHtml(x.note||"—")+'</td><td class="amount-cell">'+escapeHtml(currency(x.amountCents))+'</td><td>'+editButtons(x,false)+' <button type="button" class="delete-row" data-category-delete="'+escapeHtml(x.id)+'" aria-label="Borrar '+escapeHtml(x.title)+'">×</button></td></tr>').join("");
+ }
+}
 
 $("sale-photo-input").addEventListener("change",()=>{
  const f=$("sale-photo-input"), file=f.files?.[0];
@@ -487,10 +511,23 @@ $("sale-form").addEventListener("submit",async event=>{
 });
 
 
-$("nav-overview").addEventListener("click", (event) => { event.preventDefault(); setView("overview"); });
-$("nav-sales").addEventListener("click", () => { setView("sales"); });
-$("nav-movements").addEventListener("click", (event) => { event.preventDefault(); setView("overview"); $("nav-overview").classList.remove("active"); $("nav-movements").classList.add("active"); window.setTimeout(() => $("movimientos").scrollIntoView({ behavior: "smooth", block: "start" }), 80); });
-document.querySelectorAll("[data-category]").forEach(button=>button.addEventListener("click",()=>{ activeSource=button.dataset.category; setView("overview"); render(); $("movimientos").scrollIntoView({behavior:"smooth"}); }));
+document.querySelectorAll("[data-g-view]").forEach(link=>link.addEventListener("click",event=>{
+ if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+ event.preventDefault();setView(link.dataset.gView,true);
+}));
+window.addEventListener("hashchange",()=>{if(user)setView(viewFromHash());});
+document.querySelectorAll("[data-g-month]").forEach(button=>button.addEventListener("click",()=>{
+ selectedMonth=offsetMonth(selectedMonth,Number(button.dataset.gMonth));render();
+}));
+for(const key of categoryKeys){
+ $(key+"-add").addEventListener("click",()=>openModal(null,key));
+ $(key+"-rows").addEventListener("click",event=>{
+  const edit=event.target.closest("[data-edit-entry]");
+  const remove=event.target.closest("[data-category-delete]");
+  if(edit)openModal(edit.dataset.editEntry,key);
+  if(remove)void removeEntry(remove.dataset.categoryDelete);
+ });
+}
 $("sale-add").addEventListener("click", openSaleModal);
 $("sales-empty-add").addEventListener("click", openSaleModal);
 $("sale-close").addEventListener("click", closeSaleModal);
@@ -508,12 +545,19 @@ $("export").addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" })); const link = document.createElement("a"); link.href = url; link.download = `rentavio-ganancias-${selectedMonth}.csv`; link.click(); URL.revokeObjectURL(url);
 });
 
-function openModal(id = null) {
- const form=$("entry-form"); form.reset(); entryEdit=typeof id==="string"?state.entries.find(x=>x.id===id)||null:null;
- form.elements.date.value=entryEdit?.date||localDate(new Date());
- if(entryEdit){for(const k of ["source","title","note","status"]) form.elements[k].value=entryEdit[k];form.elements.amount.value=entryEdit.amountCents/100;}
- else if(sources.includes(activeSource)) form.elements.source.value=activeSource;
- $("modal-title").textContent=entryEdit?"Editar movimiento":"Anotar movimiento"; hide("form-error"); show("modal"); form.elements.title.focus();
+function openModal(id=null,section=""){
+ if(busy)return;
+ const form=$("entry-form");form.reset();entryEdit=typeof id==="string"?state.entries.find(x=>x.id===id)||null:null;
+ const cfg=categoryKeys.includes(section)?sectionViews[section]:null;
+ entryScope=cfg?.label||"";
+ $("entry-source-field").hidden=Boolean(cfg);
+ form.elements.date.value=entryEdit?.date||(selectedMonth===monthKey(new Date())?localDate(new Date()):selectedMonth+"-01");
+ if(entryEdit){
+  for(const key of ["source","title","note","status"])form.elements[key].value=entryEdit[key];
+  form.elements.amount.value=entryEdit.amountCents/100;
+ }else if(entryScope||sources.includes(activeSource))form.elements.source.value=entryScope||activeSource;
+ $("modal-title").textContent=cfg?(entryEdit?"Editar ":"Anotar ")+cfg.single:entryEdit?"Editar movimiento":"Anotar movimiento";
+ hide("form-error");show("modal");form.elements.title.focus();
 }
 function closeModal() { hide("modal"); }
 $("add-open").addEventListener("click", openModal); $("empty-add").addEventListener("click", openModal);
@@ -522,15 +566,15 @@ $("modal-close").addEventListener("click", closeModal); $("cancel-entry").addEve
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") { closeModal(); closeSaleModal(); } });
 $("entry-form").addEventListener("submit", async (event) => {
   event.preventDefault(); if (busy) return;
-  const form = new FormData(event.currentTarget); const amount = Number(form.get("amount"));
-  const date = String(form.get("date")); const source = String(form.get("source")); const title = String(form.get("title")).trim(); const note = String(form.get("note")).trim();
+  const element=event.currentTarget; const form=new FormData(element); const amount = Number(form.get("amount"));
+  const date = String(form.get("date")); const source=entryScope||String(form.get("source")); const title = String(form.get("title")).trim(); const note = String(form.get("note")).trim();
   if (!sources.includes(source) || !Number.isFinite(amount) || amount === 0 || !title || !validDate(date)) return;
   busy = true; $("save-entry").disabled = true; $("save-entry").textContent = "Guardando…";
   try {
     const id=entryEdit?.id||crypto.randomUUID();
     selectedMonth=date.slice(0,7); activeSource="Todos";
     await update("entries",{id,date,source,title,amountCents:Math.round(amount*100),note:note.slice(0,300),status:String(form.get("status"))},id);
-    closeModal(); event.currentTarget.reset(); toast("Movimiento guardado.");
+    closeModal(); element.reset(); toast("Movimiento guardado.");
   } catch (error) { console.error(error); $("form-error").textContent = error.message || "No se pudo guardar."; show("form-error"); }
   finally { busy = false; $("save-entry").disabled = false; $("save-entry").innerHTML = 'Guardar ganancia <span>✳</span>'; }
 });
@@ -561,7 +605,7 @@ async function readSession(session){
  if(session?.user && user?.id===session.user.id)return;
  const generation=++epoch;
  user=null;state=blank();revision=0;entries=[];salesItems=[];photoObserver?.disconnect();photoURLs.clear();
- $("entries-body").replaceChildren();$("sales-body").replaceChildren();
+ $("entries-body").replaceChildren();$("sales-body").replaceChildren();for(const key of categoryKeys)$(key+"-rows").replaceChildren();
  gate(session?.user?"Abriendo tu registro…":"");$("g-google").disabled=Boolean(session?.user);
  if(!session?.user)return;
  try{
@@ -575,7 +619,7 @@ async function readSession(session){
   selectedMonth=monthKey(new Date());activeSource="Todos";activeSalesFilter="all";$("search").value="";$("sales-search").value="";
   try{$("g-local-import").hidden=!localStorage.getItem(key);}catch{$("g-local-import").hidden=true;}
   $("user-name").textContent="Cuenta de Google";$("avatar").textContent="G";
-  hide("g-auth");show("app");setView(location.hash==="#ventas"?"sales":"overview");hydrate();
+  hide("g-auth");show("app");setView(viewFromHash());hydrate();
  }catch(e){if(generation!==epoch)return;user=null;gate(e.message||"No se pudo comprobar el acceso.");$("g-google").disabled=false;}
 }
 $("g-google").addEventListener("click",async()=>{
