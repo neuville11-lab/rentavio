@@ -165,6 +165,36 @@ async function getPhotoURL(id){
  if(photoURLs.size>240)photoURLs.delete(photoURLs.keys().next().value);
  return url;
 }
+let viewerToken=0;
+function closeSalePhoto(){
+ const dialog=$("sale-photo-viewer"), img=$("sale-photo-full");
+ viewerToken++;img.hidden=true;img.onload=null;img.onerror=null;img.removeAttribute("src");img.alt="";
+ $("sale-photo-title").textContent="";$("sale-photo-status").textContent="";$("sale-photo-status").hidden=false;
+ if(dialog.open)dialog.close();
+}
+async function openSalePhoto(id){
+ const item=state.sales.find(x=>x.id===id);
+ if(!user||!photoIdOk(item?.photo))return;
+ const dialog=$("sale-photo-viewer"), img=$("sale-photo-full"), status=$("sale-photo-status"), token=++viewerToken;
+ $("sale-photo-title").textContent=item.title;img.alt="Foto de "+item.title;
+ status.hidden=false;status.textContent="Cargando foto…";img.hidden=true;
+ if(!dialog.open)dialog.showModal();
+ const isCurrent=()=>token===viewerToken&&dialog.open;
+ const failed=()=>{if(isCurrent()){img.hidden=true;status.hidden=false;status.textContent="No se ha podido abrir la foto. Cierra el visor e inténtalo otra vez.";}};
+ const url=await getPhotoURL(item.photo);
+ if(!isCurrent())return;
+ if(!url){failed();return;}
+ img.onload=()=>{if(isCurrent()){img.hidden=false;status.hidden=true;}};
+ img.onerror=failed;img.src=url;
+}
+$("sales-body").addEventListener("click",event=>{
+ const button=event.target.closest("[data-view-sale]");
+ if(button)void openSalePhoto(button.dataset.viewSale);
+});
+$("sale-photo-viewer-close").addEventListener("click",closeSalePhoto);
+$("sale-photo-viewer").addEventListener("cancel",event=>{event.preventDefault();closeSalePhoto();});
+$("sale-photo-viewer").addEventListener("click",event=>{if(event.target===event.currentTarget)closeSalePhoto();});
+
 function watchSalePhotos(){
  if(photoObserver)photoObserver.disconnect();
  const imgs=$("sales-body").querySelectorAll("img[data-photo]");
@@ -319,7 +349,7 @@ function renderSales() {
   const dates=noDates?"De mi armario":["Compra "+formatDate(x.purchaseDate),x.listedDate&&"Publicado "+formatDate(x.listedDate),done&&"Venta "+formatDate(x.saleDate)].filter(Boolean).join(" · ");
   const expenseInfo=[x.shippingCents&&"Envío "+currency(x.shippingCents),...extrasFor(x).map(e=>costLabel(e)+" "+currency(e.amount))].filter(Boolean).join(" · ");
   const cb=x.cashback;const logo=cb&&Object.hasOwn(cashbackNames,cb.platform)?'<img src="./cashback/'+cb.platform+'.png" alt="">':"";
-  const thumb=photoIdOk(x.photo)?'<img class="sale-thumb" data-photo="'+x.photo+'" alt="" hidden>':"";
+  const thumb=photoIdOk(x.photo)?'<button type="button" class="sale-photo-trigger" data-view-sale="'+escapeHtml(x.id)+'" aria-label="Ampliar foto de '+escapeHtml(x.title)+'"><img class="sale-thumb" data-photo="'+x.photo+'" alt="" hidden><span>Ver foto</span></button>':"";
   return '<tr><td class="sale-product"><div class="sale-product-cell">'+thumb+'<div><strong>'+escapeHtml(x.title)+'</strong>'+(x.category?'<small>'+escapeHtml(x.category)+'</small>':"")+'<small>'+escapeHtml(dates)+'</small>'+(x.note?'<small>'+escapeHtml(x.note)+'</small>':"")+'</div></div></td>'+
     '<td><span class="sale-status '+x.status+'">'+(done?"Vendido":"En venta")+'</span></td>'+
     '<td>'+currency(x.purchaseCents)+'</td><td>'+(x.expectedCents?currency(x.expectedCents):"—")+'</td><td>'+(done?currency(x.saleCents):"—")+'</td>'+
@@ -477,7 +507,7 @@ $("backup-file").addEventListener("change",async e=>{
  }catch(e){toast(e.message||"No se pudo importar la copia.");}
 });
 
-function gate(message){closeModal();closeSaleModal(true);hide("app");show("g-auth");$("g-auth-status").textContent=message;}
+function gate(message){closeModal();closeSaleModal(true);closeSalePhoto();hide("app");show("g-auth");$("g-auth-status").textContent=message;}
 function googleUser(u){const m=u?.app_metadata||{};return m.provider==="google"||(Array.isArray(m.providers)&&m.providers.includes("google"));}
 async function readSession(session){
  if(session?.user && user?.id===session.user.id)return;

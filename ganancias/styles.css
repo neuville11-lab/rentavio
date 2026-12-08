@@ -79,3 +79,17 @@ body[data-rv="ganancias"] .g-status{display:inline-block;font-size:10px;font-wei
 .g-sales-undated{margin:0 0 14px;padding:10px 12px;border:1px solid var(--rv-line);border-radius:6px;background:var(--rv-paper);color:var(--rv-muted);font-size:12px}
 @media(max-width:520px){.sale-modal-card{max-height:calc(100dvh - 20px)}.sale-platforms label{min-height:40px}}
 
+
+.sale-photo-trigger{display:grid;justify-items:center;gap:3px;flex:none;min-width:57px;min-height:44px;padding:4px 5px;border:1px solid var(--rv-line);border-radius:6px;color:var(--rv-section-ink);background:var(--rv-paper);font:700 10px/1.2 var(--rv-sans);cursor:zoom-in}
+.sale-photo-trigger:hover{border-color:#9c85af;background:var(--rv-section)}
+.sale-photo-trigger:focus-visible,.sale-photo-frame button:focus-visible{outline:2px solid var(--rv-section-ink);outline-offset:2px}
+.sale-photo-trigger .sale-thumb{width:50px;height:50px}
+.sale-photo-viewer{padding:0;max-width:min(920px,94vw);max-height:92dvh;border:1px solid var(--rv-line);border-radius:10px;background:var(--rv-paper);color:var(--rv-ink);box-shadow:0 12px 50px #16162266;overflow:auto}
+.sale-photo-viewer::backdrop{background:#161622c7}
+.sale-photo-frame{padding:clamp(10px,2.4vw,20px)}
+.sale-photo-frame header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:10px}
+.sale-photo-frame h2{margin:0;font:750 clamp(16px,3vw,22px)/1.2 var(--rv-sans);overflow-wrap:anywhere;min-width:0}
+.sale-photo-frame button{min-height:44px;white-space:nowrap;flex:none;margin:0}
+.sale-photo-frame img:not([hidden]){display:block;width:min(820px,83vw);height:auto;max-height:73dvh;object-fit:contain;background:var(--rv-ivory);border-radius:6px}
+.sale-photo-frame [hidden]{display:none!important}
+.sale-photo-frame p{max-width:55ch;margin:0;padding:12px 0;color:var(--rv-muted)}

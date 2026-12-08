@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/rentavio-estilo-v2.css?v=2">
-  <link rel="stylesheet" href="./styles.css?v=4">
+  <link rel="stylesheet" href="./styles.css?v=5">
 </head>
 <body data-rv="ganancias">
 <header class="rv-header"><div class="rv-inner"><a class="rv-brand" href="/" aria-label="Rentavio, inicio"><span class="rv-logo" aria-hidden="true">R</span>Rentavio</a><div class="rv-rail-label">Explorar</div><nav class="rv-nav" aria-label="Navegación principal"><a href="/"><span class="rv-index" aria-hidden="true">01</span>Cuentas y depósitos</a><a href="/promociones.html"><span class="rv-index" aria-hidden="true">02</span>Promociones</a><a href="/inversion.html"><span class="rv-index" aria-hidden="true">03</span>Inversión</a><a href="/bet4fun/"><span class="rv-index" aria-hidden="true">04</span>Bet4fun</a><a href="/ganancias/" aria-current="page"><span class="rv-index" aria-hidden="true">05</span>Ganancias</a><a href="/blog.html"><span class="rv-index" aria-hidden="true">06</span>Blog</a></nav></div></header>
@@ -72,6 +72,13 @@
   </main>
 
   <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-backdrop" id="modal-close-bg"></div><form id="entry-form" class="modal-card"><div class="modal-head"><div><span class="eyebrow dark-eyebrow">NUEVO MOVIMIENTO</span><h2 id="modal-title">Suma una buena.</h2></div><button type="button" id="modal-close" class="modal-close" aria-label="Cerrar">×</button></div><label>¿Cuándo?<input name="date" type="date" required></label><label>¿De dónde viene?<select name="source"><option>Surebets</option><option>Promociones</option><option>Ventas</option><option>Otros</option></select></label><label>Estado<select name="status"><option value="settled">Confirmado</option><option value="pending">Pendiente</option></select></label><label>Concepto<input name="title" type="text" maxlength="100" placeholder="Ej. Surebet fútbol, venta de zapatillas…" required></label><label>Resultado neto <span class="label-muted">en euros, admite pérdidas</span><div class="money-input"><input name="amount" type="number" min="-10000000" max="10000000" step="0.01" inputmode="decimal" placeholder="0,00" required><span>€</span></div></label><label>Una nota para tu yo del futuro <span class="label-muted">opcional</span><textarea name="note" rows="2" maxlength="300" placeholder="Un detalle que quieras recordar…"></textarea></label><p id="form-error" class="form-error hidden"></p><div class="modal-actions"><button type="button" id="cancel-entry" class="cancel-button">Ahora no</button><button type="submit" id="save-entry" class="save-button">Guardar ganancia <span>✳</span></button></div></form></div>
+  <dialog id="sale-photo-viewer" class="sale-photo-viewer" aria-labelledby="sale-photo-title">
+    <div class="sale-photo-frame">
+      <header><h2 id="sale-photo-title"></h2><button id="sale-photo-viewer-close" type="button" class="g-edit" autofocus>Cerrar <span aria-hidden="true">×</span></button></header>
+      <p id="sale-photo-status" role="status"></p>
+      <img id="sale-photo-full" alt="" hidden>
+    </div>
+  </dialog>
   <div id="sale-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sale-modal-title">
     <div class="modal-backdrop" id="sale-close-bg"></div>
     <form id="sale-form" class="modal-card sale-modal-card">
@@ -137,7 +144,7 @@
   <button id="floating-add" class="floating-add" aria-label="Anotar una ganancia"><span>＋</span><b>Nueva ganancia</b><i>✳</i></button>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
-<script defer src="./app.js?v=4"></script>
+<script defer src="./app.js?v=5"></script>
 </body>
 </html>
 
