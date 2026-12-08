@@ -197,15 +197,40 @@ $("sale-photo-viewer").addEventListener("click",event=>{if(event.target===event.
 
 function watchSalePhotos(){
  if(photoObserver)photoObserver.disconnect();
- const imgs=$("sales-body").querySelectorAll("img[data-photo]");
- const load=(img)=>{void getPhotoURL(img.dataset.photo).then(url=>{
-  if(url&&img.isConnected){img.src=url;img.hidden=false;}
- });};
- if(!("IntersectionObserver" in window)){imgs.forEach(load);return;}
- photoObserver=new IntersectionObserver(items=>{
-  for(const item of items)if(item.isIntersecting){photoObserver.unobserve(item.target);load(item.target);}
+ const imgs=Array.from($("sales-body").querySelectorAll("img[data-photo]"));
+ const load=async img=>{
+  const id=img.dataset.photo, uid=user?.id, marker=epoch, frame=img.parentElement, hint=frame.querySelector(".sale-thumb-hint");
+  const current=()=>img.isConnected&&marker===epoch&&user?.id===uid;
+  const unavailable=()=>{
+   if(!current())return;
+   img.hidden=true;img.removeAttribute("src");hint.textContent="Foto no disponible";hint.hidden=false;
+  };
+  if(!uid)return;
+  const url=await getPhotoURL(id);
+  if(!current())return;
+  if(!url){unavailable();return;}
+  img.onload=()=>{if(current()){img.hidden=false;hint.hidden=true;}};
+  img.onerror=async()=>{
+   if(!current())return;
+   img.onerror=unavailable;
+   photoURLs.delete(photoPath(uid,id));
+   const fresh=await getPhotoURL(id);
+   if(!current())return;
+   if(!fresh||fresh===url){unavailable();return;}
+   img.src=fresh;
+  };
+  img.src=url;
+ };
+ // Show the first rows even if the table was rendered while its tab was hidden.
+ for(const img of imgs.slice(0,12))void load(img);
+ const rest=imgs.slice(12);
+ if(!rest.length)return;
+ if(!("IntersectionObserver" in window)){rest.forEach(load);return;}
+ const observer=new IntersectionObserver(items=>{
+  for(const item of items)if(item.isIntersecting){observer.unobserve(item.target);void load(item.target);}
  },{rootMargin:"180px"});
- imgs.forEach(img=>photoObserver.observe(img));
+ photoObserver=observer;
+ rest.forEach(img=>observer.observe(img));
 }
 function syncSaleForm(){
  const f=saleFields(), sold=f.status.value==="sold", dated=f.origin.value!=="closet", cb=f.hasCashback.checked;
@@ -349,7 +374,7 @@ function renderSales() {
   const dates=noDates?"De mi armario":["Compra "+formatDate(x.purchaseDate),x.listedDate&&"Publicado "+formatDate(x.listedDate),done&&"Venta "+formatDate(x.saleDate)].filter(Boolean).join(" · ");
   const expenseInfo=[x.shippingCents&&"Envío "+currency(x.shippingCents),...extrasFor(x).map(e=>costLabel(e)+" "+currency(e.amount))].filter(Boolean).join(" · ");
   const cb=x.cashback;const logo=cb&&Object.hasOwn(cashbackNames,cb.platform)?'<img src="./cashback/'+cb.platform+'.png" alt="">':"";
-  const thumb=photoIdOk(x.photo)?'<button type="button" class="sale-photo-trigger" data-view-sale="'+escapeHtml(x.id)+'" aria-label="Ampliar foto de '+escapeHtml(x.title)+'"><img class="sale-thumb" data-photo="'+x.photo+'" alt="" hidden><span>Ver foto</span></button>':"";
+  const thumb=photoIdOk(x.photo)?'<button type="button" class="sale-photo-trigger" data-view-sale="'+escapeHtml(x.id)+'" aria-label="Ampliar foto de '+escapeHtml(x.title)+'"><span class="sale-thumb-frame"><img class="sale-thumb" data-photo="'+x.photo+'" alt="" decoding="async" hidden><span class="sale-thumb-hint">Cargando foto…</span></span><span>Ver foto</span></button>':"";
   return '<tr><td class="sale-product"><div class="sale-product-cell">'+thumb+'<div><strong>'+escapeHtml(x.title)+'</strong>'+(x.category?'<small>'+escapeHtml(x.category)+'</small>':"")+'<small>'+escapeHtml(dates)+'</small>'+(x.note?'<small>'+escapeHtml(x.note)+'</small>':"")+'</div></div></td>'+
     '<td><span class="sale-status '+x.status+'">'+(done?"Vendido":"En venta")+'</span></td>'+
     '<td>'+currency(x.purchaseCents)+'</td><td>'+(x.expectedCents?currency(x.expectedCents):"—")+'</td><td>'+(done?currency(x.saleCents):"—")+'</td>'+
