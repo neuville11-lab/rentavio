@@ -16,7 +16,34 @@ const cents = (n) => Number.isInteger(n) && Math.abs(n) <= 1000000000;
 const note = x => typeof x === "string" && x.length <= 300;
 const title = x => typeof x === "string" && x.trim().length > 0 && x.length <= 100;
 const entryOk = x => x && validId(x.id) && validDate(x.date) && sources.includes(x.source) && title(x.title) && note(x.note) && cents(x.amountCents) && x.amountCents !== 0 && ["settled","pending"].includes(x.status);
-const saleOk = x => x && validId(x.id) && title(x.title) && note(x.note) && validDate(x.purchaseDate) && [x.purchaseCents,x.expectedCents,x.saleCents,x.promotionCents].every(n=>cents(n)&&n>=0) && (x.status==="active" ? x.expectedCents>0 && x.saleCents===0 && x.saleDate==="" : x.status==="sold" && x.saleCents>0 && validDate(x.saleDate) && x.saleDate>=x.purchaseDate);
+const productTypes = ["resale", "closet"];
+const cashbackNames = {igraal:"iGraal",widilo:"Widilo",bestprice:"BestPrice"};
+const photoIdOk = x => typeof x === "string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(x);
+const textField = (x, max) => typeof x==="string" && x.trim().length>0 && x.length<=max;
+const nonnegative = n => cents(n) && n>=0;
+const extrasFor = x => x.version===2 ? x.expenses : x.promotionCents ? [{type:"featured",label:"",amount:x.promotionCents}] : [];
+const expenseTotal = x => (x.shippingCents||0) + extrasFor(x).reduce((n,e)=>n+e.amount,0);
+const netCost = x => x.purchaseCents + expenseTotal(x) - (x.cashback?.amount||0);
+const durationStart = x => x.listedDate || x.purchaseDate;
+const saleDuration = x => validDate(durationStart(x)) && validDate(x.saleDate) ? daysBetween(durationStart(x),x.saleDate) : null;
+const cashbackName = x => x.platform==="other" ? x.label : cashbackNames[x.platform];
+const costLabel = x => x.type==="other" ? x.label : "Destacado Vinted";
+
+function saleOk(x){
+ if(!x || !validId(x.id) || !title(x.title) || !note(x.note) || ![x.purchaseCents,x.expectedCents,x.saleCents,x.promotionCents].every(nonnegative))return false;
+ if(x.status==="active" ? !(x.expectedCents>0 && x.saleCents===0 && x.saleDate==="") : !(x.status==="sold" && x.saleCents>0))return false;
+ if(x.version===undefined) return validDate(x.purchaseDate) && (x.status!=="sold" || validDate(x.saleDate) && x.saleDate>=x.purchaseDate);
+ if(x.version!==2 || !productTypes.includes(x.origin) || !textField(x.category,70) || x.promotionCents!==0 || !nonnegative(x.shippingCents))return false;
+ if(!Array.isArray(x.expenses)||x.expenses.length>12||!x.expenses.every(e=>e&&nonnegative(e.amount)&&e.amount>0&&(e.type==="featured"&&e.label===""||e.type==="other"&&textField(e.label,90))))return false;
+ const cb=x.cashback;
+ if(cb!==null&&!(cb&&nonnegative(cb.amount)&&cb.amount>0&&(Object.hasOwn(cashbackNames,cb.platform)&&cb.label===""||cb.platform==="other"&&textField(cb.label,70))))return false;
+ if(x.photo!==null&&!photoIdOk(x.photo))return false;
+ if(x.origin==="closet")return x.purchaseDate===""&&x.listedDate===""&&x.saleDate==="";
+ return validDate(x.purchaseDate)&&(x.listedDate===""||validDate(x.listedDate)&&x.listedDate>=x.purchaseDate)
+   &&(x.status!=="sold"||validDate(x.saleDate)&&x.saleDate>=durationStart(x));
+}
+
+
 function validate(data) {
  if(!data || !Array.isArray(data.entries)||!Array.isArray(data.sales)||data.entries.length+data.sales.length>20000||!data.entries.every(entryOk)||!data.sales.every(saleOk)||new Set(data.entries.map(x=>x.id)).size!==data.entries.length||new Set(data.sales.map(x=>x.id)).size!==data.sales.length) throw Error("La copia no tiene un formato válido de Rentavio.");
 }
@@ -43,8 +70,8 @@ async function update(bucket,item,id){
  await commit({...state,[bucket]:next});
 }
 function hydrate(){
- salesItems=state.sales.slice().sort((a,b)=>b.purchaseDate.localeCompare(a.purchaseDate));
- entries=[...state.entries,...salesItems.filter(x=>x.status==="sold").map(x=>({id:"sale:"+x.id,date:x.saleDate,source:"Ventas",title:x.title,note:x.note,amountCents:saleProfit(x),status:"settled",fromSale:true}))].sort((a,b)=>b.date.localeCompare(a.date));
+ salesItems=state.sales.slice().sort((a,b)=>(b.saleDate||b.purchaseDate).localeCompare(a.saleDate||a.purchaseDate));
+ entries=[...state.entries,...salesItems.filter(x=>x.status==="sold"&&validDate(x.saleDate)).map(x=>({id:"sale:"+x.id,date:x.saleDate,source:"Ventas",title:x.title,note:x.note,amountCents:saleProfit(x),status:"settled",fromSale:true}))].sort((a,b)=>b.date.localeCompare(a.date));
  render(); renderSales();
 }
 const confirmed = rows => rows.filter(x=>x.status!=="pending");
@@ -58,42 +85,154 @@ function localDate(date) { return `${date.getFullYear()}-${String(date.getMonth(
 function offsetMonth(key, offset) { const date = new Date(`${key}-15T12:00:00`); date.setMonth(date.getMonth()+offset); return monthKey(date); }
 function monthBounds(key) { const start = new Date(`${key}-01T12:00:00`); const end = new Date(start); end.setMonth(end.getMonth()+1); return { start: localDate(start), end: localDate(end) }; }
 function daysBetween(start, end) { return Math.max(0, Math.round((new Date(`${end}T12:00:00`) - new Date(`${start}T12:00:00`)) / 86400000)); }
-function saleProfit(item) { return (item.status === "sold" ? item.saleCents : item.expectedCents) - item.purchaseCents - item.promotionCents; }
+function saleProfit(item) { return (item.status === "sold" ? item.saleCents : item.expectedCents) - netCost(item); }
 
-function openSaleModal(id = null) {
-  saleEdit = typeof id === "string" ? state.sales.find(x=>x.id===id) || null : null;
-  const form = $("sale-form"); form.reset();
-  form.elements.purchaseDate.value = saleEdit?.purchaseDate || localDate(new Date());
-  form.elements.promotion.value = saleEdit ? saleEdit.promotionCents/100 : 0;
-  if(saleEdit){
-    form.elements.title.value=saleEdit.title; form.elements.note.value=saleEdit.note;
-    form.elements.status.value=saleEdit.status; form.elements.purchase.value=saleEdit.purchaseCents/100;
-    form.elements.expected.value=saleEdit.expectedCents/100; form.elements.salePrice.value=saleEdit.saleCents/100;
-    form.elements.saleDate.value=saleEdit.saleDate;
+
+const bucket="rentavio-sales-photos";
+let draftPhoto=null, draftPhotoURL="", photoRemoved=false, photoObserver=null, photoRequestEpoch=0;
+const photoURLs=new Map();
+const saleForm=()=>$("sale-form");
+const saleFields=()=>saleForm().elements;
+const fieldMoney=e=>Math.round((Number(e.value)||0)*100);
+const expenseRows=()=>Array.from($("sale-expenses").children);
+const photoPath=(uid,id)=>uid+"/"+id+".jpg";
+
+function openSaleModal(id=null){
+ if(busy)return;
+ saleEdit=typeof id==="string"?state.sales.find(x=>x.id===id)||null:null;
+ const form=saleForm(), f=form.elements;
+ form.reset();
+ $("sale-expenses").replaceChildren();
+ $("sale-expense-add").disabled=false;
+ f.purchaseDate.value=localDate(new Date());
+ f.purchase.value="";
+ photoRemoved=false;setDraftPhoto(null);
+ if(saleEdit){
+  const x=saleEdit;
+  f.title.value=x.title;f.category.value=x.category||"";f.origin.value=x.origin||"resale";f.note.value=x.note;
+  f.status.value=x.status;f.purchase.value=x.purchaseCents/100;f.expected.value=x.expectedCents?x.expectedCents/100:"";f.salePrice.value=x.saleCents?x.saleCents/100:"";
+  f.purchaseDate.value=x.purchaseDate;f.listedDate.value=x.listedDate||"";f.saleDate.value=x.saleDate;
+  f.shipping.value=(x.shippingCents||0)/100;
+  for(const expense of extrasFor(x)) addExpense(expense);
+  if(x.cashback){f.hasCashback.checked=true;f.platform.value=x.cashback.platform;f.platformOther.value=x.cashback.label;f.cashbackAmount.value=x.cashback.amount/100;}
+  if(x.photo) showDraftSavedPhoto(x.photo);
+ }
+ $("sale-modal-title").textContent=saleEdit?"Editar artículo":"Añadir artículo";
+ hide("sale-form-error");syncSaleForm();updateSalePreview();show("sale-modal");f.title.focus();
+}
+function resetSalePhoto(){
+ photoRequestEpoch++;
+ if(draftPhotoURL)URL.revokeObjectURL(draftPhotoURL);
+ draftPhotoURL="";draftPhoto=null;
+ const img=$("sale-photo-preview");img.hidden=true;img.removeAttribute("src");
+ $("sale-photo-clear").hidden=true;
+}
+function closeSaleModal(force=false){
+ if(busy&&force!==true)return;
+ hide("sale-modal");resetSalePhoto();saleForm().reset();$("sale-expenses").replaceChildren();saleEdit=null;
+}
+function setDraftPhoto(file){
+ resetSalePhoto();
+ draftPhoto=file;
+ if(file){
+  draftPhotoURL=URL.createObjectURL(file);
+  const img=$("sale-photo-preview");img.src=draftPhotoURL;img.hidden=false;
+  $("sale-photo-clear").hidden=false;
+ }
+}
+function showDraftSavedPhoto(id){
+ const marker=photoRequestEpoch;
+ $("sale-photo-clear").hidden=false;
+ void getPhotoURL(id).then(url=>{
+  if(url&&marker===photoRequestEpoch&&!photoRemoved&&!draftPhoto){
+   const img=$("sale-photo-preview");img.src=url;img.hidden=false;
   }
-  $("sale-modal-title").textContent=saleEdit?"Editar artículo":"Añadir artículo";
-  hide("sale-form-error"); syncSaleStatus(); updateSalePreview(); show("sale-modal"); form.elements.title.focus();
+ });
 }
-function closeSaleModal() { hide("sale-modal"); }
-function syncSaleStatus() {
-  const sold = $("sale-status").value === "sold";
-  $("sold-fields").classList.toggle("hidden", !sold);
-  $("sale-form").elements.expected.required = !sold;
-  $("sale-form").elements.salePrice.required = sold;
-  $("sale-form").elements.saleDate.required = sold;
-  if (sold && !$("sale-form").elements.saleDate.value) $("sale-form").elements.saleDate.value = localDate(new Date());
+async function getPhotoURL(id){
+ if(!user||!client||!photoIdOk(id))return "";
+ const uid=user.id, marker=epoch, path=photoPath(uid,id), saved=photoURLs.get(path);
+ if(saved && saved.expires>Date.now()+30000)return saved.promise;
+ const promise=(async()=>{
+  try{
+   const {data,error}=await client.storage.from(bucket).createSignedUrl(path,300);
+   return !error&&marker===epoch&&user?.id===uid?data?.signedUrl||"":"";
+  }catch{return "";}
+ })();
+ photoURLs.set(path,{expires:Date.now()+285000,promise});
+ const url=await promise;
+ if(!url&&photoURLs.get(path)?.promise===promise)photoURLs.delete(path);
+ if(photoURLs.size>240)photoURLs.delete(photoURLs.keys().next().value);
+ return url;
 }
-function updateSalePreview() {
-  const form = $("sale-form").elements;
-  const status = form.status.value;
-  const basis = Number(status === "sold" ? form.salePrice.value : form.expected.value) || 0;
-  const profit = Math.round(basis * 100) - Math.round((Number(form.purchase.value) || 0) * 100) - Math.round((Number(form.promotion.value) || 0) * 100);
-  const box = $("sale-profit-preview");
-  box.classList.toggle("loss", profit < 0);
-  box.querySelector("span").textContent = status === "sold" ? "BENEFICIO REAL" : "BENEFICIO POTENCIAL";
-  box.querySelector("strong").textContent = `${profit < 0 ? "−" : "+"}${currency(Math.abs(profit))}`;
-  box.querySelector("small").textContent = status === "sold" ? "venta real − compra − gastos" : "estimado de venta − compra − gastos";
+function watchSalePhotos(){
+ if(photoObserver)photoObserver.disconnect();
+ const imgs=$("sales-body").querySelectorAll("img[data-photo]");
+ const load=(img)=>{void getPhotoURL(img.dataset.photo).then(url=>{
+  if(url&&img.isConnected){img.src=url;img.hidden=false;}
+ });};
+ if(!("IntersectionObserver" in window)){imgs.forEach(load);return;}
+ photoObserver=new IntersectionObserver(items=>{
+  for(const item of items)if(item.isIntersecting){photoObserver.unobserve(item.target);load(item.target);}
+ },{rootMargin:"180px"});
+ imgs.forEach(img=>photoObserver.observe(img));
 }
+function syncSaleForm(){
+ const f=saleFields(), sold=f.status.value==="sold", dated=f.origin.value!=="closet", cb=f.hasCashback.checked;
+ $("sale-date-fields").hidden=!dated;
+ $("sale-sold-date").hidden=!sold||!dated;
+ $("sale-price-field").hidden=!sold;
+ $("sale-estimated-field").hidden=sold;
+ $("sale-purchase-hint").textContent=dated?"en euros":"opcional, si recuerdas lo que pagaste";
+ f.purchase.required=dated;f.expected.required=!sold;f.salePrice.required=sold;
+ f.purchaseDate.required=dated;f.listedDate.required=false;f.saleDate.required=sold&&dated;
+ f.purchaseDate.disabled=!dated;f.listedDate.disabled=!dated;f.saleDate.disabled=!sold||!dated;
+ f.expected.disabled=sold;f.salePrice.disabled=!sold;
+ if(sold&&dated&&!f.saleDate.value)f.saleDate.value=localDate(new Date());
+ $("sale-cashback-fields").hidden=!cb;
+ const radios=Array.from(f.platform);
+ radios.forEach(el=>{el.required=cb;el.disabled=!cb;});
+ f.cashbackAmount.required=cb;f.cashbackAmount.disabled=!cb;
+ const other=cb&&f.platform.value==="other";
+ $("sale-platform-other").hidden=!other;f.platformOther.disabled=!other;f.platformOther.required=other;
+}
+function addExpense(item={type:"featured",label:"",amount:0}){
+ if(expenseRows().length>=12)return;
+ const row=$("sale-expense-template").content.firstElementChild.cloneNode(true), type=row.querySelector("[data-cost-type]"), label=row.querySelector("[data-cost-label]");
+ type.value=item.type;label.value=item.label;row.querySelector("[data-cost-amount]").value=item.amount?item.amount/100:"";
+ const sync=()=>{const other=type.value==="other";row.querySelector("[data-cost-detail]").hidden=!other;label.required=other;label.disabled=!other;};
+ type.addEventListener("change",sync);sync();
+ row.querySelector("[data-cost-remove]").addEventListener("click",()=>{row.remove();$("sale-expense-add").disabled=false;updateSalePreview();});
+ $("sale-expenses").append(row);$("sale-expense-add").disabled=expenseRows().length>=12;
+}
+function updateSalePreview(){
+ const f=saleFields(), sold=f.status.value==="sold";
+ const cost=fieldMoney(f.purchase)+fieldMoney(f.shipping)+expenseRows().reduce((n,r)=>n+fieldMoney(r.querySelector("[data-cost-amount]")),0)-(f.hasCashback.checked?fieldMoney(f.cashbackAmount):0);
+ const profit=fieldMoney(sold?f.salePrice:f.expected)-cost, box=$("sale-profit-preview");
+ box.classList.toggle("loss",profit<0);
+ box.querySelector("span").textContent=sold?"BENEFICIO REAL":"BENEFICIO POTENCIAL";
+ box.querySelector("strong").textContent=currency(profit);
+ box.querySelector("small").textContent="Coste real: "+currency(cost)+" · compra + gastos − cashback";
+}
+async function compressSalePhoto(file){
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>15000000)throw Error("Elige una imagen JPG, PNG o WebP de hasta 15 MB.");
+ let img;
+ try{img=await createImageBitmap(file);}catch{throw Error("No hemos podido abrir esa imagen. Prueba con otra.");}
+ try{
+  const scale=Math.min(1,1100/Math.max(img.width,img.height)), canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+  const ctx=canvas.getContext("2d",{alpha:false});ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.83));
+  if(!blob||blob.size>1048576)throw Error("La foto no se pudo reducir lo suficiente.");
+  return blob;
+ }finally{img.close();}
+}
+async function removeSalePhoto(uid,id){
+ if(!photoIdOk(id)||!client||user?.id!==uid)return;
+ const path=photoPath(uid,id);photoURLs.delete(path);
+ try{const {error}=await client.storage.from(bucket).remove([path]);if(error)throw error;}catch{toast("El artículo se ha guardado, pero no se pudo borrar el archivo de la foto anterior.");}
+}
+
 
 function render() {
   const thisMonth = entries.filter((entry) => entry.date.startsWith(selectedMonth));
@@ -158,45 +297,58 @@ async function removeEntry(id) {
   if(!window.confirm("¿Borrar este movimiento?")) return;
   try { await update("entries",null,id); toast("Movimiento borrado."); } catch(e){toast(e.message);}
 }
+
 function renderSales() {
-  const sold = salesItems.filter((item) => item.status === "sold");
-  const available = salesItems.filter((item) => item.status === "active");
-  const stockCost = available.reduce((sum, item) => sum + item.purchaseCents + item.promotionCents, 0);
-  const realized = sold.reduce((sum, item) => sum + saleProfit(item), 0);
-  const potential = available.reduce((sum, item) => sum + saleProfit(item), 0);
-  const averageDays = sold.length ? Math.round(sold.reduce((sum, item) => sum + daysBetween(item.purchaseDate, item.saleDate), 0) / sold.length) : null;
-  $("sales-capital").textContent = currency(stockCost);
-  $("sales-realized").textContent = currency(realized);
-  $("sales-realized").className = `sales-result ${realized < 0 ? "loss" : ""}`;
-  $("sales-potential").textContent = currency(potential);
-  $("sales-potential").className = `sales-result ${potential < 0 ? "loss" : ""}`;
-  $("sales-days").textContent = averageDays === null ? "—" : `${averageDays} días`;
-  const search = $("sales-search").value.trim().toLocaleLowerCase("es-ES");
-  const filters = [["all", "Todos", salesItems.length], ["active", "En venta", available.length], ["sold", "Vendidos", sold.length]];
-  $("sales-filters").innerHTML = filters.map(([key, label, count]) => `<button type="button" class="filter-pill ${activeSalesFilter === key ? "selected" : ""}" data-sale-filter="${key}" aria-pressed="${activeSalesFilter === key}">${label}<span>${count}</span></button>`).join("");
-  document.querySelectorAll("[data-sale-filter]").forEach((button) => button.addEventListener("click", () => { activeSalesFilter = button.dataset.saleFilter; renderSales(); }));
-  const shown = salesItems.filter((item) => (activeSalesFilter === "all" || item.status === activeSalesFilter) && `${item.title} ${item.note}`.toLocaleLowerCase("es-ES").includes(search));
-  $("sales-caption").textContent = activeSalesFilter === "all" ? "Sigue cada compra desde que la publicas hasta que la vendes." : `${shown.length} ${activeSalesFilter === "active" ? "artículos en venta" : "artículos vendidos"}.`;
-  $("sales-body").innerHTML = shown.map((item) => {
-    const profit = saleProfit(item);
-    const days = item.status === "sold" ? daysBetween(item.purchaseDate, item.saleDate) : daysBetween(item.purchaseDate, localDate(new Date()));
-    const dates = `Compra ${formatDate(item.purchaseDate)}${item.status === "sold" ? ` · Venta ${formatDate(item.saleDate)}` : " · Aún en venta"}`;
-    return `<tr><td class="sale-product"><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(dates)}</small>${item.note ? `<small>${escapeHtml(item.note)}</small>` : ""}</td><td><span class="sale-status ${item.status}">${item.status === "sold" ? "Vendido" : "En venta"}</span></td><td>${escapeHtml(currency(item.purchaseCents))}</td><td>${escapeHtml(currency(item.expectedCents))}</td><td>${item.status === "sold" ? escapeHtml(currency(item.saleCents)) : "—"}</td><td>${escapeHtml(currency(item.promotionCents))}</td><td class="sale-profit ${profit < 0 ? "loss" : ""}">${profit >= 0 ? "+" : "−"}${escapeHtml(currency(Math.abs(profit)))}</td><td>${days} d</td><td>${editButtons(item,true)}<button class="delete-row" data-sale-delete="${escapeHtml(item.id)}" title="Borrar artículo" aria-label="Borrar ${escapeHtml(item.title)}">×</button></td></tr>`;
-  }).join("");
-  $("sales-count").textContent = `${shown.length} ${shown.length === 1 ? "artículo" : "artículos"}`;
-  $("sales-open-count").textContent = String(available.length);
-  if (!shown.length) { show("sales-empty"); $("sales-empty").querySelector("b").textContent = salesItems.length ? "No hay artículos con este filtro." : "Tu primer artículo, bien medido."; }
-  else hide("sales-empty");
-  document.querySelectorAll("[data-edit-sale]").forEach(button=>button.addEventListener("click",()=>openSaleModal(button.dataset.editSale)));
-  document.querySelectorAll("[data-sale-delete]").forEach((button) => button.addEventListener("click", () => void removeSale(button.dataset.saleDelete)));
+ const sold=salesItems.filter(x=>x.status==="sold"), available=salesItems.filter(x=>x.status==="active");
+ const timed=sold.map(saleDuration).filter(x=>x!==null);
+ const stock=available.reduce((n,x)=>n+netCost(x),0),realized=sold.reduce((n,x)=>n+saleProfit(x),0),potential=available.reduce((n,x)=>n+saleProfit(x),0);
+ $("sales-capital").textContent=currency(stock);$("sales-realized").textContent=currency(realized);$("sales-potential").textContent=currency(potential);
+ $("sales-realized").className="sales-result"+(realized<0?" loss":"");$("sales-potential").className="sales-result"+(potential<0?" loss":"");
+ $("sales-days").textContent=timed.length?Math.round(timed.reduce((a,b)=>a+b,0)/timed.length)+" días":"—";
+ const undated=sold.filter(x=>!validDate(x.saleDate)), net=undated.reduce((n,x)=>n+saleProfit(x),0);
+ $("sales-undated").classList.toggle("hidden",!undated.length);
+ $("sales-undated").textContent=undated.length?"Ventas de armario sin fecha: "+currency(net)+" de resultado neto. Incluidas en Ventas online, no en este mes.":"";
+ const search=$("sales-search").value.trim().toLocaleLowerCase("es-ES");
+ const filters=[["all","Todos",salesItems.length],["active","En venta",available.length],["sold","Vendidos",sold.length]];
+ $("sales-filters").innerHTML=filters.map(([key,label,count])=>'<button type="button" class="filter-pill '+(activeSalesFilter===key?"selected":"")+'" data-sale-filter="'+key+'" aria-pressed="'+(activeSalesFilter===key)+'">'+label+'<span>'+count+'</span></button>').join("");
+ document.querySelectorAll("[data-sale-filter]").forEach(b=>b.addEventListener("click",()=>{activeSalesFilter=b.dataset.saleFilter;renderSales();}));
+ const shown=salesItems.filter(x=>(activeSalesFilter==="all"||x.status===activeSalesFilter)&&[x.title,x.category,x.note].join(" ").toLocaleLowerCase("es-ES").includes(search));
+ $("sales-caption").textContent=activeSalesFilter==="all"?"Consulta tus compras y las ventas de tu armario.":shown.length+" "+(activeSalesFilter==="active"?"artículos en venta":"artículos vendidos")+".";
+ $("sales-body").innerHTML=shown.map(x=>{
+  const done=x.status==="sold", profit=saleProfit(x), days=saleDuration(x), noDates=x.origin==="closet";
+  const dates=noDates?"De mi armario":["Compra "+formatDate(x.purchaseDate),x.listedDate&&"Publicado "+formatDate(x.listedDate),done&&"Venta "+formatDate(x.saleDate)].filter(Boolean).join(" · ");
+  const expenseInfo=[x.shippingCents&&"Envío "+currency(x.shippingCents),...extrasFor(x).map(e=>costLabel(e)+" "+currency(e.amount))].filter(Boolean).join(" · ");
+  const cb=x.cashback;const logo=cb&&Object.hasOwn(cashbackNames,cb.platform)?'<img src="./cashback/'+cb.platform+'.png" alt="">':"";
+  const thumb=photoIdOk(x.photo)?'<img class="sale-thumb" data-photo="'+x.photo+'" alt="" hidden>':"";
+  return '<tr><td class="sale-product"><div class="sale-product-cell">'+thumb+'<div><strong>'+escapeHtml(x.title)+'</strong>'+(x.category?'<small>'+escapeHtml(x.category)+'</small>':"")+'<small>'+escapeHtml(dates)+'</small>'+(x.note?'<small>'+escapeHtml(x.note)+'</small>':"")+'</div></div></td>'+
+    '<td><span class="sale-status '+x.status+'">'+(done?"Vendido":"En venta")+'</span></td>'+
+    '<td>'+currency(x.purchaseCents)+'</td><td>'+(x.expectedCents?currency(x.expectedCents):"—")+'</td><td>'+(done?currency(x.saleCents):"—")+'</td>'+
+    '<td class="sale-cost"><strong>'+currency(netCost(x))+'</strong>'+(expenseInfo?'<small>'+escapeHtml(expenseInfo)+'</small>':"")+
+    (cb?'<small class="sale-cashback-tag">'+logo+escapeHtml(cashbackName(cb))+' · cashback '+currency(cb.amount)+'</small>':"")+'</td>'+
+    '<td class="sale-profit '+(profit<0?"loss":"")+'">'+currency(profit)+'</td><td>'+(days===null?"—":days+' d')+'</td>'+
+    '<td>'+editButtons(x,true)+'<button type="button" class="delete-row" data-sale-delete="'+escapeHtml(x.id)+'" aria-label="Borrar '+escapeHtml(x.title)+'">×</button></td></tr>';
+ }).join("");
+ watchSalePhotos();
+ $("sales-count").textContent=shown.length+" "+(shown.length===1?"artículo":"artículos");
+ $("sales-open-count").textContent=String(available.length);
+ if(!shown.length){show("sales-empty");$("sales-empty").querySelector("b").textContent=salesItems.length?"No hay artículos con este filtro.":"Tu primer artículo, bien medido.";}
+ else hide("sales-empty");
+ document.querySelectorAll("[data-edit-sale]").forEach(b=>b.addEventListener("click",()=>openSaleModal(b.dataset.editSale)));
+ document.querySelectorAll("[data-sale-delete]").forEach(b=>b.addEventListener("click",()=>void removeSale(b.dataset.saleDelete)));
 }
 
-async function removeSale(id) {
-  if(!window.confirm("¿Borrar este artículo del inventario y, si está vendido, del balance?")) return;
-  try { await update("sales",null,id); toast("Artículo borrado."); } catch(e){toast(e.message);}
+async function removeSale(id){
+ const x=state.sales.find(item=>item.id===id), uid=user?.id;
+ if(!x||!uid||!window.confirm("¿Borrar este artículo, su foto y, si está vendido, su importe del balance?"))return;
+ try{await update("sales",null,id);toast("Artículo borrado.");if(x.photo&&!state.sales.some(item=>item.photo===x.photo))await removeSalePhoto(uid,x.photo);}
+ catch(e){toast(e.message);}
 }
+
+
 function setView(view) {
   const sales = view === "sales";
+  if(sales && location.hash!=="#ventas")history.replaceState(null,"",location.pathname+location.search+"#ventas");
+  if(!sales && location.hash==="#ventas")history.replaceState(null,"",location.pathname+location.search);
   $("overview-view").classList.toggle("hidden", sales);
   $("sales-view").classList.toggle("hidden", !sales);
   $("nav-overview").classList.toggle("active", !sales);
@@ -206,46 +358,56 @@ function setView(view) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-$("sale-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (busy) return;
-  const form = new FormData(event.currentTarget);
-  const title = String(form.get("title")).trim();
-  const status = String(form.get("status"));
-  const purchaseDate = String(form.get("purchaseDate"));
-  const saleDate = status === "sold" ? String(form.get("saleDate")) : "";
-  const purchase = Number(form.get("purchase"));
-  const expected = Number(form.get("expected"));
-  const salePrice = status === "sold" ? Number(form.get("salePrice")) : 0;
-  const promotion = Number(form.get("promotion") || 0);
-  if (!title || !purchaseDate || !["active", "sold"].includes(status) || !Number.isFinite(purchase) || purchase < 0 || !Number.isFinite(expected) || expected < 0 || (status === "active" && expected === 0) || !Number.isFinite(promotion) || promotion < 0 || (status === "sold" && (!Number.isFinite(salePrice) || salePrice <= 0 || !saleDate))) return;
-  if (status === "sold" && saleDate < purchaseDate) {
-    $("sale-form-error").textContent = "La fecha de venta debe ser igual o posterior a la compra.";
-    show("sale-form-error");
-    return;
-  }
-  const item = {
-    title: title.slice(0, 100), status,
-    purchaseCents: Math.round(purchase * 100), expectedCents: Math.round(expected * 100),
-    saleCents: Math.round(salePrice * 100), promotionCents: Math.round(promotion * 100),
-    purchaseDate, saleDate, note: String(form.get("note") || "").trim().slice(0, 300),
-  };
-  busy = true;
-  $("sale-save").disabled = true;
-  $("sale-save").textContent = "Guardando…";
-  try {
-    const id=saleEdit?.id || crypto.randomUUID(); await update("sales",{...item,id},id);
-    closeSaleModal(); event.currentTarget.reset(); toast("Artículo guardado.");
-  } catch (error) {
-    console.error(error);
-    $("sale-form-error").textContent = error.message || "No se pudo guardar.";
-    show("sale-form-error");
-  } finally {
-    busy = false;
-    $("sale-save").disabled = false;
-    $("sale-save").innerHTML = 'Guardar artículo <span>✳</span>';
-  }
+
+$("sale-photo-input").addEventListener("change",()=>{
+ const f=$("sale-photo-input"), file=f.files?.[0];
+ if(!file)return;
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>15000000){
+  $("sale-form-error").textContent="Elige una imagen JPG, PNG o WebP de hasta 15 MB.";show("sale-form-error");f.value="";return;
+ }
+ hide("sale-form-error");photoRemoved=false;setDraftPhoto(file);
 });
+$("sale-photo-clear").addEventListener("click",()=>{photoRemoved=true;resetSalePhoto();$("sale-photo-input").value="";});
+$("sale-expense-add").addEventListener("click",()=>{addExpense();expenseRows().at(-1)?.querySelector("select").focus();});
+$("sale-form").addEventListener("input", updateSalePreview);
+$("sale-form").addEventListener("change",()=>{syncSaleForm();updateSalePreview();});
+$("sale-form").addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(busy||!user||!client)return;
+ const uid=user.id,generation=epoch,oldPhoto=saleEdit?.photo||null, file=draftPhoto, f=saleFields();
+ const title=f.title.value.trim(),origin=f.origin.value,status=f.status.value,sold=status==="sold",dated=origin==="resale";
+ const item={
+  version:2,id:saleEdit?.id||crypto.randomUUID(),title,origin,status,category:f.category.value.trim(),note:f.note.value.trim(),
+  purchaseCents:fieldMoney(f.purchase),shippingCents:fieldMoney(f.shipping),promotionCents:0,
+  expectedCents:sold?(saleEdit?.expectedCents||0):fieldMoney(f.expected),saleCents:sold?fieldMoney(f.salePrice):0,
+  purchaseDate:dated?f.purchaseDate.value:"",listedDate:dated?f.listedDate.value:"",saleDate:dated&&sold?f.saleDate.value:"",
+  expenses:expenseRows().map(r=>{const type=r.querySelector("[data-cost-type]").value;return {type,label:type==="other"?r.querySelector("[data-cost-label]").value.trim():"",amount:fieldMoney(r.querySelector("[data-cost-amount]"))};}),
+  cashback:f.hasCashback.checked?{platform:f.platform.value,label:f.platform.value==="other"?f.platformOther.value.trim():"",amount:fieldMoney(f.cashbackAmount)}:null,
+  photo:photoRemoved?null:oldPhoto
+ };
+ const error=(message)=>{$("sale-form-error").textContent=message;show("sale-form-error");};
+ if(dated&&item.listedDate&&item.listedDate<item.purchaseDate){error("La publicación no puede ser anterior a la compra.");return;}
+ if(dated&&sold&&item.saleDate<durationStart(item)){error("La venta no puede ser anterior a la publicación o a la compra.");return;}
+ if(!saleOk(item)){error("Revisa el tipo de producto, los importes y los datos obligatorios.");return;}
+ busy=true;hide("sale-form-error");$("sale-save").disabled=true;$("sale-save").textContent="Guardando…";
+ try{
+  if(file){
+   const blob=await compressSalePhoto(file);
+   if(generation!==epoch||user?.id!==uid)return;
+   const photo=crypto.randomUUID();
+   const {error: uploadError}=await client.storage.from(bucket).upload(photoPath(uid,photo),blob,{contentType:"image/jpeg",upsert:false,cacheControl:"300"});
+   if(uploadError)throw Error("No se pudo guardar la foto. Revisa la conexión e inténtalo otra vez.");
+   item.photo=photo;
+  }
+  if(generation!==epoch||user?.id!==uid)return;
+  await update("sales",item,item.id);
+  if(generation!==epoch||user?.id!==uid)return;
+  closeSaleModal(true);toast("Artículo guardado.");
+  if(oldPhoto&&item.photo!==oldPhoto&&!state.sales.some(x=>x.photo===oldPhoto))void removeSalePhoto(uid,oldPhoto);
+ }catch(e){if(generation===epoch)error(e.message||"No se pudo guardar.");}
+ finally{busy=false;$("sale-save").disabled=false;$("sale-save").innerHTML='Guardar artículo <span>✳</span>';}
+});
+
 
 $("nav-overview").addEventListener("click", (event) => { event.preventDefault(); setView("overview"); });
 $("nav-sales").addEventListener("click", () => { setView("sales"); });
@@ -257,8 +419,6 @@ $("sale-close").addEventListener("click", closeSaleModal);
 $("sale-cancel").addEventListener("click", closeSaleModal);
 $("sale-close-bg").addEventListener("click", closeSaleModal);
 $("sales-search").addEventListener("input", () => renderSales());
-$("sale-status").addEventListener("change", () => { syncSaleStatus(); updateSalePreview(); });
-$("sale-form").querySelectorAll("input").forEach((input) => input.addEventListener("input", updateSalePreview));
 
 $("month-prev").addEventListener("click", () => { selectedMonth = offsetMonth(selectedMonth, -1); void loadEntries().catch((e) => toast(e.message)); });
 $("month-next").addEventListener("click", () => { selectedMonth = offsetMonth(selectedMonth, 1); void loadEntries().catch((e) => toast(e.message)); });
@@ -317,12 +477,12 @@ $("backup-file").addEventListener("change",async e=>{
  }catch(e){toast(e.message||"No se pudo importar la copia.");}
 });
 
-function gate(message){closeModal();closeSaleModal();hide("app");show("g-auth");$("g-auth-status").textContent=message;}
+function gate(message){closeModal();closeSaleModal(true);hide("app");show("g-auth");$("g-auth-status").textContent=message;}
 function googleUser(u){const m=u?.app_metadata||{};return m.provider==="google"||(Array.isArray(m.providers)&&m.providers.includes("google"));}
 async function readSession(session){
  if(session?.user && user?.id===session.user.id)return;
  const generation=++epoch;
- user=null;state=blank();revision=0;entries=[];salesItems=[];
+ user=null;state=blank();revision=0;entries=[];salesItems=[];photoObserver?.disconnect();photoURLs.clear();
  $("entries-body").replaceChildren();$("sales-body").replaceChildren();
  gate(session?.user?"Abriendo tu registro…":"");$("g-google").disabled=Boolean(session?.user);
  if(!session?.user)return;
@@ -337,7 +497,7 @@ async function readSession(session){
   selectedMonth=monthKey(new Date());activeSource="Todos";activeSalesFilter="all";$("search").value="";$("sales-search").value="";
   try{$("g-local-import").hidden=!localStorage.getItem(key);}catch{$("g-local-import").hidden=true;}
   $("user-name").textContent="Cuenta de Google";$("avatar").textContent="G";
-  hide("g-auth");show("app");setView("overview");hydrate();
+  hide("g-auth");show("app");setView(location.hash==="#ventas"?"sales":"overview");hydrate();
  }catch(e){if(generation!==epoch)return;user=null;gate(e.message||"No se pudo comprobar el acceso.");$("g-google").disabled=false;}
 }
 $("g-google").addEventListener("click",async()=>{

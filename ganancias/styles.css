@@ -50,3 +50,32 @@ body[data-rv="ganancias"] .g-status{display:inline-block;font-size:10px;font-wei
 .g-signout:focus-visible{outline:2px solid var(--rv-section-ink);outline-offset:2px}
 .g-signout:disabled{opacity:.55;cursor:wait}
 @media(max-width:430px){body[data-rv="ganancias"] .topbar{gap:6px}.topbar .user-chip{gap:6px}.topbar .online-dot{display:none}}
+
+/* Fotos privadas y datos de coste en Ventas online. */
+.sale-modal-card{max-height:calc(100dvh - 28px);overflow:auto;overscroll-behavior:contain}
+.sale-modal-card [hidden],.sale-thumb[hidden]{display:none!important}
+.sale-photo-field{display:flex;align-items:center;gap:12px;padding:10px;border:1px dashed var(--rv-line);border-radius:7px;margin:12px 0}
+.sale-photo-field>div{flex:1;min-width:0}
+.sale-photo-field img{width:76px;height:76px;border-radius:6px;object-fit:cover}
+.sale-photo-field input[type=file]{font-size:12px;max-width:100%;padding:6px}
+.sale-photo-field button{margin-top:5px}
+.sale-box{padding:10px 12px 12px;margin:14px 0;border:1px solid var(--rv-line);border-radius:7px;min-width:0}
+.sale-box legend{padding:0 6px;font-size:12px;font-weight:800;color:var(--rv-section-ink)}
+.sale-extra-list:not(:empty){display:grid;gap:8px;margin:10px 0}
+.sale-expense{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;align-items:end;padding:8px;background:var(--rv-ivory);border-radius:5px}
+.sale-expense label{margin:0}
+.sale-expense .g-edit{justify-self:start;margin:0}
+.sale-box .sale-check{display:flex;align-items:center;gap:8px;margin:3px 0 7px}
+.sale-box .sale-check input,.sale-platforms input{width:auto;accent-color:var(--rv-section-ink)}
+.sale-platforms{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
+.sale-platforms label{display:flex;align-items:center;gap:4px;padding:5px 7px;margin:0;border:1px solid var(--rv-line);border-radius:6px;cursor:pointer}
+.sale-platforms label:has(input:checked){outline:2px solid #9c85af;outline-offset:-1px;background:var(--rv-section)}
+.sale-platforms img{width:20px;height:20px;object-fit:contain}
+.sale-product-cell{display:flex;gap:8px;align-items:center;min-width:150px}
+.sale-thumb{width:44px;height:44px;object-fit:cover;flex:none;border-radius:5px}
+.sale-cost small{display:block;color:var(--rv-muted);white-space:normal;min-width:98px}
+.sale-cost .sale-cashback-tag{margin-top:4px;display:flex;align-items:center;gap:4px}
+.sale-cashback-tag img{width:14px;height:14px;object-fit:contain}
+.g-sales-undated{margin:0 0 14px;padding:10px 12px;border:1px solid var(--rv-line);border-radius:6px;background:var(--rv-paper);color:var(--rv-muted);font-size:12px}
+@media(max-width:520px){.sale-modal-card{max-height:calc(100dvh - 20px)}.sale-platforms label{min-height:40px}}
+

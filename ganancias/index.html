@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/rentavio-estilo-v2.css?v=2">
-  <link rel="stylesheet" href="./styles.css?v=3">
+  <link rel="stylesheet" href="./styles.css?v=4">
 </head>
 <body data-rv="ganancias">
 <header class="rv-header"><div class="rv-inner"><a class="rv-brand" href="/" aria-label="Rentavio, inicio"><span class="rv-logo" aria-hidden="true">R</span>Rentavio</a><div class="rv-rail-label">Explorar</div><nav class="rv-nav" aria-label="Navegación principal"><a href="/"><span class="rv-index" aria-hidden="true">01</span>Cuentas y depósitos</a><a href="/promociones.html"><span class="rv-index" aria-hidden="true">02</span>Promociones</a><a href="/inversion.html"><span class="rv-index" aria-hidden="true">03</span>Inversión</a><a href="/bet4fun/"><span class="rv-index" aria-hidden="true">04</span>Bet4fun</a><a href="/ganancias/" aria-current="page"><span class="rv-index" aria-hidden="true">05</span>Ganancias</a><a href="/blog.html"><span class="rv-index" aria-hidden="true">06</span>Blog</a></nav></div></header>
@@ -28,6 +28,7 @@
     <div class="main-area">
       <header class="topbar"><div class="breadcrumb">Ganancias <span>/</span> <b>Resumen</b></div><div class="user-chip"><div id="avatar" class="avatar">R</div><span id="user-name">Este navegador</span><span class="online-dot" aria-hidden="true"></span><button id="g-signout" class="g-signout" type="button">Cerrar sesión</button></div></header>
       <div class="content">
+        <p id="sales-undated" class="g-sales-undated hidden"></p>
         <div id="demo-banner" class="demo-banner hidden"><span>✳ VISTA PREVIA</span><b>Datos de ejemplo</b><i>Los cambios aquí son temporales y no se sincronizan.</i></div>
         <div class="gain-tools"><span>Registro privado de tu cuenta <b id="gain-today"></b></span><div><button id="g-local-import" type="button" hidden>Traer datos del navegador</button><button id="backup-download" type="button">Descargar copia</button><button id="backup-import" type="button">Importar copia</button><input id="backup-file" type="file" accept=".json,application/json" hidden></div></div>
         <div id="overview-view">
@@ -50,20 +51,20 @@
         </section>
         </div>
         <section id="sales-view" class="sales-view hidden">
-          <div class="sales-heading"><div><span class="eyebrow dark-eyebrow">INVENTARIO Y BENEFICIO <span class="eyebrow-stars">✳</span></span><h1>Compra, estima, vende.</h1><p>El precio de compra, el estimado de Vinted y el beneficio real, en un solo vistazo.</p></div><button id="sale-add" class="add-button"><span>＋</span> Añadir artículo</button></div>
+          <div class="sales-heading"><div><span class="eyebrow dark-eyebrow">INVENTARIO Y BENEFICIO <span class="eyebrow-stars">✳</span></span><h1>Ventas online</h1><p>Tus productos, lo que te han costado y lo que realmente te queda de cada venta.</p></div><button id="sale-add" class="add-button"><span>＋</span> Añadir artículo</button></div>
           <div class="sales-metrics">
             <article class="sales-metric metric-stock"><span>DINERO EN ARTÍCULOS</span><strong id="sales-capital">0,00 €</strong><small>coste de artículos en venta</small><i>▣</i></article>
             <article class="sales-metric"><span>BENEFICIO REALIZADO</span><strong id="sales-realized">0,00 €</strong><small>neto de artículos vendidos</small><i>↗</i></article>
             <article class="sales-metric"><span>BENEFICIO POTENCIAL</span><strong id="sales-potential">0,00 €</strong><small>si vendes al precio estimado</small><i>◎</i></article>
-            <article class="sales-metric"><span>TIEMPO MEDIO DE VENTA</span><strong id="sales-days">—</strong><small>desde la compra hasta la venta</small><i>◷</i></article>
+            <article class="sales-metric"><span>TIEMPO MEDIO DE VENTA</span><strong id="sales-days">—</strong><small>desde la publicación o la compra</small><i>◷</i></article>
           </div>
           <article class="panel sales-board"><div class="sales-board-head"><div><h2>Tus artículos</h2><p id="sales-caption">Sigue cada compra desde que la publicas hasta que la vendes.</p></div><label class="search-box sales-search"><span>⌕</span><input id="sales-search" type="search" placeholder="Buscar artículo…" aria-label="Buscar artículos"></label></div>
-            <div class="sales-toolbar"><div id="sales-filters" class="filter-pills sales-filters" aria-label="Filtrar artículos"></div><span class="sales-help">El beneficio resta la compra y los gastos. Las ventas cerradas ya cuentan en el resumen.</span></div>
-            <div class="table-wrap"><table class="sales-table"><thead><tr><th>ARTÍCULO / FECHAS</th><th>ESTADO</th><th>COMPRA</th><th>ESTIMADO</th><th>VENDIDO POR</th><th>GASTOS</th><th>BENEFICIO NETO</th><th>TIEMPO</th><th></th></tr></thead><tbody id="sales-body"></tbody></table></div>
+            <div class="sales-toolbar"><div id="sales-filters" class="filter-pills sales-filters" aria-label="Filtrar artículos"></div><span class="sales-help">Coste real = compra + envío y otros gastos − cashback recibido.</span></div>
+            <div class="table-wrap"><table class="sales-table"><thead><tr><th>PRODUCTO</th><th>ESTADO</th><th>COMPRA</th><th>ESTIMADO</th><th>VENDIDO POR</th><th>COSTE REAL</th><th>BENEFICIO NETO</th><th>TIEMPO</th><th></th></tr></thead><tbody id="sales-body"></tbody></table></div>
             <div id="sales-empty" class="empty-state hidden"><div class="empty-icon">✳</div><b>Tu primer artículo, bien medido.</b><p>Apunta cuánto te costó y mira si el precio estimado merece la pena.</p><button id="sales-empty-add" class="text-button">＋ Añadir artículo</button></div>
             <div class="table-foot"><span id="sales-count">0 artículos</span><span>EN VENTA <b id="sales-open-count">0</b></span></div>
           </article>
-          <div class="sales-tip"><span>✳</span><p><b>El precio estimado es tu referencia.</b> Al marcar el artículo como vendido, el resultado cambia al beneficio real y se calcula cuántos días estuvo en venta.</p></div>
+          <div class="sales-tip"><span>✳</span><p><b>Las ventas de armario no llevan fechas.</b> Cuentan en el beneficio de Ventas online, no en el resumen mensual.</p></div>
         </section>
         <footer class="footer-note"><span>◈</span> Los movimientos están vinculados a tu cuenta. Puedes descargar una copia si quieres conservar un respaldo. <span class="footer-right">HECHO PARA SUMAR <b>✳</b></span></footer>
       </div>
@@ -71,12 +72,72 @@
   </main>
 
   <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-backdrop" id="modal-close-bg"></div><form id="entry-form" class="modal-card"><div class="modal-head"><div><span class="eyebrow dark-eyebrow">NUEVO MOVIMIENTO</span><h2 id="modal-title">Suma una buena.</h2></div><button type="button" id="modal-close" class="modal-close" aria-label="Cerrar">×</button></div><label>¿Cuándo?<input name="date" type="date" required></label><label>¿De dónde viene?<select name="source"><option>Surebets</option><option>Promociones</option><option>Ventas</option><option>Otros</option></select></label><label>Estado<select name="status"><option value="settled">Confirmado</option><option value="pending">Pendiente</option></select></label><label>Concepto<input name="title" type="text" maxlength="100" placeholder="Ej. Surebet fútbol, venta de zapatillas…" required></label><label>Resultado neto <span class="label-muted">en euros, admite pérdidas</span><div class="money-input"><input name="amount" type="number" min="-10000000" max="10000000" step="0.01" inputmode="decimal" placeholder="0,00" required><span>€</span></div></label><label>Una nota para tu yo del futuro <span class="label-muted">opcional</span><textarea name="note" rows="2" maxlength="300" placeholder="Un detalle que quieras recordar…"></textarea></label><p id="form-error" class="form-error hidden"></p><div class="modal-actions"><button type="button" id="cancel-entry" class="cancel-button">Ahora no</button><button type="submit" id="save-entry" class="save-button">Guardar ganancia <span>✳</span></button></div></form></div>
-  <div id="sale-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sale-modal-title"><div class="modal-backdrop" id="sale-close-bg"></div><form id="sale-form" class="modal-card sale-modal-card"><div class="modal-head"><div><span class="eyebrow dark-eyebrow">CONTROL DE INVENTARIO</span><h2 id="sale-modal-title">Añade un artículo.</h2></div><button type="button" id="sale-close" class="modal-close" aria-label="Cerrar">×</button></div><label>Nombre del artículo<input name="title" type="text" maxlength="100" placeholder="Ej. Chaqueta vaquera Levi’s" required></label><div class="sale-form-grid"><label>Precio que pagaste<div class="money-input"><input name="purchase" type="number" min="0" step="0.01" placeholder="0,00" required><span>€</span></div></label><label>Precio estimado<div class="money-input"><input name="expected" type="number" min="0" step="0.01" placeholder="0,00" required><span>€</span></div></label></div><div class="sale-form-grid"><label>Día de compra<input name="purchaseDate" type="date" required></label><label>Estado<select name="status" id="sale-status"><option value="active">En venta</option><option value="sold">Vendido</option></select></label></div><div id="sold-fields" class="sale-form-grid hidden"><label>Precio de venta real<div class="money-input"><input name="salePrice" type="number" min="0.01" step="0.01" placeholder="0,00"><span>€</span></div></label><label>Día de venta<input name="saleDate" type="date"></label></div><label>Destacados y promoción gastados <span class="label-muted">total en Vinted, opcional</span><div class="money-input"><input name="promotion" type="number" min="0" step="0.01" value="0"><span>€</span></div></label><label>Nota <span class="label-muted">opcional</span><textarea name="note" rows="2" maxlength="300" placeholder="Talla, estado, detalle de la promoción…"></textarea></label><div id="sale-profit-preview" class="sale-profit-preview"><span>BENEFICIO POTENCIAL</span><strong>0,00 €</strong><small>estimado de venta − compra − promoción</small></div><p id="sale-form-error" class="form-error hidden"></p><div class="modal-actions"><button type="button" id="sale-cancel" class="cancel-button">Ahora no</button><button type="submit" id="sale-save" class="save-button">Guardar artículo <span>✳</span></button></div></form></div>
+  <div id="sale-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sale-modal-title">
+    <div class="modal-backdrop" id="sale-close-bg"></div>
+    <form id="sale-form" class="modal-card sale-modal-card">
+      <div class="modal-head"><div><span class="eyebrow dark-eyebrow">CONTROL DE INVENTARIO</span><h2 id="sale-modal-title">Añadir artículo</h2></div><button type="button" id="sale-close" class="modal-close" aria-label="Cerrar">×</button></div>
+      <label>Nombre del producto<input name="title" type="text" maxlength="100" placeholder="Ej. Chaqueta vaquera Levi’s" required></label>
+      <div class="sale-form-grid">
+        <label>Tipo de producto<input name="category" type="text" maxlength="70" list="sale-categories" placeholder="Ej. Ropa, zapatillas, electrónica" required></label>
+        <label>De dónde viene<select name="origin" id="sale-origin"><option value="resale">Comprado para revender</option><option value="closet">De mi armario</option></select></label>
+      </div>
+      <datalist id="sale-categories"><option value="Ropa"><option value="Calzado"><option value="Accesorios"><option value="Electrónica"><option value="Hogar"><option value="Deporte"><option value="Coleccionismo"><option value="Otro"></datalist>
+      <div class="sale-photo-field">
+        <img id="sale-photo-preview" alt="Foto del producto" hidden>
+        <div><label>Foto del producto <span class="label-muted">opcional · JPG, PNG o WebP</span><input id="sale-photo-input" type="file" accept="image/jpeg,image/png,image/webp"></label><button id="sale-photo-clear" type="button" class="g-edit" hidden>Quitar foto</button></div>
+      </div>
+      <div class="sale-form-grid">
+        <label>Estado<select name="status" id="sale-status"><option value="active">En venta</option><option value="sold">Vendido</option></select></label>
+        <label>Precio de compra <span id="sale-purchase-hint" class="label-muted">en euros</span><div class="money-input"><input name="purchase" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" placeholder="0,00" required><span>€</span></div></label>
+      </div>
+      <div id="sale-date-fields" class="sale-form-grid">
+        <label>Fecha de compra<input name="purchaseDate" type="date"></label>
+        <label>Fecha de publicación <span class="label-muted">opcional, para medir el tiempo en venta</span><input name="listedDate" type="date"></label>
+      </div>
+      <div class="sale-form-grid">
+        <label id="sale-estimated-field">Precio estimado <span class="label-muted">si aún está en venta</span><div class="money-input"><input name="expected" type="number" min="0.01" max="10000000" step="0.01" inputmode="decimal" placeholder="0,00"><span>€</span></div></label>
+        <label id="sale-price-field" hidden>Precio de venta<div class="money-input"><input name="salePrice" type="number" min="0.01" max="10000000" step="0.01" inputmode="decimal" placeholder="0,00"><span>€</span></div></label>
+        <label id="sale-sold-date" hidden>Fecha de venta<input name="saleDate" type="date"></label>
+      </div>
+      <fieldset class="sale-box"><legend>Gastos</legend>
+        <label>Envío a tu cargo <span class="label-muted">deja 0 si no lo pagaste</span><div class="money-input"><input name="shipping" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" value="0"><span>€</span></div></label>
+        <div id="sale-expenses" class="sale-extra-list"></div>
+        <button id="sale-expense-add" type="button" class="g-edit">＋ Añadir otro gasto</button>
+      </fieldset>
+      <template id="sale-expense-template">
+        <div class="sale-expense">
+          <label>Tipo de gasto<select data-cost-type><option value="featured">Destacado Vinted</option><option value="other">Otro</option></select></label>
+          <label data-cost-detail hidden>¿Qué gasto fue?<input data-cost-label type="text" maxlength="90" placeholder="Ej. Embalaje"></label>
+          <label>Importe<div class="money-input"><input data-cost-amount type="number" min="0.01" max="10000000" step="0.01" inputmode="decimal" placeholder="0,00" required><span>€</span></div></label>
+          <button type="button" class="g-edit" data-cost-remove>Quitar gasto</button>
+        </div>
+      </template>
+      <fieldset class="sale-box"><legend>Cashback</legend>
+        <label class="sale-check"><input name="hasCashback" id="sale-cashback-toggle" type="checkbox"> He recibido cashback por este producto</label>
+        <div id="sale-cashback-fields" hidden>
+          <div class="sale-platforms" role="group" aria-label="Plataforma de cashback">
+            <label><input type="radio" name="platform" value="igraal"><img src="./cashback/igraal.png" alt="">iGraal</label>
+            <label><input type="radio" name="platform" value="widilo"><img src="./cashback/widilo.png" alt="">Widilo</label>
+            <label><input type="radio" name="platform" value="bestprice"><img src="./cashback/bestprice.png" alt="">BestPrice</label>
+            <label><input type="radio" name="platform" value="other">Otra</label>
+          </div>
+          <div class="sale-form-grid">
+            <label id="sale-platform-other" hidden>Nombre de la plataforma<input name="platformOther" type="text" maxlength="70" placeholder="Ej. Mi programa de cashback"></label>
+            <label>Importe recibido<div class="money-input"><input name="cashbackAmount" type="number" min="0.01" max="10000000" step="0.01" inputmode="decimal" placeholder="0,00"><span>€</span></div></label>
+          </div>
+        </div>
+      </fieldset>
+      <label>Nota <span class="label-muted">opcional</span><textarea name="note" rows="2" maxlength="300"></textarea></label>
+      <div id="sale-profit-preview" class="sale-profit-preview" aria-live="polite"><span>BENEFICIO POTENCIAL</span><strong>0,00 €</strong><small>Coste real: 0,00 €</small></div>
+      <p id="sale-form-error" class="form-error hidden" role="alert"></p>
+      <div class="modal-actions"><button type="button" id="sale-cancel" class="cancel-button">Cancelar</button><button type="submit" id="sale-save" class="save-button">Guardar artículo <span>✳</span></button></div>
+    </form>
+  </div>
   <div id="toast" class="toast hidden" role="status"></div>
   <button id="floating-add" class="floating-add" aria-label="Anotar una ganancia"><span>＋</span><b>Nueva ganancia</b><i>✳</i></button>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
-<script defer src="./app.js?v=3"></script>
+<script defer src="./app.js?v=4"></script>
 </body>
 </html>
 
