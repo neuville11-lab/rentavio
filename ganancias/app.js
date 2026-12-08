@@ -7,7 +7,6 @@ const formatMonth = (key) => new Intl.DateTimeFormat("es-ES", { month: "long", y
 const formatDate = (value) => new Intl.DateTimeFormat("es-ES", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(`${value}T12:00:00`));
 const monthKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
-const key = "rentavio-ganancias-v1";
 let selectedMonth = monthKey(new Date()), entries = [], salesItems = [], activeSource = "Todos", activeSalesFilter = "all", busy = false, entryEdit = null, saleEdit = null;
 let state={entries:[],sales:[]}, client=null, user=null, revision=0, epoch=0, savingCloud=false;
 const validDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0,10) === s;
@@ -695,7 +694,6 @@ async function readSession(session){
   if(error)throw Error("No se pudo abrir tu registro. Comprueba tu conexión.");
   const next=data?.payload||blank();validate(next);revision=Number(data?.revision||0);user=verified.data.user;state=next;
   selectedMonth=monthKey(new Date());activeSource="Todos";activeSalesFilter="all";$("search").value="";$("sales-search").value="";
-  try{$("g-local-import").hidden=!localStorage.getItem(key);}catch{$("g-local-import").hidden=true;}
   $("user-name").textContent="Cuenta de Google";$("avatar").textContent="G";
   hide("g-auth");show("app");setView(viewFromHash());hydrate();
  }catch(e){if(generation!==epoch)return;user=null;gate(e.message||"No se pudo comprobar el acceso.");$("g-google").disabled=false;}
@@ -710,18 +708,6 @@ $("g-signout").addEventListener("click",async()=>{
  if(!client)return;$("g-signout").disabled=true;
  try{const {error}=await client.auth.signOut({scope:"local"});if(error)throw error;await readSession(null);}
  catch{toast("No se pudo cerrar sesión. Vuelve a intentarlo.");}finally{$("g-signout").disabled=false;}
-});
-$("g-local-import").addEventListener("click",async()=>{
- try{
-  const raw=localStorage.getItem(key);if(!raw){toast("No hay una copia local en este navegador.");return;}
-  const local=JSON.parse(raw);validate(local);
-  const merge=(a,b)=>{const ids=new Set(a.map(x=>x.id));return [...a,...b.filter(x=>!ids.has(x.id))]};
-  const next={entries:merge(state.entries,local.entries),sales:merge(state.sales,local.sales)};
-  const n=next.entries.length+next.sales.length-state.entries.length-state.sales.length;
-  if(!n){toast("No hay registros nuevos en la copia local.");return;}
-  if(!window.confirm("Se añadirán "+n+" registros a la cuenta de Google que está abierta, sin sustituir sus datos. ¿Continuar?"))return;
-  await commit(next);toast("Registros importados: "+n+". La copia local sigue intacta.");
- }catch(e){toast(e.message||"No se pudo traer la copia local.");}
 });
 async function bootAuth(){
  if(!window.supabase?.createClient||!window.rentavioGananciasConfig){gate("No se ha podido cargar el acceso. Recarga la página.");return;}
