@@ -1196,38 +1196,24 @@ footer{border-color:var(--line)}
 
 
 <link rel="stylesheet" href="/rentavio-estilo-v2.css?v=2">
+<style id="savings-compact-opening">
+.savings-shortcut{display:flex;align-items:center;padding-top:12px;padding-bottom:0}
+.savings-page-title{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.savings-shortcut-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid #22262a;border-radius:10px;background:#22262a;color:#fff;text-decoration:none;font-size:13px;font-weight:750}
+.savings-shortcut-link:hover{background:#39312a;color:#fff}
+.savings-shortcut-link:focus-visible{outline:2px solid #a3600d;outline-offset:3px}
+body[data-rv="cuentas"] #controls{padding-top:12px}
+@media(max-width:600px){.savings-shortcut{padding-top:8px}body[data-rv="cuentas"] #controls{padding-top:8px}}
+</style>
 </head>
 <body data-rv="cuentas">
 
 <header class="rv-header"><div class="rv-inner"><a class="rv-brand" href="/" aria-label="Rentavio, inicio"><span class="rv-logo" aria-hidden="true">R</span>Rentavio</a><div class="rv-rail-label">Explorar</div><nav class="rv-nav" aria-label="Navegación principal"><a href="/" aria-current="page"><span class="rv-index" aria-hidden="true">01</span>Cuentas y depósitos</a><a href="/promociones.html"><span class="rv-index" aria-hidden="true">02</span>Promociones</a><a href="/inversion.html"><span class="rv-index" aria-hidden="true">03</span>Inversión</a><a href="/bet4fun/"><span class="rv-index" aria-hidden="true">04</span>Bet4fun</a><a href="/ganancias/"><span class="rv-index" aria-hidden="true">05</span>Ganancias</a><a href="/blog.html"><span class="rv-index" aria-hidden="true">06</span>Blog</a></nav></div></header>
 
-<!-- ===================== BANNER ===================== -->
-<div class="hero-banner">
-  <div class="wrap hero-banner-inner">
-    <div class="hero-banner-icons">
-      <svg class="hb-icon hb-icon-1" viewBox="0 0 48 48" fill="none">
-        <rect x="6" y="26" width="9" height="16" rx="2.5" fill="#EAF6F1"/>
-        <rect x="19.5" y="18" width="9" height="24" rx="2.5" fill="#EAF6F1" opacity="0.85"/>
-        <rect x="33" y="8" width="9" height="34" rx="2.5" fill="#00E0A8"/>
-      </svg>
-      <svg class="hb-icon hb-icon-2" viewBox="0 0 48 48" fill="none">
-        <path d="M24 5 L41 12 V22 C41 33 34 41 24 44 C14 41 7 33 7 22 V12 Z" fill="#0A5346" stroke="#EAF6F1" stroke-width="2"/>
-        <path d="M16.5 24 L21.5 29 L32 17.5" stroke="#00E0A8" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-      </svg>
-      <svg class="hb-icon hb-icon-3" viewBox="0 0 48 48" fill="none">
-        <circle cx="24" cy="24" r="18" fill="#EAF6F1"/>
-        <text x="24" y="31" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="20" fill="#0E6B5C">€</text>
-      </svg>
-    </div>
-    <div class="hero-banner-text">
-      <div class="hb-eyebrow"><span></span>01 / Comparador de ahorro</div><h1 class="hb-title">Cuentas y depósitos</h1>
-      <span class="hb-sub">Compara cuentas remuneradas y depósitos en España. Mira la rentabilidad, entiende las condiciones y elige con calma.</span>
-      <div class="hb-actions"><a class="hb-cta" href="#resultsSection">Explorar ofertas ↗</a><a class="hb-secondary" href="simulador.html">Calcular mi rendimiento →</a></div>
-    </div>
-  </div>
+<div class="wrap savings-shortcut">
+  <h1 class="savings-page-title">Cuentas y depósitos</h1>
+  <a class="savings-shortcut-link" href="/simulador.html">Calcular mi rendimiento <span aria-hidden="true">→</span></a>
 </div>
-
-
 
 <!-- ===================== WIZARD ===================== -->
 <section class="wizard" id="wizardSection" style="display:none;">
