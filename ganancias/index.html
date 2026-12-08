@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/rentavio-estilo-v2.css?v=2">
-  <link rel="stylesheet" href="./styles.css?v=2">
+  <link rel="stylesheet" href="./styles.css?v=3">
 </head>
 <body data-rv="ganancias">
 <header class="rv-header"><div class="rv-inner"><a class="rv-brand" href="/" aria-label="Rentavio, inicio"><span class="rv-logo" aria-hidden="true">R</span>Rentavio</a><div class="rv-rail-label">Explorar</div><nav class="rv-nav" aria-label="Navegación principal"><a href="/"><span class="rv-index" aria-hidden="true">01</span>Cuentas y depósitos</a><a href="/promociones.html"><span class="rv-index" aria-hidden="true">02</span>Promociones</a><a href="/inversion.html"><span class="rv-index" aria-hidden="true">03</span>Inversión</a><a href="/bet4fun/"><span class="rv-index" aria-hidden="true">04</span>Bet4fun</a><a href="/ganancias/" aria-current="page"><span class="rv-index" aria-hidden="true">05</span>Ganancias</a><a href="/blog.html"><span class="rv-index" aria-hidden="true">06</span>Blog</a></nav></div></header>
@@ -26,10 +26,10 @@
     </nav>
 
     <div class="main-area">
-      <header class="topbar"><div class="breadcrumb">Ganancias <span>/</span> <b>Resumen</b></div><div class="user-chip"><div id="avatar" class="avatar">R</div><span id="user-name">Este navegador</span><span class="online-dot"></span></div></header>
+      <header class="topbar"><div class="breadcrumb">Ganancias <span>/</span> <b>Resumen</b></div><div class="user-chip"><div id="avatar" class="avatar">R</div><span id="user-name">Este navegador</span><span class="online-dot" aria-hidden="true"></span><button id="g-signout" class="g-signout" type="button">Cerrar sesión</button></div></header>
       <div class="content">
         <div id="demo-banner" class="demo-banner hidden"><span>✳ VISTA PREVIA</span><b>Datos de ejemplo</b><i>Los cambios aquí son temporales y no se sincronizan.</i></div>
-        <div class="gain-tools"><span>Registro privado de tu cuenta <b id="gain-today"></b></span><div><button id="g-local-import" type="button" hidden>Traer datos del navegador</button><button id="g-signout" type="button">Cerrar sesión</button><button id="backup-download" type="button">Descargar copia</button><button id="backup-import" type="button">Importar copia</button><input id="backup-file" type="file" accept=".json,application/json" hidden></div></div>
+        <div class="gain-tools"><span>Registro privado de tu cuenta <b id="gain-today"></b></span><div><button id="g-local-import" type="button" hidden>Traer datos del navegador</button><button id="backup-download" type="button">Descargar copia</button><button id="backup-import" type="button">Importar copia</button><input id="backup-file" type="file" accept=".json,application/json" hidden></div></div>
         <div id="overview-view">
         <section id="resumen" class="welcome-row"><div><span class="eyebrow dark-eyebrow">PANEL DE CONTROL <span class="eyebrow-stars">✳</span></span><h1>Ganancias</h1><p>Tu esfuerzo, convertido en una imagen clara.</p></div><button id="add-open" class="add-button"><span>＋</span> Anotar ganancia</button></section>
         <section class="month-bar"><div class="month-controls"><button id="month-prev" aria-label="Mes anterior">←</button><h2 id="month-label">Este mes</h2><button id="month-next" aria-label="Mes siguiente">→</button></div><span class="month-caption">VISTA MENSUAL</span></section>
