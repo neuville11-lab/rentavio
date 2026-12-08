@@ -11,11 +11,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/rentavio-estilo-v2.css?v=2">
-  <link rel="stylesheet" href="./styles.css?v=1">
+  <link rel="stylesheet" href="./styles.css?v=2">
 </head>
 <body data-rv="ganancias">
 <header class="rv-header"><div class="rv-inner"><a class="rv-brand" href="/" aria-label="Rentavio, inicio"><span class="rv-logo" aria-hidden="true">R</span>Rentavio</a><div class="rv-rail-label">Explorar</div><nav class="rv-nav" aria-label="Navegación principal"><a href="/"><span class="rv-index" aria-hidden="true">01</span>Cuentas y depósitos</a><a href="/promociones.html"><span class="rv-index" aria-hidden="true">02</span>Promociones</a><a href="/inversion.html"><span class="rv-index" aria-hidden="true">03</span>Inversión</a><a href="/bet4fun/"><span class="rv-index" aria-hidden="true">04</span>Bet4fun</a><a href="/ganancias/" aria-current="page"><span class="rv-index" aria-hidden="true">05</span>Ganancias</a><a href="/blog.html"><span class="rv-index" aria-hidden="true">06</span>Blog</a></nav></div></header>
-  <div id="loading" class="loading"><span class="loader"></span><p>Preparando tu espacio…</p></div>
+  <section id="g-auth" class="g-auth"><article><small>05 / ÁREA PERSONAL</small><h1>Ganancias</h1><p>Entra para ver tu balance. Cada cuenta tiene su propio registro.</p><button id="g-google" type="button" disabled>Entrar con Google</button><p id="g-auth-status" role="status">Comprobando la sesión…</p></article></section>
 <main id="app" class="app-shell hidden">
     <nav class="g-tabs" aria-label="Secciones de Ganancias">
       <a id="nav-overview" class="active" href="#overview-view">Resumen</a>
@@ -29,7 +29,7 @@
       <header class="topbar"><div class="breadcrumb">Ganancias <span>/</span> <b>Resumen</b></div><div class="user-chip"><div id="avatar" class="avatar">R</div><span id="user-name">Este navegador</span><span class="online-dot"></span></div></header>
       <div class="content">
         <div id="demo-banner" class="demo-banner hidden"><span>✳ VISTA PREVIA</span><b>Datos de ejemplo</b><i>Los cambios aquí son temporales y no se sincronizan.</i></div>
-        <div class="gain-tools"><span>Guardado en este navegador · Sin cuenta <b id="gain-today"></b></span><div><button id="backup-download" type="button">Descargar copia</button><button id="backup-import" type="button">Importar copia</button><input id="backup-file" type="file" accept=".json,application/json" hidden></div></div>
+        <div class="gain-tools"><span>Registro privado de tu cuenta <b id="gain-today"></b></span><div><button id="g-local-import" type="button" hidden>Traer datos del navegador</button><button id="g-signout" type="button">Cerrar sesión</button><button id="backup-download" type="button">Descargar copia</button><button id="backup-import" type="button">Importar copia</button><input id="backup-file" type="file" accept=".json,application/json" hidden></div></div>
         <div id="overview-view">
         <section id="resumen" class="welcome-row"><div><span class="eyebrow dark-eyebrow">PANEL DE CONTROL <span class="eyebrow-stars">✳</span></span><h1>Ganancias</h1><p>Tu esfuerzo, convertido en una imagen clara.</p></div><button id="add-open" class="add-button"><span>＋</span> Anotar ganancia</button></section>
         <section class="month-bar"><div class="month-controls"><button id="month-prev" aria-label="Mes anterior">←</button><h2 id="month-label">Este mes</h2><button id="month-next" aria-label="Mes siguiente">→</button></div><span class="month-caption">VISTA MENSUAL</span></section>
@@ -65,7 +65,7 @@
           </article>
           <div class="sales-tip"><span>✳</span><p><b>El precio estimado es tu referencia.</b> Al marcar el artículo como vendido, el resultado cambia al beneficio real y se calcula cuántos días estuvo en venta.</p></div>
         </section>
-        <footer class="footer-note"><span>◈</span> Los datos se guardan en este navegador. Descarga una copia antes de borrar sus datos o si quieres moverlos a otro dispositivo. <span class="footer-right">HECHO PARA SUMAR <b>✳</b></span></footer>
+        <footer class="footer-note"><span>◈</span> Los movimientos están vinculados a tu cuenta. Puedes descargar una copia si quieres conservar un respaldo. <span class="footer-right">HECHO PARA SUMAR <b>✳</b></span></footer>
       </div>
     </div>
   </main>
@@ -74,7 +74,9 @@
   <div id="sale-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sale-modal-title"><div class="modal-backdrop" id="sale-close-bg"></div><form id="sale-form" class="modal-card sale-modal-card"><div class="modal-head"><div><span class="eyebrow dark-eyebrow">CONTROL DE INVENTARIO</span><h2 id="sale-modal-title">Añade un artículo.</h2></div><button type="button" id="sale-close" class="modal-close" aria-label="Cerrar">×</button></div><label>Nombre del artículo<input name="title" type="text" maxlength="100" placeholder="Ej. Chaqueta vaquera Levi’s" required></label><div class="sale-form-grid"><label>Precio que pagaste<div class="money-input"><input name="purchase" type="number" min="0" step="0.01" placeholder="0,00" required><span>€</span></div></label><label>Precio estimado<div class="money-input"><input name="expected" type="number" min="0" step="0.01" placeholder="0,00" required><span>€</span></div></label></div><div class="sale-form-grid"><label>Día de compra<input name="purchaseDate" type="date" required></label><label>Estado<select name="status" id="sale-status"><option value="active">En venta</option><option value="sold">Vendido</option></select></label></div><div id="sold-fields" class="sale-form-grid hidden"><label>Precio de venta real<div class="money-input"><input name="salePrice" type="number" min="0.01" step="0.01" placeholder="0,00"><span>€</span></div></label><label>Día de venta<input name="saleDate" type="date"></label></div><label>Destacados y promoción gastados <span class="label-muted">total en Vinted, opcional</span><div class="money-input"><input name="promotion" type="number" min="0" step="0.01" value="0"><span>€</span></div></label><label>Nota <span class="label-muted">opcional</span><textarea name="note" rows="2" maxlength="300" placeholder="Talla, estado, detalle de la promoción…"></textarea></label><div id="sale-profit-preview" class="sale-profit-preview"><span>BENEFICIO POTENCIAL</span><strong>0,00 €</strong><small>estimado de venta − compra − promoción</small></div><p id="sale-form-error" class="form-error hidden"></p><div class="modal-actions"><button type="button" id="sale-cancel" class="cancel-button">Ahora no</button><button type="submit" id="sale-save" class="save-button">Guardar artículo <span>✳</span></button></div></form></div>
   <div id="toast" class="toast hidden" role="status"></div>
   <button id="floating-add" class="floating-add" aria-label="Anotar una ganancia"><span>＋</span><b>Nueva ganancia</b><i>✳</i></button>
-  <script type="module" src="./app.js?v=1"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="./auth-config.js?v=1"></script>
+<script defer src="./app.js?v=2"></script>
 </body>
 </html>
 

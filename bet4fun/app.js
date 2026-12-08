@@ -1,8 +1,11 @@
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const STORAGE_KEY = 'bet4fun-bets';
-const ADMIN_EMAIL = '';
 let isAdmin = false;
+let adminIdentity = null;
+let adminAccessVersion = 0;
+let adminLoadVersion = 0;
+let adminCheckPending = false;
 const PROFILE_KEY = 'bet4fun-profile';
 const LEGACY_SAMPLE_ID = 'bet4fun-lakers-jazz-2026-11-18';
 const savedBets = (() => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; } })();
@@ -125,22 +128,53 @@ async function syncBetsToCloud() {
   localStorage.setItem(`${STORAGE_KEY}:${cloudUser.id}`, JSON.stringify(bets));
   setCloudStatus('Sincronizado con la nube');
 }
-function setAdminAccess(user) {
-  isAdmin = Boolean(ADMIN_EMAIL && user && String(user.email || '').trim().toLowerCase() === ADMIN_EMAIL);
+function setAdminAccess(allowed) {
+  isAdmin = allowed === true;
   const link = $('#nav-users'), page = $('#page-usuarios');
   if (link) link.hidden = !isAdmin;
   if (page) page.hidden = !isAdmin;
-  if (!isAdmin && location.hash === '#usuarios') showPage('dashboard');
+  if (!isAdmin) {
+    adminLoadVersion += 1;
+    const body = $('#admin-user-rows'), count = $('#admin-user-count');
+    if (body) body.replaceChildren();
+    if (count) count.textContent = '';
+    if (location.hash === '#usuarios') showPage('dashboard');
+  }
+}
+async function checkAdminAccess(user) {
+  const identity = user?.id || null;
+  if (adminIdentity !== identity) {
+    adminIdentity = identity;
+    adminAccessVersion += 1;
+    adminCheckPending = false;
+    setAdminAccess(false);
+  }
+  if (!identity || !cloud || isAdmin || adminCheckPending) return;
+  const version = adminAccessVersion;
+  adminCheckPending = true;
+  try {
+    const { data, error } = await cloud.rpc('is_bet4fun_owner');
+    if (version === adminAccessVersion) setAdminAccess(!error && data === true);
+  } catch {
+    if (version === adminAccessVersion) setAdminAccess(false);
+  } finally {
+    if (version === adminAccessVersion) adminCheckPending = false;
+  }
 }
 async function loadAdminUsers() {
   if (!isAdmin || !cloud || !cloudUser) return;
   const body = $('#admin-user-rows'), count = $('#admin-user-count');
   body.innerHTML = '<tr><td colspan="4">Cargando cuentas…</td></tr>';
   count.textContent = 'Cargando…';
-  const { data, error } = await cloud.rpc('admin_list_users');
+  const version = ++adminLoadVersion;
+  let data, error;
+  try { ({ data, error } = await cloud.rpc('admin_list_users')); }
+  catch (requestError) { error = requestError; }
+  if (version !== adminLoadVersion || !isAdmin) return;
   if (error) {
+    if (error.code === '42501') { setAdminAccess(false); return; }
     count.textContent = 'No disponible';
-    body.innerHTML = `<tr><td colspan="4">${escapeHtml(error.message.includes('admin_list_users') ? 'Activa el listado privado con el SQL incluido en el repositorio.' : 'No se pudo cargar la lista de cuentas.')}</td></tr>`;
+    body.innerHTML = '<tr><td colspan="4">No se pudo cargar la lista de cuentas.</td></tr>';
     return;
   }
   const users = Array.isArray(data) ? data : [];
@@ -150,16 +184,27 @@ async function loadAdminUsers() {
 async function acceptCloudSession(session) {
   const user = session?.user;
   if (!user) {
-    setAdminAccess(null);
+    void checkAdminAccess(null);
     cloudUser = null; cloudLoaded = false;
     try { bets = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { bets = []; }
     try { expenses = JSON.parse(localStorage.getItem(EXPENSES_KEY) || '[]'); } catch { expenses = []; }
     updateDashboard(); hideCloudGate(); setCloudStatus('Solo en este navegador');
     return;
   }
-  setAdminAccess(user);
+  void checkAdminAccess(user);
   if (cloudUser?.id === user.id && cloudLoaded) return;
+  const firstBet4funVisitThisPage = cloudUser?.id !== user.id;
   cloudUser = user; cloudLoaded = false;
+  if (firstBet4funVisitThisPage) {
+    void (async () => {
+      try {
+        const { error } = await cloud.rpc('register_bet4fun_visit');
+        if (error) console.warn('No se pudo registrar la visita a Bet4fun.');
+      } catch {
+        console.warn('No se pudo registrar la visita a Bet4fun.');
+      }
+    })();
+  }
   const expenseCache = localStorage.getItem(`${EXPENSES_KEY}:${user.id}`);
   try { expenses = Array.isArray(user.user_metadata?.bet4fun_access_costs) ? user.user_metadata.bet4fun_access_costs : JSON.parse(expenseCache || '[]'); } catch { expenses = []; }
   setCloudStatus('Cargando apuestas…'); showCloudGate('Cargando tus apuestas guardadas…');
@@ -213,7 +258,10 @@ async function initializeCloud() {
     return;
   }
   await acceptCloudSession(data.session);
-  cloud.auth.onAuthStateChange((_event, session) => { setTimeout(() => { void acceptCloudSession(session); }, 0); });
+  cloud.auth.onAuthStateChange((_event, session) => {
+    if ((session?.user?.id || null) !== adminIdentity) void checkAdminAccess(null);
+    setTimeout(() => { void acceptCloudSession(session); }, 0);
+  });
 }
 function openProfile() {
   const form = $('#profile-form');

@@ -9,7 +9,7 @@ const monthKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const key = "rentavio-ganancias-v1";
 let selectedMonth = monthKey(new Date()), entries = [], salesItems = [], activeSource = "Todos", activeSalesFilter = "all", busy = false, entryEdit = null, saleEdit = null;
-let state = {entries:[], sales:[]}, storageOk = true;
+let state={entries:[],sales:[]}, client=null, user=null, revision=0, epoch=0, savingCloud=false;
 const validDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0,10) === s;
 const validId = x => typeof x === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(x);
 const cents = (n) => Number.isInteger(n) && Math.abs(n) <= 1000000000;
@@ -20,15 +20,27 @@ const saleOk = x => x && validId(x.id) && title(x.title) && note(x.note) && vali
 function validate(data) {
  if(!data || !Array.isArray(data.entries)||!Array.isArray(data.sales)||data.entries.length+data.sales.length>20000||!data.entries.every(entryOk)||!data.sales.every(saleOk)||new Set(data.entries.map(x=>x.id)).size!==data.entries.length||new Set(data.sales.map(x=>x.id)).size!==data.sales.length) throw Error("La copia no tiene un formato válido de Rentavio.");
 }
-try { const raw=localStorage.getItem(key); if(raw){state=JSON.parse(raw);validate(state);} } catch { state={entries:[],sales:[]};storageOk=false; }
-function commit(next) {
- if(!storageOk) throw Error("El navegador no permite leer los datos guardados. No se ha sobrescrito nada.");
- validate(next); const raw=localStorage.getItem(key); if(raw && JSON.stringify(state)!==JSON.stringify(JSON.parse(raw))) throw Error("Los datos cambiaron en otra pestaña. Recarga antes de guardar."); localStorage.setItem(key,JSON.stringify(next)); state=next; hydrate();
+const blank=()=>({entries:[],sales:[]});
+async function commit(next){
+ if(!user||!client)throw Error("Inicia sesión con Google antes de guardar.");
+ if(savingCloud)throw Error("Ya se está guardando otro cambio.");
+ validate(next);
+ if(new TextEncoder().encode(JSON.stringify(next)).length>3900000)throw Error("La copia es demasiado grande.");
+ const id=user.id, generation=epoch, prev=revision;
+ savingCloud=true;
+ try{
+  const table=client.from("rentavio_ganancias");
+  const op=prev===0?table.insert({user_id:id,payload:next,revision:1}):table.update({payload:next,revision:prev+1}).eq("user_id",id).eq("revision",prev);
+  const {data,error}=await op.select("revision").maybeSingle();
+  if(error?.code==="23505"||(!error&&!data))throw Error("Los datos cambiaron en otro dispositivo. Recarga antes de guardar.");
+  if(error)throw Error("No se pudo guardar en tu cuenta. Revisa la conexión.");
+  if(generation!==epoch||user?.id!==id)return;
+  revision=Number(data.revision);state=next;hydrate();
+ }finally{savingCloud=false;}
 }
-function update(bucket,item,id) {
- const next=state[bucket].filter(x=>x.id!==id);
- if(item) next.push(item);
- commit({...state,[bucket]:next});
+async function update(bucket,item,id){
+ const next=state[bucket].filter(x=>x.id!==id);if(item)next.push(item);
+ await commit({...state,[bucket]:next});
 }
 function hydrate(){
  salesItems=state.sales.slice().sort((a,b)=>b.purchaseDate.localeCompare(a.purchaseDate));
@@ -142,9 +154,9 @@ function renderRows(rows) {
 }
 
 async function loadEntries() { hydrate(); }
-function removeEntry(id) {
+async function removeEntry(id) {
   if(!window.confirm("¿Borrar este movimiento?")) return;
-  try { update("entries",null,id); toast("Movimiento borrado."); } catch(e){toast(e.message);}
+  try { await update("entries",null,id); toast("Movimiento borrado."); } catch(e){toast(e.message);}
 }
 function renderSales() {
   const sold = salesItems.filter((item) => item.status === "sold");
@@ -179,9 +191,9 @@ function renderSales() {
   document.querySelectorAll("[data-sale-delete]").forEach((button) => button.addEventListener("click", () => void removeSale(button.dataset.saleDelete)));
 }
 
-function removeSale(id) {
+async function removeSale(id) {
   if(!window.confirm("¿Borrar este artículo del inventario y, si está vendido, del balance?")) return;
-  try { update("sales",null,id); toast("Artículo borrado."); } catch(e){toast(e.message);}
+  try { await update("sales",null,id); toast("Artículo borrado."); } catch(e){toast(e.message);}
 }
 function setView(view) {
   const sales = view === "sales";
@@ -222,11 +234,11 @@ $("sale-form").addEventListener("submit", async (event) => {
   $("sale-save").disabled = true;
   $("sale-save").textContent = "Guardando…";
   try {
-    const id=saleEdit?.id || crypto.randomUUID(); update("sales",{...item,id},id);
+    const id=saleEdit?.id || crypto.randomUUID(); await update("sales",{...item,id},id);
     closeSaleModal(); event.currentTarget.reset(); toast("Artículo guardado.");
   } catch (error) {
     console.error(error);
-    $("sale-form-error").textContent = "No se pudo guardar. Revisa los importes o el almacenamiento del navegador.";
+    $("sale-form-error").textContent = error.message || "No se pudo guardar.";
     show("sale-form-error");
   } finally {
     busy = false;
@@ -279,9 +291,9 @@ $("entry-form").addEventListener("submit", async (event) => {
   try {
     const id=entryEdit?.id||crypto.randomUUID();
     selectedMonth=date.slice(0,7); activeSource="Todos";
-    update("entries",{id,date,source,title,amountCents:Math.round(amount*100),note:note.slice(0,300),status:String(form.get("status"))},id);
+    await update("entries",{id,date,source,title,amountCents:Math.round(amount*100),note:note.slice(0,300),status:String(form.get("status"))},id);
     closeModal(); event.currentTarget.reset(); toast("Movimiento guardado.");
-  } catch (error) { console.error(error); $("form-error").textContent = "No se pudo guardar. Revisa los importes o el almacenamiento del navegador."; show("form-error"); }
+  } catch (error) { console.error(error); $("form-error").textContent = error.message || "No se pudo guardar."; show("form-error"); }
   finally { busy = false; $("save-entry").disabled = false; $("save-entry").innerHTML = 'Guardar ganancia <span>✳</span>'; }
 });
 
@@ -301,8 +313,65 @@ $("backup-file").addEventListener("change",async e=>{
   const n=next.entries.length+next.sales.length-state.entries.length-state.sales.length;
   if(!n){toast("La copia no contiene registros nuevos.");return;}
   if(!window.confirm(`Se añadirán ${n} registros, sin sustituir los actuales. ¿Importar?`))return;
-  commit(next);toast(`Importados: ${n} registros.`);
+  await commit(next);toast(`Importados: ${n} registros.`);
  }catch(e){toast(e.message||"No se pudo importar la copia.");}
 });
-hide("loading");show("app");hydrate();
-if(!storageOk)toast("No se pudo leer el almacenamiento de este navegador.");
+
+function gate(message){closeModal();closeSaleModal();hide("app");show("g-auth");$("g-auth-status").textContent=message;}
+function googleUser(u){const m=u?.app_metadata||{};return m.provider==="google"||(Array.isArray(m.providers)&&m.providers.includes("google"));}
+async function readSession(session){
+ if(session?.user && user?.id===session.user.id)return;
+ const generation=++epoch;
+ user=null;state=blank();revision=0;entries=[];salesItems=[];
+ $("entries-body").replaceChildren();$("sales-body").replaceChildren();
+ gate(session?.user?"Abriendo tu registro…":"");$("g-google").disabled=Boolean(session?.user);
+ if(!session?.user)return;
+ try{
+  const verified=await client.auth.getUser();
+  if(generation!==epoch)return;
+  if(verified.error||verified.data.user?.id!==session.user.id||!googleUser(verified.data.user))throw Error("Esta sección requiere una cuenta de Google.");
+  const {data,error}=await client.from("rentavio_ganancias").select("payload,revision").eq("user_id",session.user.id).maybeSingle();
+  if(generation!==epoch)return;
+  if(error)throw Error("No se pudo abrir tu registro. Comprueba tu conexión.");
+  const next=data?.payload||blank();validate(next);revision=Number(data?.revision||0);user=verified.data.user;state=next;
+  selectedMonth=monthKey(new Date());activeSource="Todos";activeSalesFilter="all";$("search").value="";$("sales-search").value="";
+  try{$("g-local-import").hidden=!localStorage.getItem(key);}catch{$("g-local-import").hidden=true;}
+  $("user-name").textContent="Cuenta de Google";$("avatar").textContent="G";
+  hide("g-auth");show("app");setView("overview");hydrate();
+ }catch(e){if(generation!==epoch)return;user=null;gate(e.message||"No se pudo comprobar el acceso.");$("g-google").disabled=false;}
+}
+$("g-google").addEventListener("click",async()=>{
+ if(!client)return;$("g-google").disabled=true;$("g-auth-status").textContent="Abriendo Google…";
+ try{
+  const {error}=await client.auth.signInWithOAuth({provider:"google",options:{redirectTo:new URL("/ganancias/",location.origin).href,queryParams:{prompt:"select_account"}}});if(error)throw error;
+ }catch{$("g-auth-status").textContent="No se pudo conectar con Google. Vuelve a intentarlo.";$("g-google").disabled=false;}
+});
+$("g-signout").addEventListener("click",async()=>{
+ if(!client)return;$("g-signout").disabled=true;
+ try{const {error}=await client.auth.signOut({scope:"local"});if(error)throw error;await readSession(null);}
+ catch{toast("No se pudo cerrar sesión. Vuelve a intentarlo.");}finally{$("g-signout").disabled=false;}
+});
+$("g-local-import").addEventListener("click",async()=>{
+ try{
+  const raw=localStorage.getItem(key);if(!raw){toast("No hay una copia local en este navegador.");return;}
+  const local=JSON.parse(raw);validate(local);
+  const merge=(a,b)=>{const ids=new Set(a.map(x=>x.id));return [...a,...b.filter(x=>!ids.has(x.id))]};
+  const next={entries:merge(state.entries,local.entries),sales:merge(state.sales,local.sales)};
+  const n=next.entries.length+next.sales.length-state.entries.length-state.sales.length;
+  if(!n){toast("No hay registros nuevos en la copia local.");return;}
+  if(!window.confirm("Se añadirán "+n+" registros a la cuenta de Google que está abierta, sin sustituir sus datos. ¿Continuar?"))return;
+  await commit(next);toast("Registros importados: "+n+". La copia local sigue intacta.");
+ }catch(e){toast(e.message||"No se pudo traer la copia local.");}
+});
+async function bootAuth(){
+ if(!window.supabase?.createClient||!window.rentavioGananciasConfig){gate("No se ha podido cargar el acceso. Recarga la página.");return;}
+ const {url,publicKey}=window.rentavioGananciasConfig;
+ client=window.supabase.createClient(url,publicKey,{auth:{flowType:"pkce",storageKey:"rentavio-ganancias-auth-v1",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
+ const callback=new URLSearchParams(location.search);
+ client.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(event!=="INITIAL_SESSION")void readSession(session);},0);});
+ const {data,error}=await client.auth.getSession();
+ if(error||callback.has("error")||callback.has("error_description")){gate("No se pudo completar el acceso con Google. Inténtalo de nuevo.");$("g-google").disabled=false;return;}
+ await readSession(data.session);
+ if(data.session&&callback.has("code")){callback.delete("code");history.replaceState(null,"",location.pathname+(callback.size?"?"+callback.toString():""));}
+}
+void bootAuth().catch(()=>gate("No se pudo comprobar el acceso. Recarga la página."));
