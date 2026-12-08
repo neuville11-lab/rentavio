@@ -1,0 +1,125 @@
+/* Rentavio / visual system shared by the public site and Bet4fun. */
+:root{--rv-night:#202a33;--rv-night-2:#2c3842;--rv-ivory:#f6f3eb;--rv-paper:#fffef9;--rv-ink:#222c34;--rv-muted:#535e66;--rv-line:#d4d0c4;--rv-accent:#216657;--rv-mint:#d7e9dd;--rv-gold:#e5ad5b;--rv-shadow:3px 4px 0 #202a3314;--rv-sans:Inter,'DM Sans',system-ui,sans-serif;--rv-mono:'JetBrains Mono','DM Mono',ui-monospace,monospace}
+:root:has(body[data-rv]){--bg:var(--rv-ivory);--bg-raised:var(--rv-paper);--bg-soft:#efebe1;--ink:var(--rv-ink);--ink-dim:var(--rv-muted);--ink-faint:#60686e;--line:var(--rv-line);--line-strong:#bab6a9;--teal:var(--rv-accent);--teal-bright:#a7d6ba;--teal-soft:#e9f2eb;--teal-soft-line:#c6dccb;--teal-line:#c6dccb;--paper:var(--rv-paper);--white:var(--rv-paper);--shadow-sm:var(--rv-shadow)}
+body[data-rv]{background:var(--rv-ivory);color:var(--rv-ink);font-family:var(--rv-sans);--rv-section:var(--rv-mint);--rv-section-ink:#204b40}
+body[data-rv="promociones"]{--rv-section:#fae3ba;--rv-section-ink:#684313}
+body[data-rv="inversion"]{--rv-section:#d9e3ed;--rv-section-ink:#314b63}
+body[data-rv="blog"]{--rv-section:#e8dfef;--rv-section-ink:#514060}
+body[data-rv="bet4fun"]{--rv-section:#fae3ba;--rv-section-ink:#684313}
+body[data-rv]>.rv-header{all:initial;box-sizing:border-box;display:block;position:sticky;top:0;z-index:30;background:var(--rv-night);border-bottom:3px solid var(--rv-gold);color:#fff;font:650 14px/1.35 var(--rv-sans)}
+.rv-header *{box-sizing:border-box}
+.rv-inner{max-width:1280px;min-height:65px;margin:auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;gap:22px}
+.rv-header .rv-brand{display:inline-flex;align-items:center;gap:10px;font-weight:850;font-size:21px;letter-spacing:-.05em;color:white!important;text-decoration:none!important;flex:none}
+.rv-logo{display:grid;place-items:center;width:34px;height:34px;background:var(--rv-gold);color:var(--rv-night);font:900 23px/1 var(--rv-sans);border-radius:4px;transform:rotate(-4deg)}
+.rv-header .rv-nav{all:initial;box-sizing:border-box;display:flex;align-items:center;gap:6px;min-width:0;font:650 13px/1.3 var(--rv-sans)}
+.rv-header .rv-nav a{all:initial;box-sizing:border-box;display:inline-block;flex:none;padding:9px 11px;border-radius:4px;white-space:nowrap;cursor:pointer;font:650 13px/1.3 var(--rv-sans);color:#e2e8eb;text-decoration:none}
+.rv-header .rv-nav a:hover,.rv-header .rv-nav a[aria-current]{background:#ffffff19;color:#fff;box-shadow:inset 0 -2px var(--rv-gold)}
+.rv-header a:focus-visible,body[data-rv] :where(button,select,input):focus-visible{outline:2px solid #b67a23;outline-offset:3px}
+.rv-preview{display:block;background:#f8e9ca;color:#442e10;padding:4px 16px;text-align:center;font:700 11px/1.4 var(--rv-mono)}
+body[data-rv] :where(h1,.hb-title){font-family:var(--rv-sans);font-weight:850;letter-spacing:-.045em}
+body[data-rv]:not([data-rv="bet4fun"]) :is(.hero-banner,.page-banner,.hero){background:var(--rv-night)!important;color:#fff!important;border-color:var(--rv-night);background-image:none!important}
+body[data-rv]:not([data-rv="bet4fun"]) :is(.hero-banner,.page-banner,.hero) :is(h1,h2,.hb-title){color:#fff!important}
+body[data-rv]:not([data-rv="bet4fun"]) :is(.hero-banner,.page-banner,.hero) :is(p,.hb-sub,.hero-sub){color:#e0e6ea!important}
+body[data-rv]:not([data-rv="bet4fun"]) :is(.hero-banner,.page-banner,.hero) :is(.eyebrow,.hero-eyebrow,.hb-eyebrow){color:#f3d9ae!important}
+body[data-rv="cuentas"] .hero-banner-inner{padding-block:22px}
+body[data-rv="cuentas"] .hb-title{font-size:clamp(28px,4vw,47px)!important}
+body[data-rv] :is(.card,.promo-card,.article-card,.project-card,.market-chart-card,.sim-summary,.method-panel,.workspace-panel){border-color:var(--rv-line);box-shadow:var(--rv-shadow);border-radius:7px}
+body[data-rv] :is(.article-card,.project-card,.market-chart-card,.sim-summary,.method-panel,.workspace-panel){background-color:var(--rv-paper)}
+body[data-rv] :is(.promo-table,.compare-table,.market-table) thead{background:#e8e4da;color:var(--rv-ink)}
+body[data-rv="bet4fun"]{--bg:var(--rv-ivory);--paper:var(--rv-paper);--ink:var(--rv-ink);--muted:var(--rv-muted);--line:var(--rv-line);--lime:var(--rv-gold);--green:var(--rv-accent);--nav:var(--rv-night);--shadow:var(--rv-shadow);background-image:none}
+body[data-rv="bet4fun"]>.rv-header{position:fixed;inset:0 0 auto;z-index:44}
+body[data-rv="bet4fun"] .sidebar{top:68px;height:calc(100dvh - 68px);background:var(--rv-night);border-right-color:var(--rv-gold);overflow:auto}
+body[data-rv="bet4fun"] .main{padding-top:68px}
+body[data-rv="bet4fun"] :is(.stat,.panel,.event-card,.cost-panel){background-color:var(--rv-paper);border-color:var(--rv-line);border-radius:7px;box-shadow:var(--rv-shadow)}
+body[data-rv="bet4fun"] .main-stat{background:var(--rv-mint);color:var(--rv-ink);border-color:#a6c5af}
+body[data-rv="bet4fun"] :is(.day-stamp,.sidebar .brand-mark){background:var(--rv-gold);color:var(--rv-night)}
+body[data-rv="bet4fun"] :is(.page-heading .eyebrow,.panel-heading .eyebrow){color:var(--rv-accent)}
+body[data-rv="bet4fun"] :is(.primary-button,.new-bet,.new-button){background:var(--rv-accent);color:#fff;border-color:var(--rv-accent)}
+body[data-rv="bet4fun"] .modal-backdrop,body[data-rv="bet4fun"] .profile-backdrop{z-index:80}
+body[data-rv="bet4fun"].rv-preview-mode .sidebar{top:91px;height:calc(100dvh - 91px)}
+body[data-rv="bet4fun"].rv-preview-mode .main{padding-top:91px}
+@media(max-width:720px){
+  .rv-inner{min-height:83px;display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:3px;padding:8px 13px 5px}
+  .rv-header .rv-brand{font-size:17px}.rv-logo{width:26px;height:26px;font-size:18px}
+  .rv-header .rv-nav{max-width:100%;overflow:auto;scrollbar-width:thin}
+  .rv-header .rv-nav a{font-size:11px;padding:7px 8px}
+  body[data-rv="bet4fun"] .sidebar{top:86px;height:calc(100dvh - 86px)}
+  body[data-rv="bet4fun"] .main{padding-top:86px}
+  body[data-rv="bet4fun"].rv-preview-mode .sidebar{top:109px;height:calc(100dvh - 109px)}
+  body[data-rv="bet4fun"].rv-preview-mode .main{padding-top:109px}
+}
+.rv-header .rv-nav a[aria-current]{background:var(--rv-section);color:var(--rv-section-ink);box-shadow:none}
+body[data-rv]:not([data-rv="bet4fun"]) :is(.hero-banner,.page-banner,.hero) :is(.eyebrow,.hero-eyebrow,.hb-eyebrow){color:var(--rv-section)!important}
+body[data-rv="bet4fun"] .sidebar .nav-item.active{color:var(--rv-section)}
+
+/* V2: a platform shell, not a header recolour. Data and controls stay in place. */
+:root{--rv-night:#232933;--rv-night-2:#313946;--rv-ivory:#f6f1e7;--rv-paper:#fffdf7;--rv-line:#d8d1c5;--rv-gold:#efb76b;--rv-accent:#276352;--rv-mint:#e1eee5;--rv-ink:#262b34;--rv-rail-width:216px}
+body[data-rv]{background:var(--rv-ivory)!important}
+body[data-rv]>.rv-header{border-bottom:0}
+.rv-header .rv-brand{width:max-content}
+.rv-nav .rv-index{font:650 10px/1 var(--rv-mono);opacity:.66;margin-right:8px;letter-spacing:.04em}
+.rv-rail-label{color:#c3b9ab;font:650 10px/1.3 var(--rv-mono);text-transform:uppercase;letter-spacing:.16em}
+body[data-rv]:not([data-rv="bet4fun"]) :is(.hero-banner,.page-banner,.hero){background:var(--rv-ivory)!important;border-color:var(--rv-line);border-bottom:1px solid var(--rv-line);color:var(--rv-ink)!important}
+body[data-rv]:not([data-rv="bet4fun"]) :is(.hero-banner,.page-banner,.hero) :is(h1,h2,.hb-title){color:var(--rv-ink)!important}
+body[data-rv]:not([data-rv="bet4fun"]) :is(.hero-banner,.page-banner,.hero) :is(p,.hb-sub,.hero-sub){color:var(--rv-muted)!important}
+body[data-rv]:not([data-rv="bet4fun"]) :is(.hero-banner,.page-banner,.hero) :is(.eyebrow,.hero-eyebrow,.hb-eyebrow){color:var(--rv-section-ink)!important}
+body[data-rv="cuentas"] .hero-banner-inner{padding:27px 0 23px;min-height:0;gap:14px;max-width:1260px}
+body[data-rv="cuentas"] .hero-banner-text{max-width:none}
+body[data-rv="cuentas"] .hero-banner-icons{display:none!important}
+body[data-rv="cuentas"] .hb-title{font-size:clamp(34px,5vw,68px)!important;letter-spacing:-.07em!important;line-height:1.04;margin:7px 0}
+body[data-rv="cuentas"] .hb-eyebrow{font:650 11px/1.35 var(--rv-mono);text-transform:uppercase;letter-spacing:.14em}
+body[data-rv="cuentas"] :is(.hb-cta,.hb-secondary){background:var(--rv-paper)!important;color:var(--rv-ink)!important;border:1px solid var(--rv-line);border-radius:4px;box-shadow:none;padding:7px 11px}
+body[data-rv="cuentas"] .hb-cta{background:var(--rv-night)!important;color:#fff!important;border-color:var(--rv-night)}
+body[data-rv="cuentas"] .hb-actions{margin-top:11px}
+body[data-rv="cuentas"] .controls:not(.wizard){background:#eeeadf!important;border-color:var(--rv-line)}
+body[data-rv="cuentas"] :is(.tabs,.filter-row){border-color:var(--rv-line)}
+body[data-rv="cuentas"] .tab-btn.active{background:var(--rv-night)!important;color:#fff!important;border-color:var(--rv-night)}
+body[data-rv="cuentas"] .tab-btn.active .count{color:#fff!important}
+body[data-rv="cuentas"] .results-count{color:var(--rv-muted);font:650 11px/1.3 var(--rv-mono);text-transform:uppercase;letter-spacing:.1em}
+.rv-list-labels{display:none}
+body[data-rv="cuentas"] #cardContainer{border:1px solid var(--rv-line);border-radius:8px;background:var(--rv-paper);overflow:hidden}
+body[data-rv="cuentas"] #cardContainer > .card{margin:0!important;border:0!important;border-top:1px solid var(--rv-line)!important;border-radius:0!important;box-shadow:none!important;background:var(--rv-paper)!important;transform:none!important;padding:14px 16px}
+body[data-rv="cuentas"] #cardContainer > .card:first-child{border-top:0!important}
+body[data-rv="cuentas"] #cardContainer > .card:nth-child(even){background:#f9f6ef!important}
+body[data-rv="cuentas"] #cardContainer > .is-top{box-shadow:inset 4px 0 var(--rv-gold)!important}
+body[data-rv="cuentas"] #cardContainer .rate-num{font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.05em}
+body[data-rv="bet4fun"]>.rv-header{inset:auto}
+body[data-rv="bet4fun"] .sidebar{position:relative;inset:auto;width:auto;height:auto;min-height:0;max-height:none;display:block;padding:0 12px;border:0;border-bottom:1px solid var(--rv-line);background:#eee9de;color:var(--rv-ink);overflow:visible}
+body[data-rv="bet4fun"] .sidebar .brand,body[data-rv="bet4fun"] .sidebar .workspace-label,body[data-rv="bet4fun"] .sidebar .side-bottom{display:none}
+body[data-rv="bet4fun"] .sidebar nav{display:flex;flex-flow:row nowrap;gap:5px;width:100%;margin:0;padding:5px 0;overflow:auto;scrollbar-width:thin}
+body[data-rv="bet4fun"] .sidebar .nav-item{flex:none;padding:8px 10px;display:inline-flex!important;align-items:center;gap:5px;max-width:none;white-space:nowrap;font:650 12px/1.3 var(--rv-sans)!important;color:var(--rv-ink);text-transform:none;border-radius:5px}
+body[data-rv="bet4fun"] .sidebar .nav-item[hidden]{display:none!important}
+body[data-rv="bet4fun"] .sidebar .nav-item.active,body[data-rv="bet4fun"] .sidebar .nav-item:hover{background:#fffaf0;color:var(--rv-ink);box-shadow:inset 0 -2px #c08537}
+body[data-rv="bet4fun"] .sidebar .nav-item:before{display:none}
+body[data-rv="bet4fun"] .sidebar .nav-icon{font-size:14px;color:var(--rv-section-ink)}
+body[data-rv="bet4fun"] .main{margin-left:0;padding-top:0;max-width:1420px;margin-inline:auto}
+body[data-rv="bet4fun"] .page-heading h1{font-size:clamp(32px,5vw,56px);font-family:var(--rv-sans);text-transform:none}
+@media(min-width:1060px){
+  body[data-rv]{margin-left:var(--rv-rail-width)}
+  body[data-rv]>.rv-header,body[data-rv="bet4fun"]>.rv-header{position:fixed;inset:0 auto 0 0;width:var(--rv-rail-width);border:0;border-right:1px solid #444854;z-index:44;overflow:auto}
+  .rv-inner{min-height:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:42px;padding:27px 17px}
+  .rv-header .rv-brand{font-size:24px;padding-left:4px}
+  .rv-header .rv-logo{width:32px;height:32px;transform:rotate(-5deg)}
+  .rv-header .rv-nav{display:grid;align-content:start;gap:5px}
+  .rv-header .rv-nav a{width:100%;padding:11px 9px}
+  .rv-header .rv-nav a[aria-current]{background:var(--rv-section);color:var(--rv-section-ink);font-weight:800}
+  body[data-rv] :where(.wrap){width:min(calc(100% - 48px),1250px)}
+  body[data-rv="cuentas"] .hero-banner-inner{margin-inline:auto}
+  body[data-rv="cuentas"] #cardContainer > .card{grid-template-columns:minmax(0,1.9fr) minmax(110px,.55fr) minmax(145px,.7fr);gap:14px}
+  body[data-rv="cuentas"] .rv-list-labels{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(110px,.55fr) minmax(145px,.7fr);gap:14px;padding:9px 16px;background:#e8e3d8;border:1px solid var(--rv-line);border-radius:6px;margin:6px 0 8px;color:#424850;font:700 10px/1.3 var(--rv-mono);letter-spacing:.1em;text-transform:uppercase}
+  body[data-rv="bet4fun"] .main{padding-top:0!important}
+}
+@media(max-width:1059px){
+  body[data-rv="bet4fun"]>.rv-header{position:sticky;top:0;z-index:44}
+  .rv-header .rv-nav a{padding:8px 9px}
+  .rv-nav .rv-index,.rv-rail-label{display:none}
+  body[data-rv="cuentas"] .hero-banner-inner{padding:16px 0 13px}
+}
+@media(max-width:720px){
+  .rv-inner{min-height:65px;gap:2px;padding:5px 10px 3px}
+  .rv-header .rv-brand{font-size:17px}
+  .rv-header .rv-nav a{font-size:11px;padding:6px 7px}
+  body[data-rv="cuentas"] .hb-title{font-size:34px!important}
+  body[data-rv="cuentas"] #cardContainer > .card{padding:12px}
+  body[data-rv="bet4fun"] .main{padding-top:0!important;margin-left:0!important}
+}
