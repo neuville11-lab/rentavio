@@ -121,3 +121,5 @@ body[data-rv="ganancias"] .g-status{display:inline-block;font-size:10px;font-wei
 .g-category-empty{color:var(--rv-muted)}
 .g-category-list th,.g-category-list td{text-align:left}
 #entry-source-field[hidden]{display:none!important}
+#entry-title-field[hidden],#entry-status-field[hidden]{display:none!important}
+.g-category-surebets .g-category-metrics{grid-template-columns:1fr}

@@ -451,12 +451,19 @@ function renderCategoryViews(){
   const settled=sum(rows),pending=rows.filter(x=>x.status==="pending").reduce((n,x)=>n+x.amountCents,0);
   $(key+"-month").textContent=formatMonth(selectedMonth);
   $(key+"-confirmed").textContent=currency(settled);
-  $(key+"-pending").textContent=currency(pending);
+  const compact=key==="surebets";
   $(key+"-confirmed").classList.toggle("loss",settled<0);
-  $(key+"-pending").classList.toggle("loss",pending<0);
+  if(!compact){
+   $(key+"-pending").textContent=currency(pending);
+   $(key+"-pending").classList.toggle("loss",pending<0);
+  }
   $(key+"-empty").classList.toggle("hidden",rows.length>0);
   const tbody=$(key+"-rows");
-  tbody.innerHTML=rows.map(x=>'<tr><td>'+escapeHtml(formatDate(x.date))+'</td><td class="concept">'+escapeHtml(x.title)+'</td><td>'+(x.status==="pending"?'<span class="g-status">Pendiente</span>':"Confirmado")+'</td><td>'+escapeHtml(x.note||"—")+'</td><td class="amount-cell">'+escapeHtml(currency(x.amountCents))+'</td><td>'+editButtons(x,false)+' <button type="button" class="delete-row" data-category-delete="'+escapeHtml(x.id)+'" aria-label="Borrar '+escapeHtml(x.title)+'">×</button></td></tr>').join("");
+  tbody.innerHTML=rows.map(x=>{
+   const details=compact?"":'<td class="concept">'+escapeHtml(x.title)+'</td><td>'+(x.status==="pending"?'<span class="g-status">Pendiente</span>':"Confirmado")+'</td>';
+   const label=compact?"surebet del "+formatDate(x.date):x.title;
+   return '<tr><td>'+escapeHtml(formatDate(x.date))+'</td>'+details+'<td>'+escapeHtml(x.note||"—")+'</td><td class="amount-cell">'+escapeHtml(currency(x.amountCents))+'</td><td><button type="button" class="g-edit" data-edit-entry="'+escapeHtml(x.id)+'" aria-label="Editar '+escapeHtml(label)+'">Editar</button> <button type="button" class="delete-row" data-category-delete="'+escapeHtml(x.id)+'" aria-label="Borrar '+escapeHtml(label)+'">×</button></td></tr>';
+  }).join("");
  }
 }
 
@@ -545,6 +552,16 @@ $("export").addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" })); const link = document.createElement("a"); link.href = url; link.download = `rentavio-ganancias-${selectedMonth}.csv`; link.click(); URL.revokeObjectURL(url);
 });
 
+function syncEntryFields(){
+ const f=$("entry-form").elements;
+ const compact=(entryScope||f.source.value)==="Surebets";
+ $("entry-status-field").hidden=compact;
+ $("entry-title-field").hidden=compact;
+ f.title.required=!compact;
+ f.title.disabled=compact;f.status.disabled=compact;
+ return compact;
+}
+$("entry-form").elements.source.addEventListener("change",syncEntryFields);
 function openModal(id=null,section=""){
  if(busy)return;
  const form=$("entry-form");form.reset();entryEdit=typeof id==="string"?state.entries.find(x=>x.id===id)||null:null;
@@ -557,7 +574,7 @@ function openModal(id=null,section=""){
   form.elements.amount.value=entryEdit.amountCents/100;
  }else if(entryScope||sources.includes(activeSource))form.elements.source.value=entryScope||activeSource;
  $("modal-title").textContent=cfg?(entryEdit?"Editar ":"Anotar ")+cfg.single:entryEdit?"Editar movimiento":"Anotar movimiento";
- hide("form-error");show("modal");form.elements.title.focus();
+ const compact=syncEntryFields();hide("form-error");show("modal");(compact?form.elements.amount:form.elements.title).focus();
 }
 function closeModal() { hide("modal"); }
 $("add-open").addEventListener("click", openModal); $("empty-add").addEventListener("click", openModal);
@@ -567,13 +584,16 @@ document.addEventListener("keydown", (event) => { if (event.key === "Escape") { 
 $("entry-form").addEventListener("submit", async (event) => {
   event.preventDefault(); if (busy) return;
   const element=event.currentTarget; const form=new FormData(element); const amount = Number(form.get("amount"));
-  const date = String(form.get("date")); const source=entryScope||String(form.get("source")); const title = String(form.get("title")).trim(); const note = String(form.get("note")).trim();
+  const date = String(form.get("date")); const source=entryScope||String(form.get("source")); const compact=source==="Surebets";
+  const title=compact?(entryEdit?.source==="Surebets"?entryEdit.title:"Surebet"):String(form.get("title")||"").trim();
+  const status=compact?(entryEdit?.source==="Surebets"?entryEdit.status:"settled"):String(form.get("status"));
+  const note=String(form.get("note")||"").trim();
   if (!sources.includes(source) || !Number.isFinite(amount) || amount === 0 || !title || !validDate(date)) return;
   busy = true; $("save-entry").disabled = true; $("save-entry").textContent = "Guardando…";
   try {
     const id=entryEdit?.id||crypto.randomUUID();
     selectedMonth=date.slice(0,7); activeSource="Todos";
-    await update("entries",{id,date,source,title,amountCents:Math.round(amount*100),note:note.slice(0,300),status:String(form.get("status"))},id);
+    await update("entries",{id,date,source,title,amountCents:Math.round(amount*100),note:note.slice(0,300),status},id);
     closeModal(); element.reset(); toast("Movimiento guardado.");
   } catch (error) { console.error(error); $("form-error").textContent = error.message || "No se pudo guardar."; show("form-error"); }
   finally { busy = false; $("save-entry").disabled = false; $("save-entry").innerHTML = 'Guardar ganancia <span>✳</span>'; }
