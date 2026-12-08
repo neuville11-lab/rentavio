@@ -108,12 +108,12 @@ async function loginWithGoogle() {
       if (!window.supabase?.createClient) throw new Error('No se pudo cargar el servicio de cuenta. Recarga la página e inténtalo de nuevo.');
       cloud = window.supabase.createClient(window.BET4FUN_SUPABASE_URL, window.BET4FUN_SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true } });
     }
-    const callback = new URL(location.pathname, location.origin);
+    const callback = new URL('/bet4fun/', location.origin);
     const { error } = await cloud.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: callback.toString() } });
     if (error) throw error;
   } catch (error) {
-    showCloudGate(`No se pudo iniciar sesión: ${error.message}`, true);
-    setCloudStatus('Error al conectar', true);
+    hideCloudGate();
+    setCloudStatus(`No se pudo iniciar sesión: ${error.message}`, true);
   }
 }
 async function syncBetsToCloud() {
@@ -126,7 +126,7 @@ async function syncBetsToCloud() {
   setCloudStatus('Sincronizado con la nube');
 }
 function setAdminAccess(user) {
-  isAdmin = String(user?.email || '').trim().toLowerCase() === ADMIN_EMAIL;
+  isAdmin = Boolean(ADMIN_EMAIL && user && String(user.email || '').trim().toLowerCase() === ADMIN_EMAIL);
   const link = $('#nav-users'), page = $('#page-usuarios');
   if (link) link.hidden = !isAdmin;
   if (page) page.hidden = !isAdmin;
@@ -151,8 +151,10 @@ async function acceptCloudSession(session) {
   const user = session?.user;
   if (!user) {
     setAdminAccess(null);
-    cloudUser = null; cloudLoaded = false; bets = []; expenses = [];
-    updateDashboard(); showCloudGate('Inicia sesión con Google para cargar tus apuestas privadas.'); setCloudStatus('Sesión cerrada');
+    cloudUser = null; cloudLoaded = false;
+    try { bets = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { bets = []; }
+    try { expenses = JSON.parse(localStorage.getItem(EXPENSES_KEY) || '[]'); } catch { expenses = []; }
+    updateDashboard(); hideCloudGate(); setCloudStatus('Solo en este navegador');
     return;
   }
   setAdminAccess(user);
@@ -168,16 +170,13 @@ async function acceptCloudSession(session) {
     try { bets = JSON.parse(cached); } catch { bets = []; }
     cloudLoaded = true; updateDashboard(); hideCloudGate(); setCloudStatus('Sin conexión · mostrando copia local', true); return;
   }
-  if (data?.length) bets = data.map(row => row.payload).filter(Boolean);
-  else if (legacyLocalBets.length && window.confirm(`Esta cuenta todavía no tiene apuestas. ¿Quieres importar las ${legacyLocalBets.length} apuestas guardadas en este navegador?`)) bets = legacyLocalBets;
-  else bets = [];
+  bets = (data || []).map(row => row.payload).filter(Boolean);
   bets = bets.filter(bet => bet.id !== LEGACY_SAMPLE_ID);
   bets.forEach(bet => { if (!bet.capturePath) bet.captureId = null; });
   profile = { ...profile, displayName: user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Mi cuenta', email: user.email || '', initials: '' };
   localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
   cloudLoaded = true; localStorage.setItem(`${STORAGE_KEY}:${user.id}`, JSON.stringify(bets));
-  renderProfile(); updateDashboard(); hideCloudGate(); setCloudStatus('Sincronizando…');
-  try { await syncBetsToCloud(); } catch (syncError) { setCloudStatus(`Error al sincronizar: ${syncError.message}`, true); }
+  renderProfile(); updateDashboard(); hideCloudGate(); setCloudStatus('Sincronizado con la nube');
 }
 async function initializeCloud() {
   if (!supabaseConfigReady) { setCloudStatus('Solo en este dispositivo'); return; }
@@ -214,7 +213,7 @@ async function initializeCloud() {
     return;
   }
   await acceptCloudSession(data.session);
-  cloud.auth.onAuthStateChange((_event, session) => { queueMicrotask(() => acceptCloudSession(session)); });
+  cloud.auth.onAuthStateChange((_event, session) => { setTimeout(() => { void acceptCloudSession(session); }, 0); });
 }
 function openProfile() {
   const form = $('#profile-form');
@@ -1261,6 +1260,7 @@ function mergeBet4funBackup(raw, current) {
     const file = picker.files?.[0];
     picker.value = '';
     if (!file) return;
+    if (cloudUser) { window.alert('Para importar a este navegador, cierra sesión primero. Tus apuestas de la nube no se modificarán.'); return; }
     try {
       if (file.size > 8 * 1024 * 1024) throw new Error('La copia supera los 8 MB.');
       let backup;
