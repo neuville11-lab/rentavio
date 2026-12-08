@@ -18,7 +18,7 @@ const validId = x => typeof x === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(x);
 const cents = (n) => Number.isInteger(n) && Math.abs(n) <= 1000000000;
 const note = x => typeof x === "string" && x.length <= 300;
 const title = x => typeof x === "string" && x.trim().length > 0 && x.length <= 100;
-const entryOk = x => x && validId(x.id) && validDate(x.date) && sources.includes(x.source) && title(x.title) && note(x.note) && cents(x.amountCents) && x.amountCents !== 0 && ["settled","pending"].includes(x.status);
+const entryOk = x => x && validId(x.id) && validDate(x.date) && sources.includes(x.source) && title(x.title) && note(x.note) && cents(x.amountCents) && x.amountCents !== 0 && ["settled","pending"].includes(x.status) && (x.promo===undefined||x.source==="Promociones"&&promoMetaOk(x.promo));
 const productTypes = ["resale", "closet"];
 const cashbackNames = {igraal:"iGraal",widilo:"Widilo",bestprice:"BestPrice"};
 const photoIdOk = x => typeof x === "string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(x);
@@ -363,7 +363,7 @@ function renderRows(rows) {
   $("filter-pills").innerHTML = ["Todos", ...sources].map((source) => `<button type="button" class="filter-pill ${activeSource === source ? "selected" : ""}" data-quick-filter="${escapeHtml(source)}" aria-pressed="${activeSource === source}">${source === "Todos" ? "Todo" : escapeHtml(source)}</button>`).join("");
   document.querySelectorAll("[data-quick-filter]").forEach((button) => button.addEventListener("click", () => { activeSource = button.dataset.quickFilter; render(); }));
   $("records-subtitle").textContent = activeSource === "Todos" ? `Un vistazo a lo que has sumado en ${formatMonth(selectedMonth)}.` : `${activeSource} · ${formatMonth(selectedMonth)}`;
-  $("entries-body").innerHTML = shown.map((entry) => `<tr><td>${escapeHtml(entry.monthOnly?formatMonth(entry.date.slice(0,7)):formatDate(entry.date))}</td><td><span class="origin-tag"><i style="background:${colors[entry.source] || colors.Otros}"></i>${escapeHtml(entry.source)}</span></td><td class="concept">${escapeHtml(entry.title)}</td><td>${escapeHtml(entry.note || "—")}</td><td class="amount-cell">${escapeHtml(currency(entry.amountCents))}${entry.status==="pending"?" <small class=\"g-status\">Pendiente</small>":""}</td><td>${entry.fromSale?'<span class="g-status">Del inventario</span>':editButtons(entry,false)}${entry.fromSale?'':`<button class="delete-row" data-delete="${escapeHtml(entry.id)}" title="Borrar movimiento" aria-label="Borrar ${escapeHtml(entry.title)}">×</button>`}</td></tr>`).join("");
+  $("entries-body").innerHTML = shown.map((entry) => `<tr><td>${escapeHtml(entry.monthOnly?formatMonth(entry.date.slice(0,7)):formatDate(entry.date))}</td><td><span class="origin-tag"><i style="background:${colors[entry.source] || colors.Otros}"></i>${escapeHtml(entry.source)}</span></td><td class="concept">${entry.promo?renderPromoBrand(entry.promo):escapeHtml(entry.title)}</td><td>${escapeHtml(entry.note || "—")}</td><td class="amount-cell">${escapeHtml(currency(entry.amountCents))}${entry.status==="pending"?" <small class=\"g-status\">Pendiente</small>":""}</td><td>${entry.fromSale?'<span class="g-status">Del inventario</span>':editButtons(entry,false)}${entry.fromSale?'':`<button class="delete-row" data-delete="${escapeHtml(entry.id)}" title="Borrar movimiento" aria-label="Borrar ${escapeHtml(entry.title)}">×</button>`}</td></tr>`).join("");
   $("entry-count").textContent = `${shown.length} ${shown.length === 1 ? "movimiento" : "movimientos"}`;
   $("table-total").textContent = currency(sum(shown));
   if (!rows.length) show("empty-state"); else hide("empty-state");
@@ -460,7 +460,7 @@ function renderCategoryViews(){
   $(key+"-empty").classList.toggle("hidden",rows.length>0);
   const tbody=$(key+"-rows");
   tbody.innerHTML=rows.map(x=>{
-   const details=compact?"":'<td class="concept">'+escapeHtml(x.title)+'</td><td>'+(x.status==="pending"?'<span class="g-status">Pendiente</span>':"Confirmado")+'</td>';
+   const details=compact?"":'<td class="concept">'+(x.promo?renderPromoBrand(x.promo,true):escapeHtml(x.title))+'</td><td>'+(x.status==="pending"?'<span class="g-status">Pendiente</span>':"Confirmado")+'</td>';
    const label=compact?"surebet del "+formatDate(x.date):x.title;
    return '<tr><td>'+escapeHtml(formatDate(x.date))+'</td>'+details+'<td>'+escapeHtml(x.note||"—")+'</td><td class="amount-cell">'+escapeHtml(currency(x.amountCents))+'</td><td><button type="button" class="g-edit" data-edit-entry="'+escapeHtml(x.id)+'" aria-label="Editar '+escapeHtml(label)+'">Editar</button> <button type="button" class="delete-row" data-category-delete="'+escapeHtml(x.id)+'" aria-label="Borrar '+escapeHtml(label)+'">×</button></td></tr>';
   }).join("");
@@ -552,14 +552,80 @@ $("export").addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" })); const link = document.createElement("a"); link.href = url; link.download = `rentavio-ganancias-${selectedMonth}.csv`; link.click(); URL.revokeObjectURL(url);
 });
 
+let promoCatalog=[],promoCatalogState="idle",promoSelection;
+const promoAssetOk=x=>typeof x==="string"&&x.length<=160&&(/^\/assets\/[a-z0-9_/-]+\.(png|jpe?g|svg|webp|gif|avif)$/i).test(x);
+const promoMetaOk=x=>x&&textField(x.name,100)&&typeof x.campaign==="string"&&x.campaign.length<=100&&(x.logo===""||promoAssetOk(x.logo));
+function renderPromoBrand(p,withCampaign=false){
+ const initials=p.name.trim().slice(0,2).toLocaleUpperCase("es-ES");
+ const img=promoAssetOk(p.logo)?'<img alt="" src="'+escapeHtml(p.logo)+'" decoding="async">':"";
+ return '<span class="entry-promo-brand"><span class="entry-promo-logo" aria-hidden="true">'+escapeHtml(initials)+img+'</span><span><strong>'+escapeHtml(p.name)+'</strong>'+(withCampaign&&p.campaign?'<small>'+escapeHtml(p.campaign)+'</small>':"")+'</span></span>';
+}
+function readPromoCards(html){
+ const template=document.createElement("template");template.innerHTML=html;
+ const seen=new Set(), data=[];
+ for(const card of template.content.querySelectorAll("article.promo")){
+  const name=card.querySelector(".promo-title h3")?.textContent?.trim()||"";
+  const campaign=card.querySelector(".promo-context")?.textContent?.trim().slice(0,100)||"";
+  const raw=card.querySelector(".promo-logo")?.getAttribute("src")||"";
+  const path=raw.startsWith("assets/")?"/"+raw:raw;
+  const item={name,campaign,logo:promoAssetOk(path)?path:""};
+  const key=name.toLocaleLowerCase("es-ES")+"|"+campaign;
+  if(!promoMetaOk(item)||seen.has(key))continue;
+  seen.add(key);data.push(item);
+ }
+ return data.sort((a,b)=>a.name.localeCompare(b.name,"es"));
+}
+function paintPromoOptions(){
+ const search=$("entry-promo-search").value.trim().toLocaleLowerCase("es-ES");
+ let shown=0;const same=(a,b)=>a?.name===b.name&&a?.campaign===b.campaign;
+ const options=promoCatalog.map((item,index)=>{
+  if(search&&!((item.name+" "+item.campaign).toLocaleLowerCase("es-ES").includes(search)))return "";
+  shown++;
+  return '<button type="button" class="entry-promo-option" aria-pressed="'+same(promoSelection,item)+'" data-promo-option="'+index+'">'+renderPromoBrand(item,true)+'</button>';
+ }).join("");
+ $("entry-promo-options").innerHTML=options+'<button type="button" class="entry-promo-option" aria-pressed="'+(promoSelection===null)+'" data-promo-option="manual"><strong>Otra promoción</strong></button>';
+ $("entry-promo-status").textContent=promoCatalogState==="loading"?"Cargando catálogo…":promoCatalogState==="error"?"No se pudo cargar el catálogo. Puedes usar «Otra promoción».":!shown&&search?"No hay coincidencias.":"";
+}
+function paintPromoSelection(){
+ $("entry-promo-selection").innerHTML=promoSelection?renderPromoBrand(promoSelection,true):promoSelection===null?"Otra promoción":"Elegir promoción";
+}
+async function ensurePromoCatalog(){
+ if(promoCatalogState==="loading"||promoCatalogState==="ready")return;
+ promoCatalogState="loading";paintPromoOptions();
+ try{
+  const response=await fetch("/promociones.html",{credentials:"omit",cache:"no-cache"});
+  if(!response.ok)throw Error("Catálogo no disponible");
+  promoCatalog=readPromoCards(await response.text());
+  if(!promoCatalog.length)throw Error("Catálogo vacío");
+  promoCatalogState="ready";
+ }catch{promoCatalogState="error";}
+ paintPromoOptions();
+}
+$("entry-promo-picker").addEventListener("toggle",()=>{
+ if($("entry-promo-picker").open)void ensurePromoCatalog();
+});
+$("entry-promo-search").addEventListener("input",paintPromoOptions);
+$("entry-promo-options").addEventListener("click",event=>{
+ const choice=event.target.closest("[data-promo-option]");if(!choice)return;
+ const key=choice.dataset.promoOption, selected=key==="manual"?null:promoCatalog[Number(key)];
+ if(selected===undefined)return;
+ promoSelection=selected;paintPromoSelection();paintPromoOptions();syncEntryFields();
+ $("entry-promo-picker").open=false;
+ if(selected===null)$("entry-form").elements.title.focus();else $("entry-promo-selection").focus();
+});
+document.addEventListener("error",event=>{
+ if(event.target.matches?.(".entry-promo-logo img"))event.target.hidden=true;
+},true);
+
 function syncEntryFields(){
  const f=$("entry-form").elements;
- const compact=(entryScope||f.source.value)==="Surebets";
+ const source=entryScope||f.source.value, compact=source==="Surebets", promo=source==="Promociones", manual=!compact&&(!promo||promoSelection===null);
  $("entry-status-field").hidden=compact;
- $("entry-title-field").hidden=compact;
- f.title.required=!compact;
- f.title.disabled=compact;f.status.disabled=compact;
- return compact;
+ $("entry-promo-field").hidden=!promo;
+ $("entry-title-field").hidden=!manual;
+ f.title.required=manual;
+ f.title.disabled=!manual;f.status.disabled=compact;
+ return source;
 }
 $("entry-form").elements.source.addEventListener("change",syncEntryFields);
 function openModal(id=null,section=""){
@@ -567,6 +633,8 @@ function openModal(id=null,section=""){
  const form=$("entry-form");form.reset();entryEdit=typeof id==="string"?state.entries.find(x=>x.id===id)||null:null;
  const cfg=categoryKeys.includes(section)?sectionViews[section]:null;
  entryScope=cfg?.label||"";
+ promoSelection=entryEdit?.source==="Promociones"?(entryEdit.promo||null):undefined;
+ $("entry-promo-picker").open=false;$("entry-promo-search").value="";paintPromoSelection();paintPromoOptions();
  $("entry-source-field").hidden=Boolean(cfg);
  form.elements.date.value=entryEdit?.date||(selectedMonth===monthKey(new Date())?localDate(new Date()):selectedMonth+"-01");
  if(entryEdit){
@@ -574,7 +642,8 @@ function openModal(id=null,section=""){
   form.elements.amount.value=entryEdit.amountCents/100;
  }else if(entryScope||sources.includes(activeSource))form.elements.source.value=entryScope||activeSource;
  $("modal-title").textContent=cfg?(entryEdit?"Editar ":"Anotar ")+cfg.single:entryEdit?"Editar movimiento":"Anotar movimiento";
- const compact=syncEntryFields();hide("form-error");show("modal");(compact?form.elements.amount:form.elements.title).focus();
+ const source=syncEntryFields();hide("form-error");show("modal");
+ (source==="Surebets"?form.elements.amount:source==="Promociones"?$("entry-promo-selection"):form.elements.title).focus();
 }
 function closeModal() { hide("modal"); }
 $("add-open").addEventListener("click", openModal); $("empty-add").addEventListener("click", openModal);
@@ -585,7 +654,10 @@ $("entry-form").addEventListener("submit", async (event) => {
   event.preventDefault(); if (busy) return;
   const element=event.currentTarget; const form=new FormData(element); const amount = Number(form.get("amount"));
   const date = String(form.get("date")); const source=entryScope||String(form.get("source")); const compact=source==="Surebets";
-  const title=compact?(entryEdit?.source==="Surebets"?entryEdit.title:"Surebet"):String(form.get("title")||"").trim();
+  const isPromo=source==="Promociones";
+  if(isPromo&&promoSelection===undefined){$("form-error").textContent="Elige una promoción del catálogo u «Otra promoción».";show("form-error");$("entry-promo-selection").focus();return;}
+  const promo=isPromo&&promoSelection?promoSelection:null;
+  const title=compact?(entryEdit?.source==="Surebets"?entryEdit.title:"Surebet"):promo?promo.name:String(form.get("title")||"").trim();
   const status=compact?(entryEdit?.source==="Surebets"?entryEdit.status:"settled"):String(form.get("status"));
   const note=String(form.get("note")||"").trim();
   if (!sources.includes(source) || !Number.isFinite(amount) || amount === 0 || !title || !validDate(date)) return;
@@ -593,7 +665,7 @@ $("entry-form").addEventListener("submit", async (event) => {
   try {
     const id=entryEdit?.id||crypto.randomUUID();
     selectedMonth=date.slice(0,7); activeSource="Todos";
-    await update("entries",{id,date,source,title,amountCents:Math.round(amount*100),note:note.slice(0,300),status},id);
+    await update("entries",{id,date,source,title,amountCents:Math.round(amount*100),note:note.slice(0,300),status,...(promo?{promo}:{})},id);
     closeModal(); element.reset(); toast("Movimiento guardado.");
   } catch (error) { console.error(error); $("form-error").textContent = error.message || "No se pudo guardar."; show("form-error"); }
   finally { busy = false; $("save-entry").disabled = false; $("save-entry").innerHTML = 'Guardar ganancia <span>✳</span>'; }

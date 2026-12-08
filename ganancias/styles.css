@@ -103,23 +103,34 @@ body[data-rv="ganancias"] .g-status{display:inline-block;font-size:10px;font-wei
 .g-sales-undated strong{color:var(--rv-section-ink);font-weight:750}
 .g-sales-undated p{margin:8px 0 5px}
 
-.g-category-view{--cat-wash:#e5eee7;--cat-ink:#285747;--cat-line:#c7dccf}
-.g-category-promociones{--cat-wash:#f5ead8;--cat-ink:#704a1c;--cat-line:#e4d3b5}
-.g-category-head{padding:clamp(16px,3vw,34px);display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap;background:var(--cat-wash);border:1px solid var(--cat-line);border-radius:8px;color:var(--cat-ink)}
-.g-category-head p{margin:0 0 7px;font:700 11px/1.35 var(--rv-mono);letter-spacing:.11em}
-.g-category-head h1{margin:0 0 6px;font:780 clamp(34px,5vw,62px)/1 var(--rv-sans);letter-spacing:-.06em}
-.g-category-head .add-button{background:var(--cat-ink);color:#fff}
-.g-category-period{display:flex;align-items:center;gap:10px;margin:17px 0 10px;color:var(--cat-ink)}
-.g-category-period strong{text-transform:capitalize}
-.g-category-period button{min-width:42px;min-height:36px;font-size:15px;justify-content:center}
-.g-category-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
-.g-category-metrics article{padding:14px;border:1px solid var(--cat-line);border-radius:7px;background:var(--rv-paper);color:var(--cat-ink)}
-.g-category-metrics span{display:block;font:700 10px/1.35 var(--rv-mono)}
-.g-category-metrics strong{display:block;margin-top:8px;font-size:clamp(19px,4vw,36px);line-height:1.1;overflow-wrap:anywhere}
-.g-category-metrics .loss{color:#95392d}
-.g-category-list{padding:14px}.g-category-list h2{margin:0 0 10px;font-size:18px}
-.g-category-empty{color:var(--rv-muted)}
-.g-category-list th,.g-category-list td{text-align:left}
+.sales-metrics.g-category-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g-category-surebets .sales-metrics.g-category-metrics{grid-template-columns:minmax(0,1fr)}
+.g-category-view .metric-stock strong.loss{color:#ffc5ba}
+.g-category-view .sales-metric:not(.metric-stock) strong.loss{color:#95392d}
+@media(max-width:480px){.g-category-promociones .sales-metrics.g-category-metrics{grid-template-columns:minmax(0,1fr)}}
 #entry-source-field[hidden]{display:none!important}
 #entry-title-field[hidden],#entry-status-field[hidden]{display:none!important}
-.g-category-surebets .g-category-metrics{grid-template-columns:1fr}
+
+.entry-promo-field[hidden]{display:none!important}
+.entry-promo-label{display:block;font-weight:700;font-size:12px;margin-bottom:5px}
+.entry-promo-picker{margin-bottom:12px}
+.entry-promo-picker>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 11px;background:var(--rv-paper);border:1px solid var(--rv-line);border-radius:7px;cursor:pointer;font-size:14px;color:var(--rv-ink)}
+.entry-promo-picker>summary::-webkit-details-marker{display:none}
+.entry-promo-picker>summary::after{content:"▾";margin-left:auto;color:var(--rv-section-ink)}
+.entry-promo-picker[open]>summary::after{content:"▴"}
+.entry-promo-picker summary:focus-visible,.entry-promo-option:focus-visible{outline:2px solid var(--rv-section-ink);outline-offset:2px}
+.entry-promo-menu{border:1px solid var(--rv-line);border-radius:7px;padding:8px;margin-top:5px}
+.entry-promo-menu>label{margin-top:0}
+#entry-promo-status:empty{display:none}
+#entry-promo-status{margin:5px;color:var(--rv-muted);font-size:12px}
+#entry-promo-options{max-height:min(34dvh,235px);overflow:auto;overscroll-behavior:contain}
+.entry-promo-option{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rv-line);padding:6px;min-height:44px;background:var(--rv-paper);color:var(--rv-ink);cursor:pointer}
+.entry-promo-option:hover,.entry-promo-option[aria-pressed=true]{background:var(--rv-section)}
+.entry-promo-option strong,.entry-promo-option small{display:block}
+.entry-promo-option small{margin-top:2px;color:var(--rv-muted)}
+.entry-promo-brand{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.entry-promo-brand small{display:block;color:var(--rv-muted);margin-top:2px}
+.entry-promo-logo{position:relative;display:grid;place-items:center;flex:none;width:34px;height:34px;background:var(--rv-ivory);color:var(--rv-section-ink);border:1px solid var(--rv-line);border-radius:6px;overflow:hidden;font-size:10px;font-weight:750}
+.entry-promo-logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--rv-paper)}
+.entry-promo-logo img[hidden]{display:none}
+#entry-form{max-height:calc(100dvh - 26px);overflow:auto;overscroll-behavior:contain}
