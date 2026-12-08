@@ -296,9 +296,15 @@ async function removeSalePhoto(uid,id){
 function renderSalesAccounting(){
  const sold=salesItems.filter(x=>x.status==="sold");
  const left=sold.filter(unbookedSale);
- $("sales-all-time").textContent="Ventas online · beneficio acumulado: "+currency(sold.reduce((n,x)=>n+saleProfit(x),0));
+ const monthly=sum(entries.filter(x=>x.fromSale&&x.date.startsWith(selectedMonth)));
+ const cumulative=sold.reduce((n,x)=>n+saleProfit(x),0);
+ $("sales-month-name").textContent=formatMonth(selectedMonth);
+ $("sales-month-net").textContent=currency(monthly);
+ $("sales-all-time").textContent=currency(cumulative);
+ $("sales-month-net").classList.toggle("loss",monthly<0);
+ $("sales-all-time").classList.toggle("loss",cumulative<0);
  $("sales-unbooked").classList.toggle("hidden",!left.length);
- $("sales-undated").textContent=left.length===1?"1 venta antigua aún no tiene mes asignado.":left.length+" ventas antiguas aún no tienen mes asignado.";
+ $("sales-undated").textContent=(left.length===1?"1 venta sin mes":"Ventas sin mes ("+left.length+")")+": "+currency(left.reduce((n,x)=>n+saleProfit(x),0))+". Ya incluidas en el acumulado.";
  $("sales-book-month").textContent="Sumar a "+formatMonth(selectedMonth);
 }
 $("sales-book-month").addEventListener("click",async()=>{

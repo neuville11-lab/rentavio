@@ -134,3 +134,18 @@ body[data-rv="ganancias"] .g-status{display:inline-block;font-size:10px;font-wei
 .entry-promo-logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--rv-paper)}
 .entry-promo-logo img[hidden]{display:none}
 #entry-form{max-height:calc(100dvh - 26px);overflow:auto;overscroll-behavior:contain}
+
+.g-sales-balance{padding:clamp(14px,2.4vw,25px);margin:0 0 16px}
+.g-sales-balance .panel-head{margin-bottom:10px;gap:8px;align-items:flex-start}
+.g-sales-balance .panel-head .g-edit{min-height:36px;margin:0;text-decoration:none}
+.g-sales-balance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.g-sales-balance-grid>div{padding:12px;background:var(--rv-ivory);border:1px solid var(--rv-line);border-radius:6px;min-width:0}
+.g-sales-balance-grid span,.g-sales-balance-grid small{display:block;color:var(--rv-muted)}
+.g-sales-balance-grid span{font-size:12px;font-weight:700}
+.g-sales-balance-grid strong{display:block;margin:4px 0;font:780 clamp(18px,3vw,30px)/1.15 var(--rv-sans);overflow-wrap:anywhere}
+.g-sales-balance-grid strong.loss{color:#95392d}
+.g-sales-balance-grid small{font-size:11px}
+.g-sales-unbooked{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:12px}
+.g-sales-unbooked p{margin:0}
+
+#sales-month-name{text-transform:capitalize}
