@@ -55,6 +55,7 @@
 #order-modal [hidden],#sale-modal [hidden]{display:none!important}
 #sale-order-info:not([hidden]){display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 @media(max-width:600px){.order-heading-actions{width:100%}.order-heading-actions .add-button{flex:1}.order-line .sale-form-grid,.order-cashback-line .sale-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.g-category-cashback .sales-metrics.g-category-metrics{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body data-rv="ganancias">
@@ -65,6 +66,7 @@
       <a id="nav-overview" data-g-view="overview" class="active" href="#resumen" aria-current="page">Resumen</a>
       <a id="nav-surebets" data-g-view="surebets" href="#surebets">Surebets</a>
       <a id="nav-promociones" data-g-view="promociones" href="#promociones">Promociones</a>
+      <a id="nav-cashback" data-g-view="cashback" href="#cashback">Cashback</a>
       <a id="nav-sales" data-g-view="sales" href="#ventas">Ventas online</a>
     </nav>
 
@@ -97,7 +99,7 @@
         <section id="movimientos" class="panel records-panel"><div class="records-head"><div><h3>Tus movimientos</h3><p id="records-subtitle">Un vistazo a lo que has sumado.</p></div><div class="record-actions"><label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Buscar…" aria-label="Buscar movimientos"></label><button id="export" class="export-button" title="Exportar CSV">⇩ <span>Exportar</span></button></div></div>
           <div id="filter-pills" class="filter-pills" aria-label="Filtrar por origen"></div>
           <div class="table-wrap"><table><thead><tr><th>FECHA</th><th>ORIGEN</th><th>CONCEPTO</th><th>NOTA</th><th class="align-right">GANANCIA</th><th></th></tr></thead><tbody id="entries-body"></tbody></table></div>
-          <div id="empty-state" class="empty-state hidden"><div class="empty-icon">✳</div><b>La primera siempre se recuerda.</b><p>Los movimientos aparecerán aquí. Para anotar uno nuevo, ve a Surebets, Promociones o Ventas online.</p></div>
+          <div id="empty-state" class="empty-state hidden"><div class="empty-icon">✳</div><b>La primera siempre se recuerda.</b><p>Los movimientos aparecerán aquí. Para anotar uno nuevo, ve a Surebets, Promociones, Cashback o Ventas online.</p></div>
           <div class="table-foot"><span id="entry-count">0 movimientos</span><span>TOTAL <b id="table-total">0,00 €</b></span></div>
         </section>
         </div>
@@ -115,6 +117,14 @@
           <div class="sales-metrics g-category-metrics"><article class="sales-metric metric-stock"><span>IMPORTE NETO CONFIRMADO</span><strong id="promociones-confirmed">—</strong><small>importe confirmado este mes</small><i aria-hidden="true">↗</i></article><article class="sales-metric"><span>POR CONFIRMAR</span><strong id="promociones-pending">—</strong><small>importe pendiente de abono</small><i aria-hidden="true">◷</i></article></div>
           <article class="panel sales-board"><div class="sales-board-head"><div><h2>Tus promociones</h2><p id="promociones-empty" class="hidden">Todavía no hay registros en este mes.</p></div></div>
             <div class="table-wrap"><table aria-label="Tus promociones"><thead><tr><th>FECHA</th><th>CONCEPTO</th><th>ESTADO</th><th>NOTA</th><th>IMPORTE NETO</th><th></th></tr></thead><tbody id="promociones-rows"></tbody></table></div>
+          </article>
+        </section>
+        <section id="cashback-view" class="g-category-view g-category-cashback hidden" aria-labelledby="cashback-heading">
+          <div class="sales-heading"><div><span class="eyebrow dark-eyebrow">SEGUIMIENTO DE REEMBOLSOS <span class="eyebrow-stars" aria-hidden="true">✳</span></span><h1 id="cashback-heading">Cashback</h1><p>Anota el cashback de tus compras y controla qué has cobrado. Si ya lo anotaste como descuento en un pedido de Ventas online, no lo dupliques aquí.</p></div><button id="cashback-add" type="button" class="add-button"><span aria-hidden="true">＋</span> Anotar cashback</button></div>
+          <div class="month-bar"><div class="month-controls"><button type="button" data-g-month="-1" aria-label="Mes anterior">←</button><h2 id="cashback-month"></h2><button type="button" data-g-month="1" aria-label="Mes siguiente">→</button></div><span class="month-caption">VISTA MENSUAL</span></div>
+          <div class="sales-metrics g-category-metrics"><article class="sales-metric metric-stock"><span>CASHBACK COBRADO</span><strong id="cashback-confirmed">—</strong><small>importe cobrado este mes</small><i aria-hidden="true">↗</i></article><article class="sales-metric"><span>CASHBACK PENDIENTE</span><strong id="cashback-pending">—</strong><small>importe pendiente de abono</small><i aria-hidden="true">◷</i></article></div>
+          <article class="panel sales-board"><div class="sales-board-head"><div><h2>Tus registros de cashback</h2><p id="cashback-empty" class="hidden">Todavía no hay registros en este mes.</p></div></div>
+            <div class="table-wrap"><table aria-label="Tus registros de cashback"><thead><tr><th>FECHA</th><th>PLATAFORMA / COMPRA</th><th>ESTADO</th><th>NOTA</th><th>IMPORTE NETO</th><th></th></tr></thead><tbody id="cashback-rows"></tbody></table></div>
           </article>
         </section>
         <section id="sales-view" class="sales-view hidden">
@@ -138,7 +148,7 @@
     </div>
   </main>
 
-  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-backdrop" id="modal-close-bg"></div><form id="entry-form" class="modal-card"><div class="modal-head"><div><span class="eyebrow dark-eyebrow">NUEVO MOVIMIENTO</span><h2 id="modal-title">Suma una buena.</h2></div><button type="button" id="modal-close" class="modal-close" aria-label="Cerrar">×</button></div><label>¿Cuándo?<input name="date" type="date" required></label><label id="entry-source-field">¿De dónde viene?<select name="source"><option>Surebets</option><option>Promociones</option><option>Ventas</option><option>Otros</option></select></label><label id="entry-status-field">Estado<select name="status"><option value="settled">Confirmado</option><option value="pending">Pendiente</option></select></label><div id="entry-promo-field" class="entry-promo-field" hidden><span class="entry-promo-label">Promoción</span><details id="entry-promo-picker" class="entry-promo-picker"><summary id="entry-promo-selection">Elegir promoción</summary><div class="entry-promo-menu"><label>Buscar en el catálogo<input id="entry-promo-search" type="search" placeholder="Ej. iGraal, N26…" autocomplete="off"></label><p id="entry-promo-status" role="status"></p><div id="entry-promo-options"></div></div></details></div><label id="entry-title-field">Concepto<input name="title" type="text" maxlength="100" placeholder="Ej. Surebet fútbol, venta de zapatillas…" required></label><label>Resultado neto <span class="label-muted">en euros, admite pérdidas</span><div class="money-input"><input name="amount" type="number" min="-10000000" max="10000000" step="0.01" inputmode="decimal" placeholder="0,00" required><span>€</span></div></label><label>Una nota para tu yo del futuro <span class="label-muted">opcional</span><textarea name="note" rows="2" maxlength="300" placeholder="Un detalle que quieras recordar…"></textarea></label><p id="form-error" class="form-error hidden"></p><div class="modal-actions"><button type="button" id="cancel-entry" class="cancel-button">Ahora no</button><button type="submit" id="save-entry" class="save-button">Guardar ganancia <span>✳</span></button></div></form></div>
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-backdrop" id="modal-close-bg"></div><form id="entry-form" class="modal-card"><div class="modal-head"><div><span class="eyebrow dark-eyebrow">NUEVO MOVIMIENTO</span><h2 id="modal-title">Suma una buena.</h2></div><button type="button" id="modal-close" class="modal-close" aria-label="Cerrar">×</button></div><label>¿Cuándo?<input name="date" type="date" required></label><label id="entry-source-field">¿De dónde viene?<select name="source"><option>Surebets</option><option>Promociones</option><option>Cashback</option><option>Ventas</option><option>Otros</option></select></label><label id="entry-status-field">Estado<select name="status"><option value="settled">Confirmado</option><option value="pending">Pendiente</option></select></label><div id="entry-promo-field" class="entry-promo-field" hidden><span class="entry-promo-label">Promoción</span><details id="entry-promo-picker" class="entry-promo-picker"><summary id="entry-promo-selection">Elegir promoción</summary><div class="entry-promo-menu"><label>Buscar en el catálogo<input id="entry-promo-search" type="search" placeholder="Ej. iGraal, N26…" autocomplete="off"></label><p id="entry-promo-status" role="status"></p><div id="entry-promo-options"></div></div></details></div><label id="entry-title-field"><span id="entry-title-label">Concepto</span><input name="title" type="text" maxlength="100" placeholder="Ej. Surebet fútbol, venta de zapatillas…" required></label><label>Resultado neto <span class="label-muted">en euros, admite pérdidas</span><div class="money-input"><input name="amount" type="number" min="-10000000" max="10000000" step="0.01" inputmode="decimal" placeholder="0,00" required><span>€</span></div></label><label>Una nota para tu yo del futuro <span class="label-muted">opcional</span><textarea name="note" rows="2" maxlength="300" placeholder="Un detalle que quieras recordar…"></textarea></label><p id="form-error" class="form-error hidden"></p><div class="modal-actions"><button type="button" id="cancel-entry" class="cancel-button">Ahora no</button><button type="submit" id="save-entry" class="save-button">Guardar ganancia <span>✳</span></button></div></form></div>
   <dialog id="sale-photo-viewer" class="sale-photo-viewer" aria-labelledby="sale-photo-title">
     <div class="sale-photo-frame">
       <header><h2 id="sale-photo-title"></h2><button id="sale-photo-viewer-close" type="button" class="g-edit" autofocus>Cerrar <span aria-hidden="true">×</span></button></header>
@@ -311,6 +321,6 @@
   <div id="toast" class="toast hidden" role="status"></div>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
-<script defer src="./app.js?v=20"></script>
+<script defer src="./app.js?v=21"></script>
 </body>
 </html>

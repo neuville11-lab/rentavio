@@ -1,7 +1,7 @@
 
 const $ = (id) => document.getElementById(id);
-const sources = ["Surebets", "Promociones", "Ventas", "Otros"];
-const colors = { Surebets: "#346b5d", Promociones: "#99601f", Ventas: "#526c87", Otros: "#696371" };
+const sources = ["Surebets", "Promociones", "Cashback", "Ventas", "Otros"];
+const colors = { Surebets: "#346b5d", Promociones: "#99601f", Cashback: "#714a8a", Ventas: "#526c87", Otros: "#696371" };
 const currency = (cents) => new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format((cents || 0) / 100);
 const formatMonth = (key) => new Intl.DateTimeFormat("es-ES", { month: "long", year: "numeric" }).format(new Date(`${key}-15T12:00:00`));
 const formatDate = (value) => new Intl.DateTimeFormat("es-ES", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(`${value}T12:00:00`));
@@ -569,9 +569,10 @@ const sectionViews={
  overview:{hash:"resumen",label:"Resumen"},
  surebets:{hash:"surebets",label:"Surebets",single:"surebet"},
  promociones:{hash:"promociones",label:"Promociones",single:"promoción"},
+ cashback:{hash:"cashback",label:"Cashback",single:"cashback"},
  sales:{hash:"ventas",label:"Ventas online"}
 };
-const categoryKeys=["surebets","promociones"];
+const categoryKeys=["surebets","promociones","cashback"];
 let entryScope="";
 const viewFromHash=()=>Object.keys(sectionViews).find(key=>"#"+sectionViews[key].hash===location.hash)||"overview";
 
@@ -768,6 +769,8 @@ function syncEntryFields(){
  $("entry-status-field").hidden=compact;
  $("entry-promo-field").hidden=!promo;
  $("entry-title-field").hidden=!manual;
+ $("entry-title-label").textContent=source==="Cashback"?"Plataforma / compra":"Concepto";
+ f.title.placeholder=source==="Cashback"?"Ej. BestPrice · Sports Direct":"Ej. Surebet fútbol, venta de zapatillas…";
  f.title.required=manual;
  f.title.disabled=!manual;f.status.disabled=compact;
  return source;
