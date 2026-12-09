@@ -31,8 +31,61 @@ function readPurchaseSource(f){
  const shop=f.buyShop.value.trim(), account=f.buyAccount.value.trim();
  return shop||account?{purchaseSource:{shop,account}}:{};
 }
+// Keep catalog labels centralized; saved purchases still use the same plain-text shop field.
+const purchaseShops=[
+ {id:"nike",label:"Nike",asset:"nike.svg"},
+ {id:"adidas",label:"Adidas",asset:"adidas.svg"},
+ {id:"sports-direct",label:"Sports Direct",asset:"sports-direct.svg",aliases:["SportDirect","Sport Direct"]},
+ {id:"privalia",label:"Privalia",asset:"privalia.png"},
+ {id:"amazon",label:"Amazon",asset:"amazon.svg"}
+];
+const shopKey=name=>name.toLowerCase().replace(/[^a-z0-9]/g,"");
+const shopByText=name=>purchaseShops.find(shop=>[shop.label,...(shop.aliases||[])].some(label=>shopKey(label)===shopKey(name)));
+function shopLogo(shop){
+ const img=document.createElement("img");
+ img.src="./tiendas/"+shop.asset;img.alt="";img.className="purchase-shop-logo";
+ img.addEventListener("error",()=>{img.hidden=true;},{once:true});
+ return img;
+}
+function fillShopPicker(form,value){
+ const picker=form.querySelector("[data-purchase-shop]"), details=picker.querySelector("details");
+ const shop=value?shopByText(value):null;
+ paintShopPicker(picker,shop?.id||(value?"other":"none"),value,shop);
+ details.open=false;
+}
+function paintShopPicker(picker,key,value,shop=null){
+ const input=picker.querySelector('[name="buyShop"]'), label=picker.querySelector("[data-purchase-shop-choice]");
+ input.value=value;
+ if(shop)label.replaceChildren(shopLogo(shop),document.createTextNode(shop.label));
+ else label.textContent=key==="other"?"Otra tienda":"Elegir tienda";
+ picker.querySelector("[data-purchase-shop-custom]").hidden=key!=="other";
+ for(const button of picker.querySelectorAll("[data-shop-option]"))button.setAttribute("aria-pressed",String(button.dataset.shopOption===key));
+}
+function setupPurchaseShopPickers(){
+ for(const picker of document.querySelectorAll("[data-purchase-shop]")){
+  const details=picker.querySelector("details"), summary=details.querySelector("summary");
+  const input=picker.querySelector('[name="buyShop"]'), list=picker.querySelector("[data-purchase-shop-options]");
+  for(const [key,label,shop] of [...purchaseShops.map(s=>[s.id,s.label,s]),["other","Otra tienda",null],["none","Sin indicar",null]]){
+   const b=document.createElement("button");b.type="button";b.className="purchase-shop-option";b.dataset.shopOption=key;
+   if(shop)b.append(shopLogo(shop));
+   b.append(document.createTextNode(label));list.append(b);
+   b.addEventListener("click",()=>{
+    const keepCustom=key==="other"&&!picker.querySelector("[data-purchase-shop-custom]").hidden;
+    paintShopPicker(picker,key,shop?.label||(keepCustom?input.value:""),shop);
+    details.open=false;
+    (key==="other"?input:summary).focus();
+   });
+  }
+  picker.addEventListener("focusout",event=>{if(event.relatedTarget&&!picker.contains(event.relatedTarget))details.open=false;});
+  picker.addEventListener("keydown",event=>{
+   if(event.key==="Escape"&&details.open){event.preventDefault();event.stopPropagation();details.open=false;summary.focus();}
+  });
+  document.addEventListener("pointerdown",event=>{if(details.open&&!picker.contains(event.target))details.open=false;});
+  paintShopPicker(picker,"none","");
+ }
+}
 function fillPurchaseSource(f,source){
- f.buyShop.value=source?.shop||"";
+ fillShopPicker(f.buyShop.form,source?.shop||"");
  f.buyAccount.value=source?.account||"";
 }
 function purchaseSourceText(source){
@@ -150,6 +203,7 @@ function openSaleModal(id=null){
  $("sale-expense-add").disabled=false;
  f.purchaseDate.value=localDate(new Date());
  f.purchase.value="";
+ fillPurchaseSource(f,saleEdit?.purchaseSource);
  photoRemoved=false;setDraftPhoto(null);
  if(saleEdit){
   const x=saleEdit;
@@ -157,7 +211,6 @@ function openSaleModal(id=null){
   f.status.value=x.status;f.purchase.value=x.purchaseCents/100;f.expected.value=x.expectedCents?x.expectedCents/100:"";f.salePrice.value=x.saleCents?x.saleCents/100:"";
   f.purchaseDate.value=x.purchaseDate;f.listedDate.value=x.listedDate||"";f.saleDate.value=x.saleDate;
   f.shipping.value=(x.shippingCents||0)/100;
-  fillPurchaseSource(f,x.purchaseSource);
   for(const expense of extrasFor(x)) addExpense(expense);
   if(x.cashback){f.hasCashback.checked=true;f.platform.value=x.cashback.platform;f.platformOther.value=x.cashback.label;f.cashbackAmount.value=x.cashback.amount/100;}
   if(x.photo) showDraftSavedPhoto(x.photo);
@@ -1110,4 +1163,5 @@ $("sale-open-order").addEventListener("click",()=>{
 });
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("order-modal").classList.contains("hidden"))closeOrderModal();});
 
+setupPurchaseShopPickers();
 void bootAuth().catch(()=>gate("No se pudo comprobar el acceso. Recarga la página."));

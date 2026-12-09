@@ -25,6 +25,25 @@
 .order-attachment-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .order-attachment small{overflow-wrap:anywhere}
 .purchase-source-fields input{min-width:0}
+.purchase-source-fields{align-items:start}
+.purchase-shop-picker{min-width:0}
+.purchase-shop-picker [hidden]{display:none!important}
+.purchase-shop-label{display:block;font-size:.81rem;font-weight:700;margin-bottom:5px}
+.purchase-shop-toggle,.purchase-shop-option{min-height:44px;background:white;color:var(--rv-section-ink);border:1px solid var(--rv-line);border-radius:7px;cursor:pointer}
+.purchase-shop-toggle{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 9px;font-size:.86rem}
+.purchase-shop-toggle::-webkit-details-marker{display:none}
+.purchase-shop-toggle::after{content:"▾";flex:none}
+.purchase-shop-details[open] .purchase-shop-toggle::after{transform:rotate(180deg)}
+.purchase-shop-toggle:focus-visible,.purchase-shop-option:focus-visible{outline:2px solid var(--rv-section-ink);outline-offset:-2px}
+.purchase-shop-options{display:grid;gap:4px;margin-top:5px}
+.purchase-shop-option{display:flex;gap:8px;align-items:center;text-align:left;width:100%;padding:5px 8px;font:inherit;font-size:.82rem}
+.purchase-shop-option:hover,.purchase-shop-option[aria-pressed="true"]{background:var(--rv-ivory)}
+.purchase-shop-option[aria-pressed="true"]{font-weight:750}
+.purchase-shop-option[aria-pressed="true"]::after{content:"✓";margin-inline-start:auto}
+[data-purchase-shop-choice]{display:flex;align-items:center;gap:8px}
+.purchase-shop-logo{width:53px;height:24px;object-fit:contain;flex:none}
+.purchase-shop-picker [data-purchase-shop-custom]{margin-top:7px}
+.purchase-shop-credits{display:inline-block;margin:5px 2px;color:var(--rv-muted);font-size:.72rem}
 .sale-purchase-label,#sale-order-source{overflow-wrap:anywhere}
 .order-platform-picker{margin-top:0}
 .g-sales-balance .g-sales-balance-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -149,7 +168,15 @@
       <fieldset id="sale-purchase-source" class="sale-box" hidden><legend>Dónde lo compraste</legend>
         <p>Identifica la cuenta con una etiqueta. No pongas contraseñas ni códigos.</p>
         <div class="sale-form-grid purchase-source-fields">
-          <label>Tienda o plataforma <span class="label-muted">opcional</span><input type="text" name="buyShop" maxlength="80" autocomplete="off" placeholder="Ej. Privalia, Nike, Amazon"></label>
+          <div class="purchase-shop-picker" data-purchase-shop>
+            <span class="purchase-shop-label" id="sale-shop-label">Tienda o plataforma <small class="label-muted">opcional</small></span>
+            <details class="purchase-shop-details">
+              <summary aria-labelledby="sale-shop-label sale-shop-choice" class="purchase-shop-toggle"><span data-purchase-shop-choice id="sale-shop-choice">Elegir tienda</span></summary>
+              <div class="purchase-shop-options" data-purchase-shop-options></div>
+              <a class="purchase-shop-credits" href="./tiendas/creditos.html" target="_blank" rel="noopener noreferrer">Créditos de los logos</a>
+            </details>
+            <label data-purchase-shop-custom hidden>Nombre de la otra tienda<input type="text" name="buyShop" maxlength="80" autocomplete="off" placeholder="Ej. Tienda de barrio"></label>
+          </div>
           <label>Cuenta de compra <span class="label-muted">opcional</span><input type="text" name="buyAccount" maxlength="80" autocomplete="off" placeholder="Ej. Google personal"></label>
         </div>
       </fieldset>
@@ -211,7 +238,15 @@
       <fieldset class="sale-box"><legend>Dónde compraste el pedido</legend>
         <p>Identifica la cuenta con una etiqueta. No pongas contraseñas ni códigos.</p>
         <div class="sale-form-grid purchase-source-fields">
-          <label>Tienda o plataforma <span class="label-muted">opcional</span><input type="text" name="buyShop" maxlength="80" autocomplete="off" placeholder="Ej. Privalia, Nike, Amazon"></label>
+          <div class="purchase-shop-picker" data-purchase-shop>
+            <span class="purchase-shop-label" id="order-shop-label">Tienda o plataforma <small class="label-muted">opcional</small></span>
+            <details class="purchase-shop-details">
+              <summary aria-labelledby="order-shop-label order-shop-choice" class="purchase-shop-toggle"><span data-purchase-shop-choice id="order-shop-choice">Elegir tienda</span></summary>
+              <div class="purchase-shop-options" data-purchase-shop-options></div>
+              <a class="purchase-shop-credits" href="./tiendas/creditos.html" target="_blank" rel="noopener noreferrer">Créditos de los logos</a>
+            </details>
+            <label data-purchase-shop-custom hidden>Nombre de la otra tienda<input type="text" name="buyShop" maxlength="80" autocomplete="off" placeholder="Ej. Tienda de barrio"></label>
+          </div>
           <label>Cuenta de compra <span class="label-muted">opcional</span><input type="text" name="buyAccount" maxlength="80" autocomplete="off" placeholder="Ej. Google personal"></label>
         </div>
       </fieldset>
@@ -276,6 +311,6 @@
   <div id="toast" class="toast hidden" role="status"></div>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
-<script defer src="./app.js?v=19"></script>
+<script defer src="./app.js?v=20"></script>
 </body>
 </html>
