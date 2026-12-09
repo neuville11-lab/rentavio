@@ -113,10 +113,18 @@ body[data-rv="inversion"] #proximos{margin-top:0;padding-top:12px}
 #proximos .project-card .gross-return small{margin-top:3px}
 #proximos .card-actions{justify-content:flex-end}
 </style>
+<style id="investment-sections">
+.inv-sections{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.inv-sections a{display:inline-flex;align-items:center;min-height:44px;padding:5px 11px;background:var(--rv-paper);border:1px solid var(--rv-line);border-radius:7px;color:var(--rv-ink);text-decoration:none;font:750 12px/1.2 var(--rv-sans)}
+.inv-sections a[aria-current=page]{background:var(--rv-section);color:var(--rv-section-ink);border-color:var(--rv-section-ink)}
+.inv-sections a:hover{text-decoration:underline;text-underline-offset:3px}
+.inv-sections a:focus-visible{outline:2px solid #a36917;outline-offset:3px}
+</style>
 </head>
 <body data-rv="inversion">
 <header class="rv-header"><div class="rv-inner"><a class="rv-brand" href="/" aria-label="Rentavio, inicio"><span class="rv-logo" aria-hidden="true">R</span>Rentavio</a><div class="rv-rail-label">Explorar</div><nav class="rv-nav" aria-label="Navegación principal"><a href="/"><span class="rv-index" aria-hidden="true">01</span>Cuentas y depósitos</a><a href="/promociones.html"><span class="rv-index" aria-hidden="true">02</span>Promociones</a><a href="/inversion.html" aria-current="page"><span class="rv-index" aria-hidden="true">03</span>Inversión</a><a href="/bet4fun/"><span class="rv-index" aria-hidden="true">04</span>Bet4fun</a><a href="/ganancias/"><span class="rv-index" aria-hidden="true">05</span>Ganancias</a><a href="/blog.html"><span class="rv-index" aria-hidden="true">06</span>Blog</a></nav></div></header>
 <main class="wrap">
+<nav class="inv-sections" aria-label="Secciones de Inversión"><a href="/inversion.html" aria-current="page">Inmobiliario</a><a href="/crowdlending.html">Préstamos a empresas</a></nav>
 <section class="section" id="proximos" aria-labelledby="next-title">
 <div class="section-head investment-heading-compact"><div><h1 id="next-title">Inversión inmobiliaria</h1><time class="review-date" datetime="2026-12-09T00:20:00+01:00">Revisión · 9 dic 2026</time></div><a class="investment-simulator-link" href="#encaje">Simular inversión <span aria-hidden="true">→</span></a></div>
 <div class="investment-amount" id="investmentAmountPanel" hidden>
