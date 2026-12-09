@@ -294,13 +294,26 @@ function statusMarkup(bet) {
   if (needsReview(bet)) return `<span class="status-chip needs-review">Revisar ahora</span>`;
   return `<span class="status-chip pending">Evento · ${shortDate(bet.eventAt)}</span>`;
 }
+function automaticReviewSelections(bet) {
+  if (!bet.legs.length || bet.legs.length > 4) return null;
+  const selections = [];
+  for (const leg of bet.legs) {
+    const selection = String(leg.selection || '').trim();
+    // Only explicit over/under lines are reliably handled by the legacy Worker.
+    if (isExchangeLay(leg) || !/(?:>=|≤|≥|<=|>|<|superior(?:\s+a)?|inferior(?:\s+a)?|over|under|más\s+de|mas\s+de|menos\s+de)\s*\d+(?:[.,]\d+)?/i.test(selection)
+      || /handicap|hándicap|pr[oó]rroga|descanso|primera parte|segunda parte|set|cuarto|mitad|anulado|en contra/i.test(selection)) return null;
+    selections.push({selection});
+  }
+  return selections;
+}
 function reviewActions(bet) {
   if (bet.result !== 'pending') return '<small class="analysis-summary">Resultado registrado</small>';
   const available = eventFinished(bet);
-  if (bet.type !== 'Surebet') return '<div class="review-actions"><button class="manual-review-button" data-manual-review="' + escapeHtml(bet.id) + '" ' + (available ? '' : 'disabled') + '>Introducir resultado</button>' + (available ? '' : '<small class="analysis-locked-hint">Se habilitará tras la hora estimada de finalización.</small>') + '</div>';
+  const automatic = Boolean(String(window.BET4FUN_API_URL || '').trim()) && Boolean(automaticReviewSelections(bet));
   const disabled = available ? '' : 'disabled';
   const help = available ? '' : '<small class="analysis-locked-hint">Se habilitará tras la hora estimada de finalización.</small>';
-  return '<div class="review-actions"><button data-analyze="' + escapeHtml(bet.id) + '" ' + disabled + '>' + (available ? 'Buscar resultado' : 'Disponible al finalizar') + '</button><button class="manual-review-button" data-manual-review="' + escapeHtml(bet.id) + '" ' + disabled + '>Introducir resultado</button>' + help + '</div>';
+  const button = automatic ? '<button type="button" data-analyze="' + escapeHtml(bet.id) + '" ' + disabled + '>Consulta automática</button>' : '';
+  return '<div class="review-actions">' + button + '<button type="button" class="manual-review-button" data-manual-review="' + escapeHtml(bet.id) + '" ' + disabled + '>Introducir resultado</button>' + help + '</div>';
 }
 function workflowMarkup(_bet) { return ''; }
 
@@ -544,8 +557,10 @@ function openManualReview(id) {
 
 async function analyzeBet(id) {
   const bet = bets.find(item => item.id === id); if (!bet || !eventFinished(bet)) return;
+  const selections = automaticReviewSelections(bet);
+  if (!selections) return;
   const backdrop = document.createElement('div'); backdrop.className = 'analysis-backdrop';
-  backdrop.innerHTML = '<section class="analysis-modal" role="dialog" aria-modal="true" aria-labelledby="analysis-title"><div class="modal-head"><div><div class="eyebrow">ANÁLISIS AUTOMÁTICO</div><h2 id="analysis-title">' + escapeHtml(bet.event) + '</h2></div><button type="button" class="close-button" data-close-analysis aria-label="Cerrar">×</button></div><p class="analysis-help">BET4FUN intentará consultar el resultado y comparar cada selección. La cobertura depende del deporte y del mercado. Comprueba siempre la liquidación en la casa.</p><div class="auto-analysis-status" role="status">Preparando consulta…</div><div class="auto-analysis-results"></div><div class="form-actions"><button type="button" class="secondary-button" data-close-analysis>Cerrar</button><button type="button" class="secondary-button" data-run-manual>Introducir resultado manual</button><button type="button" class="primary-button" data-run-auto-check>Buscar resultado</button></div></section>';
+  backdrop.innerHTML = '<section class="analysis-modal" role="dialog" aria-modal="true" aria-labelledby="analysis-title"><div class="modal-head"><div><div class="eyebrow">ANÁLISIS AUTOMÁTICO</div><h2 id="analysis-title">' + escapeHtml(bet.event) + '</h2></div><button type="button" class="close-button" data-close-analysis aria-label="Cerrar">×</button></div><p class="analysis-help">BET4FUN intentará consultar el resultado y comparar cada selección. La cobertura depende del deporte, la fecha y el mercado. La consulta no guarda nada; comprueba la liquidación en la casa antes de introducirla.</p><div class="auto-analysis-status" role="status">Preparando consulta…</div><div class="auto-analysis-results"></div><div class="form-actions"><button type="button" class="secondary-button" data-close-analysis>Cerrar</button><button type="button" class="secondary-button" data-run-manual>Introducir resultado manual</button><button type="button" class="primary-button" data-run-auto-check>Buscar resultado</button></div></section>';
   document.body.append(backdrop);
   const close = () => backdrop.remove();
   backdrop.querySelectorAll('[data-close-analysis]').forEach(button => button.addEventListener('click', close));
@@ -567,12 +582,14 @@ async function analyzeBet(id) {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           event: bet.event, sport: bet.sport, player: bet.player,
-          eventDate: String(bet.eventAt || '').slice(0, 10),
-          legs: bet.legs.map(leg => ({ bookmaker: leg.bookmaker, selection: leg.selection, odds: leg.odds, stake: leg.stake }))
+          eventDate: bet.eventDate || String(bet.eventAt || '').slice(0, 10),
+          legs: selections
         })
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || 'No se pudo consultar el proveedor de resultados.');
+      if (response.status === 429) throw new Error('El proveedor ha alcanzado su límite de consultas. Espera un minuto o introduce el resultado manualmente.');
+      if (!response.ok && /free plans do not have access to this date/i.test(String(data.message || ''))) throw new Error('El plan de resultados no cubre esa fecha. Introduce el resultado manualmente.');
+      if (!response.ok) throw new Error('No se pudo consultar el proveedor de resultados. Puedes introducir el resultado manualmente.');
       if (data.status !== 'verified' || !Array.isArray(data.legs)) {
         status.textContent = data.message || 'El proveedor no pudo confirmar automáticamente este evento o mercado.';
         return;
@@ -582,14 +599,9 @@ async function analyzeBet(id) {
         return;
       }
       const outcomes = data.legs.map(item => item.outcome);
-      data.legs.forEach((item, index) => { bet.legs[index].outcome = item.outcome; });
-      bet.actualProfit = calculateActualProfit(bet, outcomes);
-      bet.result = outcomes.every(outcome => outcome === 'void') ? 'void' : bet.actualProfit >= 0 ? 'won' : 'lost';
-      bet.verifiedAt = data.checkedAt || new Date().toISOString();
-      bet.verificationMethod = 'automatic';
-      await save();
-      status.textContent = data.game?.status ? 'Partido finalizado · ' + data.game.status : 'Resultado consultado automáticamente.';
-      results.innerHTML = data.legs.map((item, index) => '<div class="analysis-result-row"><b>' + escapeHtml(bet.legs[index].bookmaker) + '</b><span>' + escapeHtml(bet.legs[index].selection) + '</span><strong class="outcome-' + item.outcome + '">' + (item.outcome === 'won' ? 'Ganada' : item.outcome === 'lost' ? 'No ganada' : 'Anulada') + (item.actual != null ? ' · ' + escapeHtml(item.actual) : '') + '</strong></div>').join('') + '<p class="analysis-help">Beneficio neto estimado: <b>' + money(bet.actualProfit) + '</b>. ' + escapeHtml(data.warning || 'Comprueba también la liquidación en la casa de apuestas.') + ' ' + commissionNote(bet) + '</p>';
+      const estimated = calculateActualProfit(bet, outcomes);
+      status.textContent = 'Consulta completada. Contrasta los datos con la casa antes de registrar el resultado.';
+      results.innerHTML = data.legs.map((item, index) => '<div class="analysis-result-row"><b>' + escapeHtml(bet.legs[index].bookmaker) + '</b><span>' + escapeHtml(bet.legs[index].selection) + '</span><strong class="outcome-' + item.outcome + '">' + (item.outcome === 'won' ? 'Ganada' : item.outcome === 'lost' ? 'No ganada' : 'Anulada') + (item.actual != null ? ' · ' + escapeHtml(item.actual) : '') + '</strong></div>').join('') + '<p class="analysis-help">Neto orientativo: <b>' + money(estimated) + '</b>. No se ha guardado ningún resultado. ' + escapeHtml(data.warning || '') + ' ' + escapeHtml(commissionNote(bet)) + '</p>';
       run.textContent = 'Volver a consultar';
       run.disabled = false;
     } catch (error) {
