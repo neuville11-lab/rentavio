@@ -209,6 +209,8 @@ async function openSalePhoto(id){
 $("sales-body").addEventListener("click",event=>{
  const button=event.target.closest("[data-view-sale]");
  if(button)void openSalePhoto(button.dataset.viewSale);
+ const receipt=event.target.closest("[data-order-document]");
+ if(receipt)void downloadOrderReceipt(receipt.dataset.orderDocument,receipt);
 });
 $("sale-photo-viewer-close").addEventListener("click",closeSalePhoto);
 $("sale-photo-viewer").addEventListener("cancel",event=>{event.preventDefault();closeSalePhoto();});
@@ -307,10 +309,10 @@ async function compressSalePhoto(file){
   return blob;
  }finally{img.close();}
 }
-async function removeSalePhoto(uid,id){
+async function removeSalePhoto(uid,id,warn=true){
  if(!photoIdOk(id)||!client||user?.id!==uid)return;
  const path=photoPath(uid,id);photoURLs.delete(path);
- try{const {error}=await client.storage.from(bucket).remove([path]);if(error)throw error;}catch{toast("El artículo se ha guardado, pero no se pudo borrar el archivo de la foto anterior.");}
+ try{const {error}=await client.storage.from(bucket).remove([path]);if(error)throw error;}catch{if(warn)toast("El cambio se guardó, pero no se pudo borrar el archivo de la foto anterior.");}
 }
 
 
@@ -418,6 +420,7 @@ function renderSales() {
  document.querySelectorAll("[data-sale-filter]").forEach(b=>b.addEventListener("click",()=>{activeSalesFilter=b.dataset.saleFilter;renderSales();}));
  const shown=salesItems.filter(x=>(activeSalesFilter==="all"||x.status===activeSalesFilter)&&[x.title,x.category,x.note].join(" ").toLocaleLowerCase("es-ES").includes(search));
  $("sales-caption").textContent=activeSalesFilter==="all"?"Consulta tus compras y las ventas de tu armario.":shown.length+" "+(activeSalesFilter==="active"?"artículos en venta":"artículos vendidos")+".";
+ const receiptsByOrder=new Map((state.orders||[]).filter(o=>receiptOk(o.receipt)).map(o=>[o.id,o.receipt]));
  $("sales-body").innerHTML=shown.map(x=>{
   const done=x.status==="sold", profit=saleProfit(x), days=saleDuration(x), noDates=x.origin==="closet";
   const dates=noDates?"De mi armario":["Compra "+formatDate(x.purchaseDate),x.listedDate&&"Publicado "+formatDate(x.listedDate),done&&"Venta "+formatDate(x.saleDate)].filter(Boolean).join(" · ");
@@ -426,6 +429,8 @@ function renderSales() {
    const logo=Object.hasOwn(cashbackNames,cb.platform)?'<img src="./cashback/'+cb.platform+'.png" alt="">':"";
    return '<small class="sale-cashback-tag">'+logo+escapeHtml(cashbackName(cb))+' · cashback '+currency(cb.amount)+'</small>';
   }).join("");
+  const receipt=receiptsByOrder.get(x.orderId);
+  const receiptButton=receiptOk(receipt)?'<button type="button" class="g-edit" data-order-document="'+escapeHtml(x.orderId)+'">Descargar justificante</button>':"";
   const orderButton=x.version===3?'<button type="button" class="g-edit" data-edit-order="'+escapeHtml(x.orderId)+'">Editar pedido</button>':"";
   const thumb=photoIdOk(x.photo)?'<button type="button" class="sale-photo-trigger" data-view-sale="'+escapeHtml(x.id)+'" aria-label="Ampliar foto de '+escapeHtml(x.title)+'"><span class="sale-thumb-frame"><img class="sale-thumb" data-photo="'+x.photo+'" alt="" decoding="async" hidden><span class="sale-thumb-hint">Cargando foto…</span></span><span>Ver foto</span></button>':"";
   return '<tr><td class="sale-product"><div class="sale-product-cell">'+thumb+'<div><strong>'+escapeHtml(x.title)+'</strong>'+(x.category?'<small>'+escapeHtml(x.category)+'</small>':"")+'<small>'+escapeHtml(dates)+'</small>'+(x.note?'<small>'+escapeHtml(x.note)+'</small>':"")+'</div></div></td>'+
@@ -434,7 +439,7 @@ function renderSales() {
     '<td class="sale-cost"><strong>'+currency(netCost(x))+'</strong>'+(expenseInfo?'<small>'+escapeHtml(expenseInfo)+'</small>':"")+
     cbMarkup+'</td>'+
     '<td class="sale-profit '+(profit<0&&(done||x.expectedCents)?"loss":"")+'">'+(done||x.expectedCents?currency(profit):"—")+'</td><td>'+(days===null?"—":days+' d')+'</td>'+
-    '<td>'+editButtons(x,true)+orderButton+'<button type="button" class="delete-row" data-sale-delete="'+escapeHtml(x.id)+'" aria-label="Borrar '+escapeHtml(x.title)+'">×</button></td></tr>';
+    '<td>'+editButtons(x,true)+orderButton+receiptButton+'<button type="button" class="delete-row" data-sale-delete="'+escapeHtml(x.id)+'" aria-label="Borrar '+escapeHtml(x.title)+'">×</button></td></tr>';
  }).join("");
  watchSalePhotos();
  $("sales-count").textContent=shown.length+" "+(shown.length===1?"artículo":"artículos");
@@ -448,8 +453,21 @@ function renderSales() {
 
 async function removeSale(id){
  const x=state.sales.find(item=>item.id===id), uid=user?.id;
- if(!x||!uid||!window.confirm("¿Borrar este artículo, su foto y, si está vendido, su importe del balance?"))return;
- try{await update("sales",null,id);toast("Artículo borrado.");if(x.photo&&!state.sales.some(item=>item.photo===x.photo))await removeSalePhoto(uid,x.photo);}
+ if(!x||!uid||busy||savingCloud)return;
+ const receipt=x.orderId&&!state.sales.some(item=>item.id!==id&&item.orderId===x.orderId)
+   ? (state.orders||[]).find(o=>o.id===x.orderId)?.receipt : null;
+ if(!window.confirm("¿Borrar este artículo y, si está vendido, su importe del balance?"+(receipt?" Es el último artículo del pedido: también se borrará su justificante.":"")))return;
+ try{
+  if(receipt)await commit({...state,sales:state.sales.filter(item=>item.id!==id),orders:state.orders.map(o=>{
+   if(o.id!==x.orderId)return o;
+   const {receipt:removed,...rest}=o;return rest;
+  })});
+  else await update("sales",null,id);
+  if(user?.id!==uid)return;
+  toast("Artículo borrado.");
+  if(x.photo&&!state.sales.some(item=>item.photo===x.photo))await removeSalePhoto(uid,x.photo);
+  if(receipt)await removeOrderReceipt(uid,receipt);
+ }
  catch(e){toast(e.message);}
 }
 
@@ -750,7 +768,68 @@ async function bootAuth(){
 const orderForm=()=>$("order-form");
 const orderItems=()=>Array.from($("order-lines").children);
 const orderCashbacks=()=>Array.from($("order-cashbacks").children);
-let orderEdit=null, orderBusy=false;
+let orderEdit=null, orderBusy=false, receiptRemoved=false, orderFilesEpoch=0;
+const receiptBucket="rentavio-order-receipts";
+const receiptFormats={"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png"};
+const receiptOk=x=>Boolean(x&&photoIdOk(x.id)&&["pdf","jpg","png"].includes(x.ext));
+const receiptPath=(uid,receipt)=>uid+"/"+receipt.id+"."+receipt.ext;
+const orderPhotoURLs=new Map();
+function revokeOrderPhoto(input){
+ const url=orderPhotoURLs.get(input);
+ if(url){URL.revokeObjectURL(url);orderPhotoURLs.delete(input);}
+}
+function releaseOrderFiles(){
+ orderFilesEpoch++;
+ for(const input of orderPhotoURLs.keys())revokeOrderPhoto(input);
+ receiptRemoved=false;
+}
+function paintReceipt(){
+ const file=$("order-receipt").files[0], saved=receiptOk(orderEdit?.receipt), keep=saved&&!receiptRemoved;
+ $("order-receipt-status").textContent=file?file.name+" · se guardará con el pedido":
+  receiptRemoved?"Se quitará al guardar.":keep?"Justificante guardado. Puedes descargarlo o sustituirlo.":"PDF, JPG o PNG, hasta 6 MB. Solo visible desde tu cuenta.";
+ $("order-receipt-download").hidden=!keep;
+ $("order-receipt-remove").hidden=!keep;
+ $("order-receipt-reset").hidden=!file&&!receiptRemoved;
+}
+$("order-receipt").addEventListener("change",()=>{if($("order-receipt").files.length)receiptRemoved=false;paintReceipt();});
+$("order-receipt-reset").addEventListener("click",()=>{$("order-receipt").value="";receiptRemoved=false;paintReceipt();});
+$("order-receipt-remove").addEventListener("click",()=>{$("order-receipt").value="";receiptRemoved=true;paintReceipt();});
+$("order-receipt-download").addEventListener("click",event=>{if(orderEdit)void downloadOrderReceipt(orderEdit.id,event.currentTarget);});
+async function downloadOrderReceipt(orderId,button){
+ const receipt=(state.orders||[]).find(o=>o.id===orderId)?.receipt;
+ if(!user||!client||!receiptOk(receipt))return;
+ const uid=user.id, marker=epoch;
+ button.disabled=true;
+ try{
+  const {data,error}=await client.storage.from(receiptBucket).download(receiptPath(uid,receipt));
+  if(marker!==epoch||user?.id!==uid)return;
+  if(error||!data)throw Error();
+  const url=URL.createObjectURL(data), link=document.createElement("a");
+  link.href=url;link.download="justificante-compra."+receipt.ext;
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+ }catch{if(marker===epoch)toast("No se pudo descargar el justificante. Inténtalo otra vez.");}
+ finally{button.disabled=false;}
+}
+async function receiptUpload(uid,file,stillCurrent){
+ const type=file.type, ext=Object.hasOwn(receiptFormats,type)?receiptFormats[type]:null;
+ if(!ext||file.size<5||file.size>6000000)throw Error("El justificante debe ser un PDF, JPG o PNG de hasta 6 MB.");
+ const bytes=new Uint8Array(await file.slice(0,8).arrayBuffer());
+ const magic=ext==="pdf"?[37,80,68,70,45]:ext==="jpg"?[255,216,255]:[137,80,78,71,13,10,26,10];
+ if(!magic.every((b,i)=>bytes[i]===b))throw Error("No hemos podido reconocer el formato del justificante.");
+ if(!stillCurrent())throw Error("La sesión ha cambiado.");
+ const receipt={id:crypto.randomUUID(),ext};
+ const {error}=await client.storage.from(receiptBucket).upload(receiptPath(uid,receipt),file,{contentType:type,upsert:false,cacheControl:"0"});
+ if(error)throw Error("No se pudo guardar el justificante. Revisa la conexión e inténtalo otra vez.");
+ return receipt;
+}
+async function removeOrderReceipt(uid,receipt,warn=true){
+ if(!receiptOk(receipt)||!client||user?.id!==uid)return;
+ try{
+  const {error}=await client.storage.from(receiptBucket).remove([receiptPath(uid,receipt)]);
+  if(error)throw error;
+ }catch{if(warn&&user?.id===uid)toast("El cambio se guardó, pero no se pudo borrar el justificante anterior.");}
+}
 const unitsOf = order => order.lines.reduce((n,line)=>n+line.quantity,0);
 // Every original unit has a fixed index; rounding never changes when a unit sells or is removed.
 const partCents=(centsAll,count,index)=>Math.floor(centsAll/count)+(index<centsAll%count?1:0);
@@ -758,7 +837,8 @@ function orderOk(order){
  if(!order||!validId(order.id)||!validDate(order.date)||!["same","mixed"].includes(order.mode)||
     !nonnegative(order.subtotal)||!nonnegative(order.shipping)||!Array.isArray(order.lines)||!order.lines.length||order.lines.length>30||
     !order.lines.every(l=>l&&title(l.title)&&textField(l.category,70)&&Number.isInteger(l.quantity)&&l.quantity>=1&&l.quantity<=100&&nonnegative(l.priceCents))||
-    !Array.isArray(order.cashbacks)||order.cashbacks.length>12||!order.cashbacks.every(cashbackOk))return false;
+    !Array.isArray(order.cashbacks)||order.cashbacks.length>12||!order.cashbacks.every(cashbackOk)||
+    !(order.receipt==null||receiptOk(order.receipt)))return false;
  if(unitsOf(order)>100)return false;
  return order.mode==="same" ? order.lines.length===1 && order.lines[0].priceCents===0 :
    order.subtotal===order.lines.reduce((sum,line)=>sum+line.priceCents*line.quantity,0);
@@ -789,7 +869,26 @@ function addOrderLine(item={title:"",category:"",quantity:1,priceCents:0}){
  row.querySelector("[data-order-category]").value=item.category;
  row.querySelector("[data-order-quantity]").value=item.quantity;
  row.querySelector("[data-order-price]").value=orderEdit?.mode==="mixed"?item.priceCents/100:item.priceCents?item.priceCents/100:"";
- row.querySelector("[data-order-line-remove]").addEventListener("click",()=>{row.remove();refreshOrderForm();});
+ const photoInput=row.querySelector("[data-order-photo]"), preview=row.querySelector("[data-order-photo-preview]");
+ const help=row.querySelector("[data-order-photo-help]"), reset=row.querySelector("[data-order-photo-reset]");
+ const first=orderItems().reduce((n,r)=>n+Number(r.querySelector("[data-order-quantity]").value),0);
+ const oldPhotos=orderEdit?state.sales.filter(x=>x.orderId===orderEdit.id&&x.orderSlot>=first&&x.orderSlot<first+item.quantity).map(x=>x.photo):[];
+ const old=oldPhotos.length&&oldPhotos.every(x=>x===oldPhotos[0])?oldPhotos[0]:null;
+ const hint=orderEdit?"Si eliges otra foto, sustituirá la de las unidades de este producto.":"Si hay varias unidades iguales, todas tendrán esta foto.";
+ let request=0;
+ const paint=()=>{
+  const marker=++request, modal=orderFilesEpoch, file=photoInput.files[0];
+  revokeOrderPhoto(photoInput);preview.removeAttribute("src");preview.hidden=true;help.textContent=hint;reset.hidden=!file;
+  if(file&&["image/jpeg","image/png","image/webp"].includes(file.type)&&file.size<=15000000){
+   const url=URL.createObjectURL(file);orderPhotoURLs.set(photoInput,url);preview.src=url;preview.hidden=false;
+  }else if(!file&&photoIdOk(old)){
+   void getPhotoURL(old).then(url=>{if(url&&request===marker&&modal===orderFilesEpoch&&row.isConnected){preview.src=url;preview.hidden=false;}});
+  }
+ };
+ photoInput.addEventListener("change",paint);
+ reset.addEventListener("click",()=>{photoInput.value="";paint();});
+ row.querySelector("[data-order-line-remove]").addEventListener("click",()=>{revokeOrderPhoto(photoInput);row.remove();refreshOrderForm();});
+ paint();
  $("order-lines").append(row);
 }
 function addOrderCashback(item={platform:"igraal",label:"",amount:0}){
@@ -831,6 +930,7 @@ function refreshOrderForm(){
    el.disabled=!active;
    el.readOnly=Boolean(orderEdit);
   }
+  row.querySelector("[data-order-photo]").disabled=!active;
   const price=row.querySelector("[data-order-price]");
   row.querySelector("[data-order-price-field]").hidden=!mixed;
   price.disabled=!active||!mixed;price.required=active&&mixed;
@@ -861,7 +961,7 @@ function openOrderModal(id=null){
  if(busy||orderBusy||!user)return;
  orderEdit=typeof id==="string"?(state.orders||[]).find(x=>x.id===id)||null:null;
  if(typeof id==="string"&&!orderEdit)return;
- const f=orderForm().elements;orderForm().reset();
+ const f=orderForm().elements;releaseOrderFiles();orderForm().reset();
  $("order-lines").replaceChildren();$("order-cashbacks").replaceChildren();
  f.date.value=orderEdit?.date||localDate(new Date());
  f.mode.value=orderEdit?.mode||"same";
@@ -873,21 +973,21 @@ function openOrderModal(id=null){
  }else addOrderLine();
  $("order-modal-title").textContent=orderEdit?"Editar pedido":"Añadir pedido";
  $("order-save").textContent=orderEdit?"Guardar cambios":"Guardar pedido";
- hide("order-form-error");refreshOrderForm();show("order-modal");f.date.focus();
+ hide("order-form-error");paintReceipt();refreshOrderForm();show("order-modal");f.date.focus();
 }
 function closeOrderModal(force=false){
  if(orderBusy&&force!==true)return;
- hide("order-modal");orderForm().reset();$("order-lines").replaceChildren();$("order-cashbacks").replaceChildren();orderEdit=null;
+ hide("order-modal");releaseOrderFiles();orderForm().reset();$("order-lines").replaceChildren();$("order-cashbacks").replaceChildren();orderEdit=null;
 }
-function buildOrderState(current,order,existing=null,newId=()=>crypto.randomUUID()){
- const allocated=allocateOrder(order);
- if(!existing)return {...current,orders:[...(current.orders||[]),order],sales:[...current.sales,...allocated.map((line,i)=>makeOrderSale(order,line,i,newId()))]};
+function buildOrderState(current,order,existing=null,newId=()=>crypto.randomUUID(),photos=[]){
+ const allocated=allocateOrder(order), bySlot=order.lines.flatMap((line,i)=>Array(line.quantity).fill(photos[i]||null));
+ if(!existing)return {...current,orders:[...(current.orders||[]),order],sales:[...current.sales,...allocated.map((line,i)=>({...makeOrderSale(order,line,i,newId()),photo:bySlot[i]}))]};
  // Keep each unit's original identity, even if some units have already been sold or deleted.
  if(existing.lines.length!==order.lines.length||existing.mode!==order.mode||existing.lines.some((l,i)=>l.quantity!==order.lines[i].quantity))throw Error("No se pueden cambiar las cantidades de un pedido guardado.");
  const sales=current.sales.map(x=>{
   if(x.orderId!==order.id||x.version!==3)return x;
   const {purchaseCents,shippingCents,cashbackShares}=allocated[x.orderSlot];
-  const next={...x,purchaseDate:order.date,purchaseCents,shippingCents,cashbackShares};
+  const next={...x,purchaseDate:order.date,purchaseCents,shippingCents,cashbackShares,photo:bySlot[x.orderSlot]||x.photo};
   if(!saleOk(next))throw Error("La fecha de compra no puede ser posterior a la publicación o venta de un artículo del pedido.");
   return next;
  });
@@ -902,14 +1002,52 @@ $("order-form").addEventListener("submit",async event=>{
  if(!orderOk(order)){error("Revisa los productos, importes y fechas. Puedes registrar hasta 100 unidades por pedido.");return;}
  if(!existing)order.id=crypto.randomUUID();
  const generation=epoch, uid=user.id, save=$("order-save");
- orderBusy=true;save.disabled=true;save.textContent="Guardando…";hide("order-form-error");
+ const sameSession=()=>generation===epoch&&user?.id===uid;
+ const receiptFile=$("order-receipt").files[0], oldReceipt=existing?.receipt||null;
+ const activeRows=order.mode==="mixed"?orderItems():orderItems().slice(0,1);
+ const photos=[], oldPhotos=new Set(state.sales.filter(x=>x.orderId===order.id&&x.photo).map(x=>x.photo));
+ let start=0, uploadedReceipt=null, writeStarted=false;
+ const files=activeRows.map((row,i)=>{
+  const from=start;start+=order.lines[i].quantity;
+  return !existing||state.sales.some(x=>x.orderId===order.id&&x.orderSlot>=from&&x.orderSlot<start)?row.querySelector("[data-order-photo]").files[0]:null;
+ });
+ if(oldReceipt&&!receiptRemoved)order.receipt=oldReceipt;
+ orderBusy=true;busy=true;save.disabled=true;save.textContent="Guardando…";hide("order-form-error");
  try{
-  await commit(buildOrderState(state,order,existing));
-  if(generation!==epoch||user?.id!==uid)return;
+  // Reject incompatible dates before uploading files.
+  buildOrderState(state,order,existing,()=> "draft");
+  for(let i=0;i<files.length;i++){
+   if(!files[i])continue;
+   const blob=await compressSalePhoto(files[i]);
+   if(!sameSession())return;
+   const photo=crypto.randomUUID();
+   const {error: uploadError}=await client.storage.from(bucket).upload(photoPath(uid,photo),blob,{contentType:"image/jpeg",upsert:false,cacheControl:"300"});
+   if(uploadError)throw Error("No se pudo guardar la foto de "+order.lines[i].title+".");
+   photos[i]=photo;
+  }
+  if(!sameSession())return;
+  if(receiptFile){uploadedReceipt=await receiptUpload(uid,receiptFile,sameSession);order.receipt=uploadedReceipt;}
+  if(!sameSession())return;
+  const next=buildOrderState(state,order,existing,undefined,photos);
+  validate(next);
+  writeStarted=true;
+  await commit(next);
+  if(!sameSession())return;
   closeOrderModal(true);
-  toast(existing?"Reparto del pedido actualizado.":unitsOf(order)+(unitsOf(order)===1?" artículo añadido.":" artículos añadidos."));
- }catch(e){if(generation===epoch)error(e.message||"No se pudo guardar el pedido.");}
- finally{orderBusy=false;save.disabled=false;save.textContent=orderEdit?"Guardar cambios":"Guardar pedido";}
+  toast(existing?"Pedido actualizado.":unitsOf(order)+(unitsOf(order)===1?" artículo añadido.":" artículos añadidos."));
+  for(const old of oldPhotos)if(!state.sales.some(x=>x.photo===old))void removeSalePhoto(uid,old);
+  if(oldReceipt&&oldReceipt.id!==order.receipt?.id)void removeOrderReceipt(uid,oldReceipt);
+ }catch(e){
+  if(sameSession()){
+   // A concurrent-edit rejection cannot have committed; a network failure can be ambiguous.
+   if(!writeStarted||e.message.startsWith("Los datos cambiaron")){
+    for(const photo of photos)if(photo)void removeSalePhoto(uid,photo,false);
+    if(uploadedReceipt)void removeOrderReceipt(uid,uploadedReceipt,false);
+   }
+   error(e.message||"No se pudo guardar el pedido.");
+  }
+ }
+ finally{orderBusy=false;busy=false;save.disabled=false;save.textContent=orderEdit?"Guardar cambios":"Guardar pedido";}
 });
 $("order-form").addEventListener("input",refreshOrderForm);
 $("order-form").addEventListener("change",refreshOrderForm);
