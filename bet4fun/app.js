@@ -22,6 +22,7 @@ let cloud = null, cloudUser = null, cloudQueue = Promise.resolve(), cloudLoaded 
 if (supabaseConfigReady) { document.body.classList.add('cloud-configured'); $('#cloud-gate').hidden = false; }
 let captureDbPromise;
 let captureObjectUrls = [];
+let editingBet = null;
 let pendingCaptureId = null;
 let pendingCaptureName = '';
 let pendingCaptureOcrText = '';
@@ -307,10 +308,11 @@ function rowMarkup(bet) {
   const isDue = needsReview(bet);
   const capture = bet.capturePath ? `<button class="capture-link" data-open-cloud-capture="${escapeHtml(bet.capturePath)}">Ver captura adjunta</button>` : bet.captureId ? `<button class="capture-link" data-open-capture="${escapeHtml(bet.captureId)}">Ver captura adjunta (solo este dispositivo)</button>` : '';
   const noteButton = `<button class="bet-note-button" data-edit-note="${escapeHtml(bet.id)}">${bet.note ? 'Editar nota' : '＋ Añadir nota'}${bet.note ? '<span class="note-saved-mark" aria-label="Tiene una nota">●</span>' : ''}</button>`;
+  const editButton = `<button type="button" class="bet-note-button" data-edit-bet="${escapeHtml(bet.id)}" aria-label="Editar apuesta ${escapeHtml(bet.event)}">✎ Editar apuesta</button>`;
   const deleteButton = `<button type="button" class="bet-delete-button" data-delete-bet="${escapeHtml(bet.id)}" aria-label="Eliminar apuesta ${escapeHtml(bet.event)}">Eliminar</button>`;
   const bonus = bet.freebetValue || bet.legs.reduce((sum, leg) => sum + freebetAmount(leg), 0);
   const amount = bonus ? `<span class="amount-note">Freebet ${money(bonus)}</span><small>${money(totalStake(bet))} en efectivo</small>` : money(totalStake(bet));
-  return `<tr class="bet-row ${isDue ? 'due-row' : ''}"><td data-label="Evento"><div class="bet-title">${escapeHtml(bet.event)}</div><div class="bet-sub">${escapeHtml(bet.player)} · <span class="sport-label"><span aria-hidden="true">${sportEmoji(bet.sport)}</span> ${escapeHtml(bet.sport)}</span> · ${shortDate(bet.eventAt)}</div><div class="bet-row-tools">${capture}${noteButton}${deleteButton}</div></td><td data-label="Tipo"><span class="type-chip ${bet.type === 'Freebet' ? 'free' : ''}">${escapeHtml(hasFreebetLeg(bet) ? 'Surebet con freebet' : bet.type)}</span></td><td data-label="Casas y selecciones"><div class="legs-cell">${legsMarkup(bet)}</div>${reviewActions(bet)}</td><td class="amount" data-label="Importe jugado">${amount}</td><td class="profit-positive" data-label="${openBet(bet) ? 'Beneficio potencial' : 'Resultado neto'}">${openBet(bet) ? (potential(bet) >= 0 ? '+' : '') + money(potential(bet)) : money(bet.actualProfit)}</td><td data-label="Estado">${statusMarkup(bet)}</td></tr>`;
+  return `<tr class="bet-row ${isDue ? 'due-row' : ''}"><td data-label="Evento"><div class="bet-title">${escapeHtml(bet.event)}</div><div class="bet-sub">${escapeHtml(bet.player)} · <span class="sport-label"><span aria-hidden="true">${sportEmoji(bet.sport)}</span> ${escapeHtml(bet.sport)}</span> · ${shortDate(bet.eventAt)}</div><div class="bet-row-tools">${capture}${editButton}${noteButton}${deleteButton}</div></td><td data-label="Tipo"><span class="type-chip ${bet.type === 'Freebet' ? 'free' : ''}">${escapeHtml(hasFreebetLeg(bet) ? 'Surebet con freebet' : bet.type)}</span></td><td data-label="Casas y selecciones"><div class="legs-cell">${legsMarkup(bet)}</div>${reviewActions(bet)}</td><td class="amount" data-label="Importe jugado">${amount}</td><td class="profit-positive" data-label="${openBet(bet) ? 'Beneficio potencial' : 'Resultado neto'}">${openBet(bet) ? (potential(bet) >= 0 ? '+' : '') + money(potential(bet)) : money(bet.actualProfit)}</td><td data-label="Estado">${statusMarkup(bet)}</td></tr>`;
 }
 function bindBetActions() {
   $$('[data-review]').forEach(button => button.addEventListener('click', () => settleBet(button.dataset.id, button.dataset.review)));
@@ -326,6 +328,7 @@ function bindBetActions() {
   }));
   $$('[data-open-capture]').forEach(button => button.addEventListener('click', () => openLinkedCapture(button.dataset.openCapture)));
   $$('[data-open-cloud-capture]').forEach(button => button.addEventListener('click', () => openCloudCapture(button.dataset.openCloudCapture)));
+  $$('[data-edit-bet]').forEach(button => button.addEventListener('click', () => openFullBetEditor(button.dataset.editBet)));
   $$('[data-edit-note]').forEach(button => button.addEventListener('click', () => editBetNote(button.dataset.editNote)));
   $$('[data-delete-bet]').forEach(button => button.addEventListener('click', async () => {
     const id = button.dataset.deleteBet;
@@ -924,36 +927,109 @@ function refreshBetProfit(form) {
     if (bet.legs.filter(isBetfairExchange).length > 1) status.textContent += ' Si ambas apuestas de Exchange son del mismo mercado, la comisión real se aplica al saldo neto del mercado.';
   } catch (error) { status.textContent = error.message; }
 }
+function setupFullBetEditor(form) {
+  const panel = document.createElement('div');
+  panel.id = 'full-bet-edit';
+  panel.hidden = true;
+  panel.innerHTML = '<div class="form-row"><label>Estado del registro<select name="editResult" disabled><option value="pending">Pendiente</option><option value="won">Ganada</option><option value="lost">Perdida</option><option value="void">Anulada</option></select></label><label>Neto ya liquidado (€)<input type="number" step="0.01" name="editActualProfit" disabled></label></div><label>Nota (opcional)<textarea name="editNote" maxlength="1200" rows="2" disabled></textarea></label><p class="form-hint" data-full-edit-hint></p>';
+  form.querySelector('#bet-auto-profit-note').after(panel);
+  form.elements.editResult.addEventListener('change', () => {
+    if (editingBet) form.elements.editActualProfit.value = form.elements.editResult.value === editingBet.result ? (editingBet.actualProfit ?? 0) : '';
+    updateFullBetEditor(form);
+  });
+}
+function updateFullBetEditor(form) {
+  const fields = form.elements;
+  const panel = form.querySelector('#full-bet-edit');
+  const editing = Boolean(editingBet);
+  panel.hidden = !editing;
+  fields.editResult.disabled = fields.editNote.disabled = !editing;
+  const showCash = editing && ['won','lost'].includes(fields.editResult.value);
+  const label = fields.editActualProfit.closest('label');
+  label.hidden = !showCash;
+  label.style.display = showCash ? '' : 'none';
+  fields.editActualProfit.disabled = !showCash;
+  fields.editActualProfit.required = showCash;
+  form.querySelector('.form-actions [type="submit"]').textContent = editing ? 'Guardar cambios' : 'Guardar apuesta';
+}
+function localEventTime(value) {
+  if (!value) return '';
+  const d = new Date(value);
+  if (!Number.isFinite(d.getTime())) return '';
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function openFullBetEditor(id) {
+  const bet = bets.find(item => String(item.id) === String(id));
+  if (!bet) return;
+  if (bet.legs.length > 2 || bet.legs.length < 1 || bet.legs.filter(leg => freebetAmount(leg)).length > 1) {
+    const toast = $('#toast');
+    toast.textContent = 'Este registro usa un formato de apuesta antiguo no compatible con la edición completa. No se ha modificado.';
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 4200);
+    return;
+  }
+  pendingCaptureId = null; pendingCaptureName = ''; pendingCaptureOcrText = '';
+  const bonusIndex = bet.legs.findIndex(leg => freebetAmount(leg) > 0);
+  const legacyBonusIndex = bet.type === 'Freebet' && bet.legs.length === 2 ? bet.legs.findIndex(leg => /\b(?:freebet|apuesta gratuita)\b/i.test(leg.selection || '')) : -1;
+  const chosenLeg = bonusIndex >= 0 ? bonusIndex : legacyBonusIndex;
+  const singleBonus = bet.legs.length === 1 && (bet.isFreebetSingle || bet.type === 'Freebet' || chosenLeg === 0);
+  const kind = bet.legs.length === 2 ? chosenLeg < 0 ? 'Surebet' : MIXED_FREEBET : singleBonus ? 'Freebet simple' : 'Apuesta simple';
+  const prefill = {event:bet.event, player:bet.player, sport:bet.sport, date:bet.date, eventAt:localEventTime(bet.eventAt), editResult:['pending','won','lost','void'].includes(bet.result) ? bet.result : 'pending', editActualProfit:bet.actualProfit ?? 0, editNote:bet.note || ''};
+  const bonus = singleBonus ? 0 : chosenLeg;
+  if (bonus >= 0) {
+    prefill.freebetLeg = String(bonus + 1);
+    prefill.freebetReturn = bet.legs[bonus].freebetReturnCash === true ? 'cash' : 'no';
+  }
+  bet.legs.forEach((leg,index) => {
+    const i = index + 1;
+    prefill['bookmaker'+i] = leg.bookmaker;
+    prefill['selection'+i] = leg.selection;
+    prefill['odds'+i] = leg.odds;
+    prefill['stake'+i] = index === bonus ? freebetAmount(leg) || (singleBonus ? Number(bet.freebetValue) : 0) || leg.stake : leg.stake;
+    if (isBetfairExchange(leg)) {
+      prefill['exchangeSide'+i] = isExchangeLay(leg) ? 'lay' : 'back';
+      prefill['exchangeCommission'+i] = Number((exchangeCommission(leg) * 100).toFixed(2));
+    }
+  });
+  openModal(prefill, kind, bet);
+}
 function applyBetFormKind(form, selectedKind) {
   const kind = selectedKind === 'Freebet' ? 'Freebet simple' : selectedKind;
   form.dataset.kind = kind;
   form.elements.betKind.value = kind.startsWith('Freebet') ? 'Freebet' : kind;
-  $('#modal-title').textContent = kind.startsWith('Freebet') ? 'Registrar freebet' : kind === 'Apuesta simple' ? 'Registrar apuesta simple' : 'Registrar surebet';
+  $('#modal-title').textContent = editingBet ? 'Editar apuesta' : kind.startsWith('Freebet') ? 'Registrar freebet' : kind === 'Apuesta simple' ? 'Registrar apuesta simple' : 'Registrar surebet';
   const single = kind !== 'Surebet' && kind !== MIXED_FREEBET;
   form.classList.toggle('single-mode', single);
   form.classList.toggle('freebet-mode', kind === 'Freebet simple');
-  form.elements.result.closest('.single-result-row').hidden = !single;
+  form.elements.result.closest('.single-result-row').hidden = !single || Boolean(editingBet);
   form.elements.result.value = 'pending';
   updateFreebetInputs(form);
   form.querySelector('[data-leg-editor="second"]').hidden = single;
   ['selection2','odds2','stake2'].forEach(name => { form.elements[name].required = !single; });
   for (const i of [1, 2]) syncBookmakerPicker(form, i);
+  updateFullBetEditor(form);
   refreshBetProfit(form);
 }
-function openModal(prefill = {}, kind = 'Surebet') {
+function openModal(prefill = {}, kind = 'Surebet', existing = null) {
+  editingBet = existing;
   const form = $('#bet-form'); form.reset(); form.elements.date.value = todayKey();
   applyBetFormKind(form, kind);
-  $('#modal-title').textContent = kind.startsWith('Freebet') ? 'Registrar freebet' : kind === 'Apuesta simple' ? 'Registrar apuesta simple' : 'Registrar surebet';
+  $('#modal-title').textContent = editingBet ? 'Editar apuesta' : kind.startsWith('Freebet') ? 'Registrar freebet' : kind === 'Apuesta simple' ? 'Registrar apuesta simple' : 'Registrar surebet';
   const soon = new Date(Date.now() + 3600000); soon.setMinutes(0, 0, 0);
   form.elements.eventAt.value = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}T${String(soon.getHours()).padStart(2, '0')}:00`;
   Object.entries(prefill).forEach(([name, value]) => { if (value !== undefined && value !== '' && form.elements[name]) form.elements[name].value = value; });
   restoreBookmakerPickers(form);
+  updateFreebetInputs(form);
+  updateFullBetEditor(form);
   refreshBetProfit(form);
+  form.querySelector('[data-full-edit-hint]').textContent = existing && (existing.captureId || existing.capturePath) ? 'La captura adjunta se conserva. El neto ya liquidado no cambia salvo que lo edites aquí.' : 'El neto ya liquidado no cambia salvo que lo edites aquí.';
   let hint = $('#capture-link-hint');
   if (!hint) { hint = document.createElement('div'); hint.id = 'capture-link-hint'; hint.className = 'form-hint capture-linked-hint'; form.prepend(hint); }
   hint.hidden = !pendingCaptureId;
   hint.textContent = pendingCaptureId ? `La captura «${pendingCaptureName}» quedará adjunta. Revisa los datos reconocidos antes de guardar.` : '';
   const cloudCaptureChoice = form.querySelector('.cloud-upload-choice');
+  cloudCaptureChoice.nextElementSibling.hidden = Boolean(existing);
   cloudCaptureChoice.hidden = !pendingCaptureId;
   form.elements.uploadCaptureCloud.disabled = !(pendingCaptureId && cloudUser);
   cloudCaptureChoice.querySelector('small').textContent = pendingCaptureId && !cloudUser ? 'Conecta tu cuenta para guardar la imagen y abrirla desde otros dispositivos.' : 'Opcional · privada y accesible desde tus otros dispositivos. La lectura OCR se hace en este dispositivo.';
@@ -963,7 +1039,7 @@ function openModal(prefill = {}, kind = 'Surebet') {
   ocrSummary.innerHTML = pendingCaptureOcrText ? `<summary>Ver texto leído de la captura</summary><pre>${escapeHtml(pendingCaptureOcrText)}</pre>` : '';
   $('#modal').classList.add('open'); $('#modal').setAttribute('aria-hidden', 'false'); form.elements.event.focus();
 }
-function closeModal() { $('#modal').classList.remove('open'); $('#modal').setAttribute('aria-hidden', 'true'); pendingCaptureId = null; pendingCaptureName = ''; pendingCaptureOcrText = ''; }
+function closeModal() { editingBet = null; $('#modal').classList.remove('open'); $('#modal').setAttribute('aria-hidden', 'true'); pendingCaptureId = null; pendingCaptureName = ''; pendingCaptureOcrText = ''; }
 function showPage(name) {
   if (name === 'usuarios' && !isAdmin) name = 'dashboard';
   $$('.page').forEach(page => page.classList.toggle('active-page', page.id === `page-${name}`));
@@ -1001,6 +1077,7 @@ $$('[data-open-form]').forEach(button => button.addEventListener('click', () => 
 setupMixedFreebetControls($('#bet-form'));
 setupBookmakerPickers($('#bet-form'));
 setupBetProfitPreview($('#bet-form'));
+setupFullBetEditor($('#bet-form'));
 $('#bet-form').elements.betKind.addEventListener('change', event => applyBetFormKind($('#bet-form'), event.target.value));
 $('#close-modal').addEventListener('click', closeModal); $('#cancel-modal').addEventListener('click', closeModal);
 $('#modal').addEventListener('click', e => { if (e.target === $('#modal')) closeModal(); });
@@ -1015,7 +1092,8 @@ $('#bet-form').addEventListener('submit', async e => {
   submitButton.textContent = 'Guardando…';
   const toast = $('#toast');
   toast.textContent = 'Guardando apuesta…'; toast.classList.add('show');
-  let bet, added = false, localCaptureId = null, uploadCapture = false;
+  let bet, previous = null, changed = false, localCaptureId = null, uploadCapture = false;
+  const editTarget = editingBet;
   try {
     const data = new FormData(form);
     const eventAt = new Date(data.get('eventAt'));
@@ -1023,29 +1101,53 @@ $('#bet-form').addEventListener('submit', async e => {
     localCaptureId = pendingCaptureId;
     uploadCapture = data.get('uploadCaptureCloud') === 'on' && Boolean(localCaptureId && cloudUser);
     const kind = form.dataset.kind, mixed = kind === MIXED_FREEBET, single = kind !== 'Surebet' && !mixed, isFreebetSingle = kind === 'Freebet simple';
-    const result = single ? data.get('result') : 'pending';
+    if (editTarget && !bets.includes(editTarget)) throw new Error('El registro cambió mientras lo editabas. Ciérralo y vuelve a abrirlo.');
+    const result = editTarget ? data.get('editResult') : single ? data.get('result') : 'pending';
     const { legs, freebetValue } = registrationLegs(form);
-    const actualProfit = result === 'pending' ? 0 : calculateActualProfit({legs, isFreebetSingle, freebetValue}, [result]);
+    let actualProfit = ['pending','void'].includes(result) ? 0 : editTarget ? form.elements.editActualProfit.valueAsNumber : calculateActualProfit({legs, isFreebetSingle, freebetValue}, [result]);
+    if (!Number.isFinite(actualProfit)) throw new Error('Indica el neto ya liquidado.');
+    actualProfit = Number(actualProfit.toFixed(2));
     bet = { id: crypto.randomUUID(), date: data.get('date'), eventDate: String(data.get('eventAt')).slice(0, 10), eventAt: eventAt.toISOString(), reviewAfter: reviewAfter.toISOString(), event: data.get('event').trim(), player: data.get('player').trim(), sport: data.get('sport').trim(), type: kind === 'Surebet' || mixed ? 'Surebet' : kind.startsWith('Freebet') ? 'Freebet' : 'Apuesta simple', isFreebetSingle, freebetValue, result, actualProfit, verifiedAt: result === 'pending' ? null : new Date().toISOString(), placed: true, promoEligible: false, promoStatus: 'none', captureId: cloudUser ? null : localCaptureId, capturePath: null, legs };
-    bets.push(bet); added = true;
+    if (editTarget) {
+      previous = editTarget;
+      const settlementChanged = result !== previous.result || actualProfit !== Number(previous.actualProfit || 0);
+      const note = String(data.get('editNote') || '').trim();
+      const scheduledTimeChanged = String(data.get('eventAt')) !== localEventTime(previous.eventAt);
+      bet.legs = legs.map((leg,i) => {
+        const old = previous.legs[i] || {};
+        const sameSelection = old.selection === leg.selection && old.bookmaker === leg.bookmaker && old.exchangeSide === leg.exchangeSide;
+        const revised = {...old, ...leg, region:old.bookmaker === leg.bookmaker ? old.region || 'ES' : 'ES'};
+        for (const k of ['freebetAmount','freebetReturnCash','exchangeSide','exchangeCommissionPct']) if (!Object.hasOwn(leg,k)) delete revised[k];
+        if (result === 'pending' || settlementChanged || !sameSelection) delete revised.outcome;
+        return revised;
+      });
+      bet = {...previous, ...bet, id:previous.id, captureId:previous.captureId, capturePath:previous.capturePath, placed:previous.placed, promoEligible:previous.promoEligible, promoStatus:previous.promoStatus,
+        eventAt:scheduledTimeChanged ? bet.eventAt : previous.eventAt, eventDate:scheduledTimeChanged ? bet.eventDate : previous.eventDate,
+        reviewAfter:scheduledTimeChanged ? bet.reviewAfter : previous.reviewAfter,
+        verifiedAt:settlementChanged ? (result === 'pending' ? null : new Date().toISOString()) : previous.verifiedAt,
+        verificationMethod:settlementChanged ? (result === 'pending' ? null : 'manual') : previous.verificationMethod,
+        note, noteCreatedAt:note ? previous.noteCreatedAt || new Date().toISOString() : '', noteMonth:note ? previous.noteMonth || monthKeyNow() : ''};
+      bets = bets.map(item => item === previous ? bet : item);
+    } else bets.push(bet);
+    changed = true;
     await save();
     form.reset(); closeModal();
-    toast.textContent = cloudUser ? 'Apuesta sincronizada con tu cuenta' : 'Apuesta guardada en este dispositivo'; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 2800);
+    toast.textContent = previous ? 'Cambios guardados' : cloudUser ? 'Apuesta sincronizada con tu cuenta' : 'Apuesta guardada en este dispositivo'; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 2800);
     if (uploadCapture) {
       try { await uploadCaptureForBet(localCaptureId, bet); toast.textContent = 'Captura guardada en tu cuenta privada'; }
       catch (uploadError) { toast.textContent = `Apuesta guardada; captura no subida: ${uploadError.message}`; }
       toast.classList.add('show');
     }
   } catch (error) {
-    if (added) {
-      bets = bets.filter(item => item.id !== bet.id);
+    if (changed) {
+      bets = previous ? bets.map(item => item === bet ? previous : item) : bets.filter(item => item.id !== bet.id);
       localStorage.setItem(cloudUser ? `${STORAGE_KEY}:${cloudUser.id}` : STORAGE_KEY, JSON.stringify(bets)); updateDashboard();
     }
     toast.textContent = `No se pudo guardar: ${error.message}`; toast.classList.add('show');
   } finally {
     delete form.dataset.saving;
     submitButton.disabled = false;
-    submitButton.textContent = 'Guardar apuesta';
+    submitButton.textContent = editingBet ? 'Guardar cambios' : 'Guardar apuesta';
   }
 });
 
