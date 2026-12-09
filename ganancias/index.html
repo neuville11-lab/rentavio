@@ -12,6 +12,17 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/rentavio-estilo-v2.css?v=2">
   <link rel="stylesheet" href="./styles.css?v=11">
+<style id="order-styles">
+.order-heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.order-heading-actions .g-edit,#order-form .g-edit,#sale-order-info .g-edit{min-height:40px}
+.order-list{display:grid;gap:9px}
+.order-line,.order-cashback-line{padding:10px;border:1px solid var(--line,#dbe4de);border-radius:10px}
+.order-line .g-edit,.order-cashback-line .g-edit{margin-top:5px}
+#order-form .sale-box p,#sale-order-info{font-size:.82rem}
+#order-modal [hidden],#sale-modal [hidden]{display:none!important}
+#sale-order-info:not([hidden]){display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media(max-width:600px){.order-heading-actions{width:100%}.order-heading-actions .add-button{flex:1}.order-line .sale-form-grid,.order-cashback-line .sale-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body data-rv="ganancias">
 <header class="rv-header"><div class="rv-inner"><a class="rv-brand" href="/" aria-label="Rentavio, inicio"><span class="rv-logo" aria-hidden="true">R</span>Rentavio</a><div class="rv-rail-label">Explorar</div><nav class="rv-nav" aria-label="Navegación principal"><a href="/"><span class="rv-index" aria-hidden="true">01</span>Cuentas y depósitos</a><a href="/promociones.html"><span class="rv-index" aria-hidden="true">02</span>Promociones</a><a href="/inversion.html"><span class="rv-index" aria-hidden="true">03</span>Inversión</a><a href="/bet4fun/"><span class="rv-index" aria-hidden="true">04</span>Bet4fun</a><a href="/ganancias/" aria-current="page"><span class="rv-index" aria-hidden="true">05</span>Ganancias</a><a href="/blog.html"><span class="rv-index" aria-hidden="true">06</span>Blog</a></nav></div></header>
@@ -73,7 +84,7 @@
           </article>
         </section>
         <section id="sales-view" class="sales-view hidden">
-          <div class="sales-heading"><div><span class="eyebrow dark-eyebrow">INVENTARIO Y BENEFICIO <span class="eyebrow-stars">✳</span></span><h1>Ventas online</h1><p>Tus productos, lo que te han costado y lo que realmente te queda de cada venta.</p></div><button id="sale-add" class="add-button"><span>＋</span> Añadir artículo</button></div>
+          <div class="sales-heading"><div><span class="eyebrow dark-eyebrow">INVENTARIO Y BENEFICIO <span class="eyebrow-stars">✳</span></span><h1>Ventas online</h1><p>Tus productos, lo que te han costado y lo que realmente te queda de cada venta.</p></div><div class="order-heading-actions"><button type="button" id="order-add" class="add-button"><span aria-hidden="true">＋</span> Añadir pedido</button><button type="button" id="sale-add" class="g-edit">Añadir artículo</button></div></div>
           <div class="sales-metrics">
             <article class="sales-metric metric-stock"><span>DINERO EN ARTÍCULOS</span><strong id="sales-capital">0,00 €</strong><small>coste de artículos en venta</small><i>▣</i></article>
             <article class="sales-metric"><span>BENEFICIO REALIZADO</span><strong id="sales-realized">0,00 €</strong><small>neto de artículos vendidos</small><i>↗</i></article>
@@ -83,7 +94,7 @@
           <article class="panel sales-board"><div class="sales-board-head"><div><h2>Tus artículos</h2><p id="sales-caption">Sigue cada compra desde que la publicas hasta que la vendes.</p></div><label class="search-box sales-search"><span>⌕</span><input id="sales-search" type="search" placeholder="Buscar artículo…" aria-label="Buscar artículos"></label></div>
             <div class="sales-toolbar"><div id="sales-filters" class="filter-pills sales-filters" aria-label="Filtrar artículos"></div><span class="sales-help">Coste real = compra + envío y otros gastos − cashback recibido.</span></div>
             <div class="table-wrap"><table class="sales-table"><thead><tr><th>PRODUCTO</th><th>ESTADO</th><th>COMPRA</th><th>ESTIMADO</th><th>VENDIDO POR</th><th>COSTE REAL</th><th>BENEFICIO NETO</th><th>TIEMPO</th><th></th></tr></thead><tbody id="sales-body"></tbody></table></div>
-            <div id="sales-empty" class="empty-state hidden"><div class="empty-icon">✳</div><b>Tu primer artículo, bien medido.</b><p>Apunta cuánto te costó y mira si el precio estimado merece la pena.</p><button id="sales-empty-add" class="text-button">＋ Añadir artículo</button></div>
+            <div id="sales-empty" class="empty-state hidden"><div class="empty-icon">✳</div><b>Tu primer artículo, bien medido.</b><p>Apunta cuánto te costó y mira si el precio estimado merece la pena.</p><button type="button" id="sales-empty-order" class="text-button">＋ Añadir pedido</button> <button type="button" id="sales-empty-add" class="text-button">Añadir artículo</button></div>
             <div class="table-foot"><span id="sales-count">0 artículos</span><span>EN VENTA <b id="sales-open-count">0</b></span></div>
           </article>
           <div class="sales-tip"><span>✳</span><p><b>Las ventas de armario no llevan fechas.</b> Al marcarlas como vendidas, se suman al resumen del mes en que las registras.</p></div>
@@ -119,6 +130,7 @@
         <label>Estado<select name="status" id="sale-status"><option value="active">En venta</option><option value="sold">Vendido</option></select></label>
         <label>Precio de compra <span id="sale-purchase-hint" class="label-muted">en euros</span><div class="money-input"><input name="purchase" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" placeholder="0,00" required><span>€</span></div></label>
       </div>
+      <div id="sale-order-info" class="sale-box" hidden><span>Este artículo usa los costes de su pedido.</span> <button id="sale-open-order" type="button" class="g-edit">Editar pedido</button></div>
       <div id="sale-date-fields" class="sale-form-grid">
         <label>Fecha de compra<input name="purchaseDate" type="date"></label>
         <label>Fecha de publicación <span class="label-muted">opcional, para medir el tiempo en venta</span><input name="listedDate" type="date"></label>
@@ -141,7 +153,7 @@
           <button type="button" class="g-edit" data-cost-remove>Quitar gasto</button>
         </div>
       </template>
-      <fieldset class="sale-box"><legend>Cashback</legend>
+      <fieldset class="sale-box" id="sale-cashback-box"><legend>Cashback</legend>
         <label class="sale-check"><input name="hasCashback" id="sale-cashback-toggle" type="checkbox"> He recibido cashback por este producto</label>
         <div id="sale-cashback-fields" hidden>
           <div class="sale-platforms" role="group" aria-label="Plataforma de cashback">
@@ -162,10 +174,58 @@
       <div class="modal-actions"><button type="button" id="sale-cancel" class="cancel-button">Cancelar</button><button type="submit" id="sale-save" class="save-button">Guardar artículo <span>✳</span></button></div>
     </form>
   </div>
+  <div id="order-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="order-modal-title">
+    <div class="modal-backdrop" id="order-close-bg"></div>
+    <form id="order-form" class="modal-card sale-modal-card">
+      <div class="modal-head"><div><span class="eyebrow dark-eyebrow">COMPRA DE INVENTARIO</span><h2 id="order-modal-title">Añadir pedido</h2></div><button type="button" id="order-close" class="modal-close" aria-label="Cerrar">×</button></div>
+      <div class="sale-form-grid">
+        <label>Fecha de compra<input type="date" name="date" required></label>
+        <label>Productos del pedido<select name="mode"><option value="same">Un producto o varias unidades iguales</option><option value="mixed">Productos diferentes</option></select></label>
+      </div>
+      <div class="sale-form-grid">
+        <label id="order-subtotal-label">Total de los productos <span class="label-muted">sin envío</span><div class="money-input"><input type="number" inputmode="decimal" name="subtotal" min="0" max="10000000" step="0.01" placeholder="0,00"><span>€</span></div></label>
+        <label>Envío total del pedido <span class="label-muted">0 si fue gratis</span><div class="money-input"><input type="number" inputmode="decimal" name="shipping" min="0" max="10000000" step="0.01" value="0" required><span>€</span></div></label>
+      </div>
+      <fieldset class="sale-box"><legend>Productos comprados</legend>
+        <div id="order-lines" class="order-list"></div>
+        <button id="order-line-add" type="button" class="g-edit" hidden>＋ Añadir otro producto</button>
+        <p id="order-edit-explanation" hidden>Las cantidades no cambian al corregir un pedido guardado. Así se conservan las ventas y las fotos de cada unidad.</p>
+      </fieldset>
+      <template id="order-line-template">
+        <div class="order-line">
+          <div class="sale-form-grid">
+            <label>Producto<input type="text" data-order-title maxlength="100" placeholder="Ej. Zapatillas Nike" required></label>
+            <label>Tipo de producto<input type="text" data-order-category maxlength="70" list="sale-categories" placeholder="Ej. Calzado" required></label>
+            <label>Unidades<input type="number" inputmode="numeric" data-order-quantity min="1" max="100" step="1" value="1" required></label>
+            <label data-order-price-field>Precio por unidad<div class="money-input"><input type="number" inputmode="decimal" data-order-price min="0" max="10000000" step="0.01" placeholder="0,00"><span>€</span></div></label>
+          </div>
+          <button type="button" class="g-edit" data-order-line-remove>Quitar producto</button>
+        </div>
+      </template>
+      <fieldset class="sale-box"><legend>Cashback recibido por el pedido</legend>
+        <p>Indica lo que ya te ha abonado cada plataforma. Puedes editar el pedido cuando te paguen el resto.</p>
+        <div id="order-cashbacks" class="order-list"></div>
+        <button type="button" class="g-edit" id="order-cashback-add">＋ Añadir cashback</button>
+      </fieldset>
+      <template id="order-cashback-template">
+        <div class="order-cashback-line">
+          <div class="sale-form-grid">
+            <label>Plataforma<select data-order-platform><option value="igraal">iGraal</option><option value="widilo">Widilo</option><option value="bestprice">BestPrice</option><option value="other">Otra</option></select></label>
+            <label data-order-other-field hidden>Nombre de la plataforma<input data-order-other type="text" maxlength="70"></label>
+            <label>Importe recibido<div class="money-input"><input data-order-cash type="number" inputmode="decimal" min="0.01" max="10000000" step="0.01" placeholder="0,00" required><span>€</span></div></label>
+          </div>
+          <button type="button" class="g-edit" data-order-cashback-remove>Quitar cashback</button>
+        </div>
+      </template>
+      <div id="order-preview" class="sale-profit-preview" aria-live="polite"><span>REPARTO DEL PEDIDO</span><strong>—</strong><small>El envío y cada cashback se reparten entre todas las unidades compradas.</small><small id="order-cost-preview" hidden></small></div>
+      <p id="order-form-error" class="form-error hidden" role="alert"></p>
+      <div class="modal-actions"><button type="button" id="order-cancel" class="cancel-button">Cancelar</button><button type="submit" class="save-button" id="order-save">Guardar pedido <span aria-hidden="true">✳</span></button></div>
+    </form>
+  </div>
   <div id="toast" class="toast hidden" role="status"></div>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
-<script defer src="./app.js?v=14"></script>
+<script defer src="./app.js?v=15"></script>
 </body>
 </html>
 

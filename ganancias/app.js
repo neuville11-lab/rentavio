@@ -23,22 +23,26 @@ const cashbackNames = {igraal:"iGraal",widilo:"Widilo",bestprice:"BestPrice"};
 const photoIdOk = x => typeof x === "string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(x);
 const textField = (x, max) => typeof x==="string" && x.trim().length>0 && x.length<=max;
 const nonnegative = n => cents(n) && n>=0;
-const extrasFor = x => x.version===2 ? x.expenses : x.promotionCents ? [{type:"featured",label:"",amount:x.promotionCents}] : [];
+const extrasFor = x => x.version===2 || x.version===3 ? x.expenses : x.promotionCents ? [{type:"featured",label:"",amount:x.promotionCents}] : [];
 const expenseTotal = x => (x.shippingCents||0) + extrasFor(x).reduce((n,e)=>n+e.amount,0);
-const netCost = x => x.purchaseCents + expenseTotal(x) - (x.cashback?.amount||0);
+const cashbackFor = x => x.version===3 ? x.cashbackShares : x.cashback ? [x.cashback] : [];
+const cashbackTotal = x => cashbackFor(x).reduce((n,cb)=>n+cb.amount,0);
+const netCost = x => x.purchaseCents + expenseTotal(x) - cashbackTotal(x);
 const durationStart = x => x.listedDate || x.purchaseDate;
 const saleDuration = x => validDate(durationStart(x)) && validDate(x.saleDate) ? daysBetween(durationStart(x),x.saleDate) : null;
 const cashbackName = x => x.platform==="other" ? x.label : cashbackNames[x.platform];
 const costLabel = x => x.type==="other" ? x.label : "Destacado Vinted";
 
+const cashbackOk = cb => Boolean(cb && nonnegative(cb.amount) && cb.amount>0 && (Object.hasOwn(cashbackNames,cb.platform)&&cb.label==="" || cb.platform==="other"&&textField(cb.label,70)));
 function saleOk(x){
  if(!x || !validId(x.id) || !title(x.title) || !note(x.note) || ![x.purchaseCents,x.expectedCents,x.saleCents,x.promotionCents].every(nonnegative))return false;
- if(x.status==="active" ? !(x.expectedCents>0 && x.saleCents===0 && x.saleDate==="") : !(x.status==="sold" && x.saleCents>0))return false;
+ if(x.status==="active" ? !((x.expectedCents>0 || x.version===3) && x.saleCents===0 && x.saleDate==="") : !(x.status==="sold" && x.saleCents>0))return false;
  if(x.version===undefined) return validDate(x.purchaseDate) && (x.status!=="sold" || validDate(x.saleDate) && x.saleDate>=x.purchaseDate);
- if(x.version!==2 || !productTypes.includes(x.origin) || !textField(x.category,70) || x.promotionCents!==0 || !nonnegative(x.shippingCents))return false;
+ if(![2,3].includes(x.version) || !productTypes.includes(x.origin) || !textField(x.category,70) || x.promotionCents!==0 || !nonnegative(x.shippingCents))return false;
  if(!Array.isArray(x.expenses)||x.expenses.length>12||!x.expenses.every(e=>e&&nonnegative(e.amount)&&e.amount>0&&(e.type==="featured"&&e.label===""||e.type==="other"&&textField(e.label,90))))return false;
  const cb=x.cashback;
- if(cb!==null&&!(cb&&nonnegative(cb.amount)&&cb.amount>0&&(Object.hasOwn(cashbackNames,cb.platform)&&cb.label===""||cb.platform==="other"&&textField(cb.label,70))))return false;
+ if(cb!==null&&!cashbackOk(cb))return false;
+ if(x.version===3&&(!validId(x.orderId)||!Number.isInteger(x.orderSlot)||x.orderSlot<0||x.orderSlot>=100||x.origin!=="resale"||cb!==null||!Array.isArray(x.cashbackShares)||x.cashbackShares.length>12||!x.cashbackShares.every(cashbackOk)))return false;
  if(x.photo!==null&&!photoIdOk(x.photo))return false;
  if(x.origin==="closet")return x.purchaseDate===""&&x.listedDate===""&&x.saleDate===""
     &&(x.accountDate===undefined||x.accountDate===""||x.status==="sold"&&(validMonth(x.accountDate)||validDate(x.accountDate)));
@@ -49,6 +53,18 @@ function saleOk(x){
 
 function validate(data) {
  if(!data || !Array.isArray(data.entries)||!Array.isArray(data.sales)||data.entries.length+data.sales.length>20000||!data.entries.every(entryOk)||!data.sales.every(saleOk)||new Set(data.entries.map(x=>x.id)).size!==data.entries.length||new Set(data.sales.map(x=>x.id)).size!==data.sales.length) throw Error("La copia no tiene un formato válido de Rentavio.");
+ const orders=data.orders===undefined?[]:data.orders;
+ if(!Array.isArray(orders)||orders.length>20000||!orders.every(orderOk)||new Set(orders.map(o=>o.id)).size!==orders.length)throw Error("Hay un pedido con datos no válidos.");
+ const byId=new Map(orders.map(o=>[o.id,o])), assigned=new Set(), allocations=new Map();
+ for(const x of data.sales.filter(x=>x.version===3)){
+   const order=byId.get(x.orderId), key=x.orderId+":"+x.orderSlot;
+   if(!order||assigned.has(key)||order.date!==x.purchaseDate)throw Error("Un artículo no coincide con su pedido.");
+   if(!allocations.has(order.id))allocations.set(order.id,allocateOrder(order));
+   const share=allocations.get(order.id)[x.orderSlot];
+   if(!share||share.purchaseCents!==x.purchaseCents||share.shippingCents!==x.shippingCents||
+      share.cashbackShares.length!==x.cashbackShares.length||share.cashbackShares.some((a,i)=>["platform","label","amount"].some(k=>a[k]!==x.cashbackShares[i][k])))throw Error("El reparto de un pedido no coincide con sus artículos.");
+   assigned.add(key);
+ }
 }
 const blank=()=>({entries:[],sales:[]});
 async function commit(next){
@@ -236,13 +252,18 @@ function watchSalePhotos(){
  rest.forEach(img=>observer.observe(img));
 }
 function syncSaleForm(){
- const f=saleFields(), sold=f.status.value==="sold", dated=f.origin.value!=="closet", cb=f.hasCashback.checked;
+ const f=saleFields(), sold=f.status.value==="sold", dated=f.origin.value!=="closet", linked=saleEdit?.version===3, cb=!linked&&f.hasCashback.checked;
+ $("sale-order-info").hidden=!linked;
+ $("sale-cashback-box").hidden=linked;
+ f.hasCashback.disabled=linked;
+ f.purchase.readOnly=linked;f.shipping.readOnly=linked;f.purchaseDate.readOnly=linked;
+ f.origin.disabled=linked;
  $("sale-date-fields").hidden=!dated;
  $("sale-sold-date").hidden=!sold||!dated;
  $("sale-price-field").hidden=!sold;
  $("sale-estimated-field").hidden=sold;
  $("sale-purchase-hint").textContent=dated?"en euros":"opcional, si recuerdas lo que pagaste";
- f.purchase.required=dated;f.expected.required=!sold;f.salePrice.required=sold;
+ f.purchase.required=dated;f.expected.required=!sold&&!linked;f.salePrice.required=sold;
  f.purchaseDate.required=dated;f.listedDate.required=false;f.saleDate.required=sold&&dated;
  f.purchaseDate.disabled=!dated;f.listedDate.disabled=!dated;f.saleDate.disabled=!sold||!dated;
  f.expected.disabled=sold;f.salePrice.disabled=!sold;
@@ -265,12 +286,13 @@ function addExpense(item={type:"featured",label:"",amount:0}){
 }
 function updateSalePreview(){
  const f=saleFields(), sold=f.status.value==="sold";
- const cost=fieldMoney(f.purchase)+fieldMoney(f.shipping)+expenseRows().reduce((n,r)=>n+fieldMoney(r.querySelector("[data-cost-amount]")),0)-(f.hasCashback.checked?fieldMoney(f.cashbackAmount):0);
+ const linked=saleEdit?.version===3;
+ const cost=fieldMoney(f.purchase)+fieldMoney(f.shipping)+expenseRows().reduce((n,r)=>n+fieldMoney(r.querySelector("[data-cost-amount]")),0)-(linked?cashbackTotal(saleEdit):f.hasCashback.checked?fieldMoney(f.cashbackAmount):0);
  const profit=fieldMoney(sold?f.salePrice:f.expected)-cost, box=$("sale-profit-preview");
  box.classList.toggle("loss",profit<0);
  box.querySelector("span").textContent=sold?"BENEFICIO REAL":"BENEFICIO POTENCIAL";
- box.querySelector("strong").textContent=currency(profit);
- box.querySelector("small").textContent="Coste real: "+currency(cost)+" · compra + gastos − cashback";
+ box.querySelector("strong").textContent=linked&&!sold&&!fieldMoney(f.expected)?"—":currency(profit);
+ box.querySelector("small").textContent="Coste real: "+currency(cost)+(linked?" · incluye tu parte del envío y del cashback":" · compra + gastos − cashback");
 }
 async function compressSalePhoto(file){
  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>15000000)throw Error("Elige una imagen JPG, PNG o WebP de hasta 15 MB.");
@@ -386,7 +408,7 @@ async function removeEntry(id) {
 function renderSales() {
  const sold=salesItems.filter(x=>x.status==="sold"), available=salesItems.filter(x=>x.status==="active");
  const timed=sold.map(saleDuration).filter(x=>x!==null);
- const stock=available.reduce((n,x)=>n+netCost(x),0),realized=sold.reduce((n,x)=>n+saleProfit(x),0),potential=available.reduce((n,x)=>n+saleProfit(x),0);
+ const stock=available.reduce((n,x)=>n+netCost(x),0),realized=sold.reduce((n,x)=>n+saleProfit(x),0),potential=available.reduce((n,x)=>n+(x.expectedCents?saleProfit(x):0),0);
  $("sales-capital").textContent=currency(stock);$("sales-realized").textContent=currency(realized);$("sales-potential").textContent=currency(potential);
  $("sales-realized").className="sales-result"+(realized<0?" loss":"");$("sales-potential").className="sales-result"+(potential<0?" loss":"");
  $("sales-days").textContent=timed.length?Math.round(timed.reduce((a,b)=>a+b,0)/timed.length)+" días":"—";
@@ -400,15 +422,19 @@ function renderSales() {
   const done=x.status==="sold", profit=saleProfit(x), days=saleDuration(x), noDates=x.origin==="closet";
   const dates=noDates?"De mi armario":["Compra "+formatDate(x.purchaseDate),x.listedDate&&"Publicado "+formatDate(x.listedDate),done&&"Venta "+formatDate(x.saleDate)].filter(Boolean).join(" · ");
   const expenseInfo=[x.shippingCents&&"Envío "+currency(x.shippingCents),...extrasFor(x).map(e=>costLabel(e)+" "+currency(e.amount))].filter(Boolean).join(" · ");
-  const cb=x.cashback;const logo=cb&&Object.hasOwn(cashbackNames,cb.platform)?'<img src="./cashback/'+cb.platform+'.png" alt="">':"";
+  const cbMarkup=cashbackFor(x).map(cb=>{
+   const logo=Object.hasOwn(cashbackNames,cb.platform)?'<img src="./cashback/'+cb.platform+'.png" alt="">':"";
+   return '<small class="sale-cashback-tag">'+logo+escapeHtml(cashbackName(cb))+' · cashback '+currency(cb.amount)+'</small>';
+  }).join("");
+  const orderButton=x.version===3?'<button type="button" class="g-edit" data-edit-order="'+escapeHtml(x.orderId)+'">Editar pedido</button>':"";
   const thumb=photoIdOk(x.photo)?'<button type="button" class="sale-photo-trigger" data-view-sale="'+escapeHtml(x.id)+'" aria-label="Ampliar foto de '+escapeHtml(x.title)+'"><span class="sale-thumb-frame"><img class="sale-thumb" data-photo="'+x.photo+'" alt="" decoding="async" hidden><span class="sale-thumb-hint">Cargando foto…</span></span><span>Ver foto</span></button>':"";
   return '<tr><td class="sale-product"><div class="sale-product-cell">'+thumb+'<div><strong>'+escapeHtml(x.title)+'</strong>'+(x.category?'<small>'+escapeHtml(x.category)+'</small>':"")+'<small>'+escapeHtml(dates)+'</small>'+(x.note?'<small>'+escapeHtml(x.note)+'</small>':"")+'</div></div></td>'+
     '<td><span class="sale-status '+x.status+'">'+(done?"Vendido":"En venta")+'</span></td>'+
     '<td>'+currency(x.purchaseCents)+'</td><td>'+(x.expectedCents?currency(x.expectedCents):"—")+'</td><td>'+(done?currency(x.saleCents):"—")+'</td>'+
     '<td class="sale-cost"><strong>'+currency(netCost(x))+'</strong>'+(expenseInfo?'<small>'+escapeHtml(expenseInfo)+'</small>':"")+
-    (cb?'<small class="sale-cashback-tag">'+logo+escapeHtml(cashbackName(cb))+' · cashback '+currency(cb.amount)+'</small>':"")+'</td>'+
-    '<td class="sale-profit '+(profit<0?"loss":"")+'">'+currency(profit)+'</td><td>'+(days===null?"—":days+' d')+'</td>'+
-    '<td>'+editButtons(x,true)+'<button type="button" class="delete-row" data-sale-delete="'+escapeHtml(x.id)+'" aria-label="Borrar '+escapeHtml(x.title)+'">×</button></td></tr>';
+    cbMarkup+'</td>'+
+    '<td class="sale-profit '+(profit<0&&(done||x.expectedCents)?"loss":"")+'">'+(done||x.expectedCents?currency(profit):"—")+'</td><td>'+(days===null?"—":days+' d')+'</td>'+
+    '<td>'+editButtons(x,true)+orderButton+'<button type="button" class="delete-row" data-sale-delete="'+escapeHtml(x.id)+'" aria-label="Borrar '+escapeHtml(x.title)+'">×</button></td></tr>';
  }).join("");
  watchSalePhotos();
  $("sales-count").textContent=shown.length+" "+(shown.length===1?"artículo":"artículos");
@@ -416,6 +442,7 @@ function renderSales() {
  if(!shown.length){show("sales-empty");$("sales-empty").querySelector("b").textContent=salesItems.length?"No hay artículos con este filtro.":"Tu primer artículo, bien medido.";}
  else hide("sales-empty");
  document.querySelectorAll("[data-edit-sale]").forEach(b=>b.addEventListener("click",()=>openSaleModal(b.dataset.editSale)));
+ document.querySelectorAll("[data-edit-order]").forEach(b=>b.addEventListener("click",()=>openOrderModal(b.dataset.editOrder)));
  document.querySelectorAll("[data-sale-delete]").forEach(b=>b.addEventListener("click",()=>void removeSale(b.dataset.saleDelete)));
 }
 
@@ -499,6 +526,7 @@ $("sale-form").addEventListener("submit",async event=>{
   photo:photoRemoved?null:oldPhoto,
   accountDate:!dated&&sold?(saleEdit?.status==="sold"?(saleEdit.accountDate||saleEdit.saleDate||""):localDate(new Date())):""
  };
+ if(saleEdit?.version===3)Object.assign(item,{version:3,orderId:saleEdit.orderId,orderSlot:saleEdit.orderSlot,origin:"resale",purchaseDate:saleEdit.purchaseDate,purchaseCents:saleEdit.purchaseCents,shippingCents:saleEdit.shippingCents,cashback:null,cashbackShares:saleEdit.cashbackShares});
  const error=(message)=>{$("sale-form-error").textContent=message;show("sale-form-error");};
  if(dated&&item.listedDate&&item.listedDate<item.purchaseDate){error("La publicación no puede ser anterior a la compra.");return;}
  if(dated&&sold&&item.saleDate<durationStart(item)){error("La venta no puede ser anterior a la publicación o a la compra.");return;}
@@ -674,7 +702,7 @@ $("entry-form").addEventListener("submit", async (event) => {
   finally { busy = false; $("save-entry").disabled = false; $("save-entry").innerHTML = 'Guardar ganancia <span>✳</span>'; }
 });
 
-function gate(message){closeModal();closeSaleModal(true);closeSalePhoto();hide("app");show("g-auth");$("g-auth-status").textContent=message;}
+function gate(message){closeModal();closeSaleModal(true);closeOrderModal(true);closeSalePhoto();hide("app");show("g-auth");$("g-auth-status").textContent=message;}
 function googleUser(u){const m=u?.app_metadata||{};return m.provider==="google"||(Array.isArray(m.providers)&&m.providers.includes("google"));}
 async function readSession(session){
  if(session?.user && user?.id===session.user.id)return;
@@ -718,4 +746,183 @@ async function bootAuth(){
  await readSession(data.session);
  if(data.session&&callback.has("code")){callback.delete("code");history.replaceState(null,"",location.pathname+(callback.size?"?"+callback.toString():""));}
 }
+
+const orderForm=()=>$("order-form");
+const orderItems=()=>Array.from($("order-lines").children);
+const orderCashbacks=()=>Array.from($("order-cashbacks").children);
+let orderEdit=null, orderBusy=false;
+const unitsOf = order => order.lines.reduce((n,line)=>n+line.quantity,0);
+// Every original unit has a fixed index; rounding never changes when a unit sells or is removed.
+const partCents=(centsAll,count,index)=>Math.floor(centsAll/count)+(index<centsAll%count?1:0);
+function orderOk(order){
+ if(!order||!validId(order.id)||!validDate(order.date)||!["same","mixed"].includes(order.mode)||
+    !nonnegative(order.subtotal)||!nonnegative(order.shipping)||!Array.isArray(order.lines)||!order.lines.length||order.lines.length>30||
+    !order.lines.every(l=>l&&title(l.title)&&textField(l.category,70)&&Number.isInteger(l.quantity)&&l.quantity>=1&&l.quantity<=100&&nonnegative(l.priceCents))||
+    !Array.isArray(order.cashbacks)||order.cashbacks.length>12||!order.cashbacks.every(cashbackOk))return false;
+ if(unitsOf(order)>100)return false;
+ return order.mode==="same" ? order.lines.length===1 && order.lines[0].priceCents===0 :
+   order.subtotal===order.lines.reduce((sum,line)=>sum+line.priceCents*line.quantity,0);
+}
+function allocateOrder(order){
+ const total=unitsOf(order), out=[];
+ for(const line of order.lines){
+  for(let n=0;n<line.quantity;n++){
+   const index=out.length;
+   out.push({title:line.title,category:line.category,
+    purchaseCents:order.mode==="same"?partCents(order.subtotal,total,index):line.priceCents,
+    shippingCents:partCents(order.shipping,total,index),
+    cashbackShares:order.cashbacks.map(cb=>({platform:cb.platform,label:cb.label,amount:partCents(cb.amount,total,index)})).filter(cb=>cb.amount>0)});
+  }
+ }
+ return out;
+}
+function makeOrderSale(order,line,slot,id){
+ return {version:3,id,title:line.title,category:line.category,origin:"resale",status:"active",note:"",
+  purchaseCents:line.purchaseCents,shippingCents:line.shippingCents,promotionCents:0,expectedCents:0,saleCents:0,
+  purchaseDate:order.date,listedDate:"",saleDate:"",expenses:[],cashback:null,cashbackShares:line.cashbackShares,
+  photo:null,accountDate:"",orderId:order.id,orderSlot:slot};
+}
+function addOrderLine(item={title:"",category:"",quantity:1,priceCents:0}){
+ if(orderItems().length>=30)return;
+ const row=$("order-line-template").content.firstElementChild.cloneNode(true);
+ row.querySelector("[data-order-title]").value=item.title;
+ row.querySelector("[data-order-category]").value=item.category;
+ row.querySelector("[data-order-quantity]").value=item.quantity;
+ row.querySelector("[data-order-price]").value=orderEdit?.mode==="mixed"?item.priceCents/100:item.priceCents?item.priceCents/100:"";
+ row.querySelector("[data-order-line-remove]").addEventListener("click",()=>{row.remove();refreshOrderForm();});
+ $("order-lines").append(row);
+}
+function addOrderCashback(item={platform:"igraal",label:"",amount:0}){
+ if(orderCashbacks().length>=12)return;
+ const row=$("order-cashback-template").content.firstElementChild.cloneNode(true);
+ row.querySelector("[data-order-platform]").value=item.platform;
+ row.querySelector("[data-order-other]").value=item.label;
+ row.querySelector("[data-order-cash]").value=item.amount?item.amount/100:"";
+ row.querySelector("[data-order-cashback-remove]").addEventListener("click",()=>{row.remove();refreshOrderForm();});
+ $("order-cashbacks").append(row);
+}
+function readOrderForm(){
+ const f=orderForm().elements, mixed=f.mode.value==="mixed";
+ const lines=(mixed?orderItems():orderItems().slice(0,1)).map(row=>({
+  title:row.querySelector("[data-order-title]").value.trim(),
+  category:row.querySelector("[data-order-category]").value.trim(),
+  quantity:row.querySelector("[data-order-quantity]").valueAsNumber,
+  priceCents:mixed?fieldMoney(row.querySelector("[data-order-price]")):0
+ }));
+ const subtotal=mixed?lines.reduce((n,l)=>n+l.quantity*l.priceCents,0):fieldMoney(f.subtotal);
+ const cashbacks=orderCashbacks().map(row=>{
+  const platform=row.querySelector("[data-order-platform]").value;
+  return {platform,label:platform==="other"?row.querySelector("[data-order-other]").value.trim():"",amount:fieldMoney(row.querySelector("[data-order-cash]"))};
+ });
+ return {id:orderEdit?.id||"draft",mode:f.mode.value,date:f.date.value,subtotal,shipping:fieldMoney(f.shipping),lines,cashbacks};
+}
+function refreshOrderForm(){
+ const f=orderForm().elements, mixed=f.mode.value==="mixed";
+ f.mode.disabled=Boolean(orderEdit);
+ f.subtotal.readOnly=mixed;f.subtotal.required=!mixed;
+ $("order-line-add").hidden=!mixed||Boolean(orderEdit);
+ $("order-line-add").disabled=orderItems().length>=30;
+ $("order-edit-explanation").hidden=!orderEdit;
+ orderItems().forEach((row,i)=>{
+  const active=mixed||i===0;
+  row.hidden=!active;
+  for(const key of ["title","category","quantity"]){
+   const el=row.querySelector("[data-order-"+key+"]");
+   el.disabled=!active;
+   el.readOnly=Boolean(orderEdit);
+  }
+  const price=row.querySelector("[data-order-price]");
+  row.querySelector("[data-order-price-field]").hidden=!mixed;
+  price.disabled=!active||!mixed;price.required=active&&mixed;
+  row.querySelector("[data-order-line-remove]").hidden=!mixed||i===0||Boolean(orderEdit);
+ });
+ $("order-cashback-add").disabled=orderCashbacks().length>=12;
+ for(const row of orderCashbacks()){
+  const other=row.querySelector("[data-order-platform]").value==="other", name=row.querySelector("[data-order-other]");
+  row.querySelector("[data-order-other-field]").hidden=!other;
+  name.disabled=!other;name.required=other;
+ }
+ const data=readOrderForm(), total=unitsOf(data), box=$("order-preview");
+ if(mixed)f.subtotal.value=Number.isFinite(data.subtotal)?(data.subtotal/100).toFixed(2):"";
+ box.querySelector("strong").textContent=Number.isInteger(total)&&total>0&&total<=100?total+(total===1?" unidad":" unidades")+" · "+currency(data.subtotal+data.shipping)+" pagados":"—";
+ const cashback=data.cashbacks.reduce((n,cb)=>n+cb.amount,0);
+ box.querySelector("small").textContent=total>0&&total<=100?
+  "Envío: "+currency(data.shipping)+" · Cashback: "+currency(cashback)+". Reparto entre "+total+(total===1?" unidad comprada.":" unidades compradas, estén vendidas o no.") :
+  "Indica entre 1 y 100 unidades. El envío y el cashback se reparten por igual.";
+ const detail=$("order-cost-preview");
+ detail.hidden=!orderOk(data);
+ if(!detail.hidden){
+  const costs=allocateOrder(data).map(x=>x.purchaseCents+x.shippingCents-cashbackTotal({version:3,cashbackShares:x.cashbackShares}));
+  const lo=Math.min(...costs), hi=Math.max(...costs);
+  detail.textContent="Coste real por unidad: "+currency(lo)+(lo===hi?"":" a "+currency(hi))+".";
+ }
+}
+function openOrderModal(id=null){
+ if(busy||orderBusy||!user)return;
+ orderEdit=typeof id==="string"?(state.orders||[]).find(x=>x.id===id)||null:null;
+ if(typeof id==="string"&&!orderEdit)return;
+ const f=orderForm().elements;orderForm().reset();
+ $("order-lines").replaceChildren();$("order-cashbacks").replaceChildren();
+ f.date.value=orderEdit?.date||localDate(new Date());
+ f.mode.value=orderEdit?.mode||"same";
+ f.subtotal.value=orderEdit?orderEdit.subtotal/100:"";
+ f.shipping.value=orderEdit?orderEdit.shipping/100:0;
+ if(orderEdit){
+  for(const line of orderEdit.lines)addOrderLine(line);
+  for(const cb of orderEdit.cashbacks)addOrderCashback(cb);
+ }else addOrderLine();
+ $("order-modal-title").textContent=orderEdit?"Editar pedido":"Añadir pedido";
+ $("order-save").textContent=orderEdit?"Guardar cambios":"Guardar pedido";
+ hide("order-form-error");refreshOrderForm();show("order-modal");f.date.focus();
+}
+function closeOrderModal(force=false){
+ if(orderBusy&&force!==true)return;
+ hide("order-modal");orderForm().reset();$("order-lines").replaceChildren();$("order-cashbacks").replaceChildren();orderEdit=null;
+}
+function buildOrderState(current,order,existing=null,newId=()=>crypto.randomUUID()){
+ const allocated=allocateOrder(order);
+ if(!existing)return {...current,orders:[...(current.orders||[]),order],sales:[...current.sales,...allocated.map((line,i)=>makeOrderSale(order,line,i,newId()))]};
+ // Keep each unit's original identity, even if some units have already been sold or deleted.
+ if(existing.lines.length!==order.lines.length||existing.mode!==order.mode||existing.lines.some((l,i)=>l.quantity!==order.lines[i].quantity))throw Error("No se pueden cambiar las cantidades de un pedido guardado.");
+ const sales=current.sales.map(x=>{
+  if(x.orderId!==order.id||x.version!==3)return x;
+  const {purchaseCents,shippingCents,cashbackShares}=allocated[x.orderSlot];
+  const next={...x,purchaseDate:order.date,purchaseCents,shippingCents,cashbackShares};
+  if(!saleOk(next))throw Error("La fecha de compra no puede ser posterior a la publicación o venta de un artículo del pedido.");
+  return next;
+ });
+ return {...current,orders:(current.orders||[]).map(o=>o.id===order.id?order:o),sales};
+}
+$("order-form").addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(busy||orderBusy||!user||!client)return;
+ if(!orderForm().reportValidity())return;
+ const error=message=>{$("order-form-error").textContent=message;show("order-form-error");};
+ const order=readOrderForm(), existing=orderEdit;
+ if(!orderOk(order)){error("Revisa los productos, importes y fechas. Puedes registrar hasta 100 unidades por pedido.");return;}
+ if(!existing)order.id=crypto.randomUUID();
+ const generation=epoch, uid=user.id, save=$("order-save");
+ orderBusy=true;save.disabled=true;save.textContent="Guardando…";hide("order-form-error");
+ try{
+  await commit(buildOrderState(state,order,existing));
+  if(generation!==epoch||user?.id!==uid)return;
+  closeOrderModal(true);
+  toast(existing?"Reparto del pedido actualizado.":unitsOf(order)+(unitsOf(order)===1?" artículo añadido.":" artículos añadidos."));
+ }catch(e){if(generation===epoch)error(e.message||"No se pudo guardar el pedido.");}
+ finally{orderBusy=false;save.disabled=false;save.textContent=orderEdit?"Guardar cambios":"Guardar pedido";}
+});
+$("order-form").addEventListener("input",refreshOrderForm);
+$("order-form").addEventListener("change",refreshOrderForm);
+$("order-add").addEventListener("click",()=>openOrderModal());
+$("sales-empty-order").addEventListener("click",()=>openOrderModal());
+$("order-line-add").addEventListener("click",()=>{addOrderLine();refreshOrderForm();orderItems().at(-1)?.querySelector("[data-order-title]").focus();});
+$("order-cashback-add").addEventListener("click",()=>{addOrderCashback();refreshOrderForm();orderCashbacks().at(-1)?.querySelector("select").focus();});
+for(const id of ["order-close","order-cancel","order-close-bg"])$(id).addEventListener("click",()=>closeOrderModal());
+$("sale-open-order").addEventListener("click",()=>{
+ const id=saleEdit?.orderId;if(!id||busy)return;
+ if(!window.confirm("Abres el pedido y se descartan los cambios del artículo que no hayas guardado. ¿Continuar?"))return;
+ closeSaleModal();openOrderModal(id);
+});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("order-modal").classList.contains("hidden"))closeOrderModal();});
+
 void bootAuth().catch(()=>gate("No se pudo comprobar el acceso. Recarga la página."));
