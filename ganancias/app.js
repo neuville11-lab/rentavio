@@ -857,6 +857,18 @@ async function bootAuth(){
  const callback=new URLSearchParams(location.search);
  client.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(event!=="INITIAL_SESSION")void readSession(session);},0);});
  const {data,error}=await client.auth.getSession();
+ // Google returns to this existing, allowlisted callback. Only an editor login
+ // started in this tab may return to the editor; the destination is fixed.
+ if(callback.has("code")||callback.has("error")||callback.has("error_description")){
+  const key="rentavio-blog-oauth-in-progress";
+  let initiatedAt=0;
+  try { initiatedAt=Number(sessionStorage.getItem(key));sessionStorage.removeItem(key); } catch {}
+  if(initiatedAt>0&&Date.now()-initiatedAt>=0&&Date.now()-initiatedAt<15*60*1000){
+   const ok=callback.has("code")&&!error&&data.session&&!callback.has("error")&&!callback.has("error_description");
+   location.replace(ok?"/blog/editor.html":"/blog/editor.html?login=error");
+   return;
+  }
+ }
  if(error||callback.has("error")||callback.has("error_description")){gate("No se pudo completar el acceso con Google. Inténtalo de nuevo.");$("g-google").disabled=false;return;}
  await readSession(data.session);
  if(data.session&&callback.has("code")){callback.delete("code");history.replaceState(null,"",location.pathname+(callback.size?"?"+callback.toString():""));}
