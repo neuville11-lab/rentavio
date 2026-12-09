@@ -651,8 +651,6 @@ function openModal(id=null,section=""){
  (source==="Surebets"?form.elements.amount:source==="Promociones"?$("entry-promo-selection"):form.elements.title).focus();
 }
 function closeModal() { hide("modal"); }
-$("add-open").addEventListener("click", openModal); $("empty-add").addEventListener("click", openModal);
-$("floating-add").addEventListener("click", openModal);
 $("modal-close").addEventListener("click", closeModal); $("cancel-entry").addEventListener("click", closeModal); $("modal-close-bg").addEventListener("click", closeModal);
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") { closeModal(); closeSaleModal(); } });
 $("entry-form").addEventListener("submit", async (event) => {

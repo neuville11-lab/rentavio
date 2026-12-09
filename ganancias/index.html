@@ -30,7 +30,7 @@
         <div id="demo-banner" class="demo-banner hidden"><span>✳ VISTA PREVIA</span><b>Datos de ejemplo</b><i>Los cambios aquí son temporales y no se sincronizan.</i></div>
         <div class="gain-tools"><span>Registro privado de tu cuenta <b id="gain-today"></b></span></div>
         <div id="overview-view">
-        <section id="resumen" class="welcome-row"><div><span class="eyebrow dark-eyebrow">PANEL DE CONTROL <span class="eyebrow-stars">✳</span></span><h1>Ganancias</h1><p>Tu esfuerzo, convertido en una imagen clara.</p></div><button id="add-open" class="add-button"><span>＋</span> Anotar ganancia</button></section>
+        <section id="resumen" class="welcome-row"><div><span class="eyebrow dark-eyebrow">PANEL DE CONTROL <span class="eyebrow-stars">✳</span></span><h1>Ganancias</h1><p>Tu esfuerzo, convertido en una imagen clara.</p></div></section>
         <section class="month-bar"><div class="month-controls"><button id="month-prev" aria-label="Mes anterior">←</button><h2 id="month-label">Este mes</h2><button id="month-next" aria-label="Mes siguiente">→</button></div><span class="month-caption">VISTA MENSUAL</span></section>
         <section class="stats-grid">
           <article class="hero-stat"><div class="stat-head"><span>BALANCE NETO DEL MES</span><span class="stat-spark">✳</span></div><div id="total-value" class="total-value">0,00 €</div><div class="stat-foot"><span id="change-chip" class="change-chip">—</span><span>vs. mes anterior</span></div><div class="hero-doodle">€</div><div class="hero-lines"></div><span class="float-token token-a">＋</span><span class="float-token token-b">✳</span></article>
@@ -52,7 +52,7 @@
         <section id="movimientos" class="panel records-panel"><div class="records-head"><div><h3>Tus movimientos</h3><p id="records-subtitle">Un vistazo a lo que has sumado.</p></div><div class="record-actions"><label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Buscar…" aria-label="Buscar movimientos"></label><button id="export" class="export-button" title="Exportar CSV">⇩ <span>Exportar</span></button></div></div>
           <div id="filter-pills" class="filter-pills" aria-label="Filtrar por origen"></div>
           <div class="table-wrap"><table><thead><tr><th>FECHA</th><th>ORIGEN</th><th>CONCEPTO</th><th>NOTA</th><th class="align-right">GANANCIA</th><th></th></tr></thead><tbody id="entries-body"></tbody></table></div>
-          <div id="empty-state" class="empty-state hidden"><div class="empty-icon">✳</div><b>La primera siempre se recuerda.</b><p>Añade una ganancia y empieza a ver cómo crece tu racha.</p><button id="empty-add" class="text-button">＋ Anotar primera ganancia</button></div>
+          <div id="empty-state" class="empty-state hidden"><div class="empty-icon">✳</div><b>La primera siempre se recuerda.</b><p>Los movimientos aparecerán aquí. Para anotar uno nuevo, ve a Surebets, Promociones o Ventas online.</p></div>
           <div class="table-foot"><span id="entry-count">0 movimientos</span><span>TOTAL <b id="table-total">0,00 €</b></span></div>
         </section>
         </div>
@@ -163,10 +163,9 @@
     </form>
   </div>
   <div id="toast" class="toast hidden" role="status"></div>
-  <button id="floating-add" class="floating-add" aria-label="Anotar una ganancia"><span>＋</span><b>Nueva ganancia</b><i>✳</i></button>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
-<script defer src="./app.js?v=13"></script>
+<script defer src="./app.js?v=14"></script>
 </body>
 </html>
 
