@@ -24,6 +24,8 @@
 .order-attachment-preview{width:96px;height:80px;object-fit:contain;background:#f2f5f2;border-radius:8px}
 .order-attachment-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .order-attachment small{overflow-wrap:anywhere}
+.purchase-source-fields input{min-width:0}
+.sale-purchase-label,#sale-order-source{overflow-wrap:anywhere}
 .order-platform-picker{margin-top:0}
 .g-sales-balance .g-sales-balance-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:620px){
@@ -104,7 +106,7 @@
             <article class="sales-metric"><span>BENEFICIO POTENCIAL</span><strong id="sales-potential">0,00 €</strong><small>si vendes al precio estimado</small><i>◎</i></article>
             <article class="sales-metric"><span>TIEMPO MEDIO DE COMPRA A VENTA</span><strong id="sales-days">—</strong><small>todos los artículos vendidos con fechas</small><i>◷</i></article>
           </div>
-          <article class="panel sales-board"><div class="sales-board-head"><div><h2>Tus artículos</h2><p id="sales-caption">Consulta cuánto ha pasado entre la compra y la venta de cada artículo.</p></div><label class="search-box sales-search"><span>⌕</span><input id="sales-search" type="search" placeholder="Buscar artículo…" aria-label="Buscar artículos"></label></div>
+          <article class="panel sales-board"><div class="sales-board-head"><div><h2>Tus artículos</h2><p id="sales-caption">Consulta cuánto ha pasado entre la compra y la venta de cada artículo.</p></div><label class="search-box sales-search"><span>⌕</span><input id="sales-search" type="search" placeholder="Buscar artículo…" aria-label="Buscar por artículo, tienda o cuenta"></label></div>
             <div class="sales-toolbar"><div id="sales-filters" class="filter-pills sales-filters" aria-label="Filtrar artículos"></div><span class="sales-help">Coste real = compra + envío y otros gastos − cashback recibido.</span></div>
             <div class="table-wrap"><table class="sales-table"><thead><tr><th>PRODUCTO</th><th>ESTADO</th><th>COMPRA</th><th>ESTIMADO</th><th>VENDIDO POR</th><th>COSTE REAL</th><th>BENEFICIO NETO</th><th>COMPRA → VENTA</th><th></th></tr></thead><tbody id="sales-body"></tbody></table></div>
             <div id="sales-empty" class="empty-state hidden"><div class="empty-icon">✳</div><b>Tu primer artículo, bien medido.</b><p>Apunta cuánto te costó y mira si el precio estimado merece la pena.</p><button type="button" id="sales-empty-order" class="text-button">＋ Añadir pedido</button> <button type="button" id="sales-empty-add" class="text-button">Añadir artículo</button></div>
@@ -143,7 +145,14 @@
         <label>Estado<select name="status" id="sale-status"><option value="active">En venta</option><option value="sold">Vendido</option></select></label>
         <label>Precio de compra <span id="sale-purchase-hint" class="label-muted">en euros</span><div class="money-input"><input name="purchase" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" placeholder="0,00" required><span>€</span></div></label>
       </div>
-      <div id="sale-order-info" class="sale-box" hidden><span>Este artículo usa los costes de su pedido.</span> <button id="sale-open-order" type="button" class="g-edit">Editar pedido</button></div>
+      <div id="sale-order-info" class="sale-box" hidden><span id="sale-order-source">Este artículo usa los datos de su pedido.</span> <button id="sale-open-order" type="button" class="g-edit">Editar pedido</button></div>
+      <fieldset id="sale-purchase-source" class="sale-box" hidden><legend>Dónde lo compraste</legend>
+        <p>Identifica la cuenta con una etiqueta. No pongas contraseñas ni códigos.</p>
+        <div class="sale-form-grid purchase-source-fields">
+          <label>Tienda o plataforma <span class="label-muted">opcional</span><input type="text" name="buyShop" maxlength="80" autocomplete="off" placeholder="Ej. Privalia, Nike, Amazon"></label>
+          <label>Cuenta de compra <span class="label-muted">opcional</span><input type="text" name="buyAccount" maxlength="80" autocomplete="off" placeholder="Ej. Google personal"></label>
+        </div>
+      </fieldset>
       <div id="sale-date-fields" class="sale-form-grid">
         <label>Fecha de compra<input name="purchaseDate" type="date"></label>
         <label>Fecha de publicación <span class="label-muted">opcional, para medir el tiempo en venta</span><input name="listedDate" type="date"></label>
@@ -199,6 +208,13 @@
         <label id="order-subtotal-label">Total de los productos <span class="label-muted">sin envío</span><div class="money-input"><input type="number" inputmode="decimal" name="subtotal" min="0" max="10000000" step="0.01" placeholder="0,00"><span>€</span></div></label>
         <label>Envío total del pedido <span class="label-muted">0 si fue gratis</span><div class="money-input"><input type="number" inputmode="decimal" name="shipping" min="0" max="10000000" step="0.01" value="0" required><span>€</span></div></label>
       </div>
+      <fieldset class="sale-box"><legend>Dónde compraste el pedido</legend>
+        <p>Identifica la cuenta con una etiqueta. No pongas contraseñas ni códigos.</p>
+        <div class="sale-form-grid purchase-source-fields">
+          <label>Tienda o plataforma <span class="label-muted">opcional</span><input type="text" name="buyShop" maxlength="80" autocomplete="off" placeholder="Ej. Privalia, Nike, Amazon"></label>
+          <label>Cuenta de compra <span class="label-muted">opcional</span><input type="text" name="buyAccount" maxlength="80" autocomplete="off" placeholder="Ej. Google personal"></label>
+        </div>
+      </fieldset>
       <fieldset class="sale-box"><legend>Productos comprados</legend>
         <div id="order-lines" class="order-list"></div>
         <button id="order-line-add" type="button" class="g-edit" hidden>＋ Añadir otro producto</button>
@@ -260,6 +276,6 @@
   <div id="toast" class="toast hidden" role="status"></div>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
-<script defer src="./app.js?v=18"></script>
+<script defer src="./app.js?v=19"></script>
 </body>
 </html>

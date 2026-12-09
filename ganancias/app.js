@@ -23,6 +23,24 @@ const cashbackNames = {igraal:"iGraal",widilo:"Widilo",bestprice:"BestPrice"};
 const photoIdOk = x => typeof x === "string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(x);
 const textField = (x, max) => typeof x==="string" && x.trim().length>0 && x.length<=max;
 const nonnegative = n => cents(n) && n>=0;
+// Labels for the purchase, not credentials or the active Rentavio account.
+function purchaseSourceOk(x){
+ return x===undefined || Boolean(x&&typeof x.shop==="string"&&x.shop.length<=80&&typeof x.account==="string"&&x.account.length<=80);
+}
+function readPurchaseSource(f){
+ const shop=f.buyShop.value.trim(), account=f.buyAccount.value.trim();
+ return shop||account?{purchaseSource:{shop,account}}:{};
+}
+function fillPurchaseSource(f,source){
+ f.buyShop.value=source?.shop||"";
+ f.buyAccount.value=source?.account||"";
+}
+function purchaseSourceText(source){
+ return [source?.shop&&"Comprado en "+source.shop,source?.account&&"Cuenta: "+source.account].filter(Boolean).join(" · ");
+}
+function purchaseSourceFor(sale,orders){
+ return sale.origin==="closet"?undefined:sale.version===3?orders.get(sale.orderId)?.purchaseSource:sale.purchaseSource;
+}
 const extrasFor = x => x.version===2 || x.version===3 ? x.expenses : x.promotionCents ? [{type:"featured",label:"",amount:x.promotionCents}] : [];
 const expenseTotal = x => (x.shippingCents||0) + extrasFor(x).reduce((n,e)=>n+e.amount,0);
 const cashbackFor = x => x.version===3 ? x.cashbackShares : x.cashback ? [x.cashback] : [];
@@ -42,7 +60,7 @@ const costLabel = x => x.type==="other" ? x.label : "Destacado Vinted";
 
 const cashbackOk = cb => Boolean(cb && nonnegative(cb.amount) && cb.amount>0 && (Object.hasOwn(cashbackNames,cb.platform)&&cb.label==="" || cb.platform==="other"&&textField(cb.label,70)));
 function saleOk(x){
- if(!x || !validId(x.id) || !title(x.title) || !note(x.note) || ![x.purchaseCents,x.expectedCents,x.saleCents,x.promotionCents].every(nonnegative))return false;
+ if(!x || !validId(x.id) || !title(x.title) || !note(x.note) || !purchaseSourceOk(x.purchaseSource) || ![x.purchaseCents,x.expectedCents,x.saleCents,x.promotionCents].every(nonnegative))return false;
  if(x.status==="active" ? !((x.expectedCents>0 || x.version===3) && x.saleCents===0 && x.saleDate==="") : !(x.status==="sold" && x.saleCents>0))return false;
  if(x.version===undefined) return validDate(x.purchaseDate) && (x.status!=="sold" || validDate(x.saleDate) && x.saleDate>=x.purchaseDate);
  if(![2,3].includes(x.version) || !productTypes.includes(x.origin) || !textField(x.category,70) || x.promotionCents!==0 || !nonnegative(x.shippingCents))return false;
@@ -139,6 +157,7 @@ function openSaleModal(id=null){
   f.status.value=x.status;f.purchase.value=x.purchaseCents/100;f.expected.value=x.expectedCents?x.expectedCents/100:"";f.salePrice.value=x.saleCents?x.saleCents/100:"";
   f.purchaseDate.value=x.purchaseDate;f.listedDate.value=x.listedDate||"";f.saleDate.value=x.saleDate;
   f.shipping.value=(x.shippingCents||0)/100;
+  fillPurchaseSource(f,x.purchaseSource);
   for(const expense of extrasFor(x)) addExpense(expense);
   if(x.cashback){f.hasCashback.checked=true;f.platform.value=x.cashback.platform;f.platformOther.value=x.cashback.label;f.cashbackAmount.value=x.cashback.amount/100;}
   if(x.photo) showDraftSavedPhoto(x.photo);
@@ -263,6 +282,12 @@ function watchSalePhotos(){
 function syncSaleForm(){
  const f=saleFields(), sold=f.status.value==="sold", dated=f.origin.value!=="closet", linked=saleEdit?.version===3, cb=!linked&&f.hasCashback.checked;
  $("sale-order-info").hidden=!linked;
+ $("sale-purchase-source").hidden=linked||!dated;
+ f.buyShop.disabled=f.buyAccount.disabled=linked||!dated;
+ if(linked){
+  const source=(state.orders||[]).find(o=>o.id===saleEdit.orderId)?.purchaseSource;
+  $("sale-order-source").textContent=purchaseSourceText(source)||"Este artículo usa los datos de su pedido.";
+ }else $("sale-order-source").textContent="";
  $("sale-cashback-box").hidden=linked;
  f.hasCashback.disabled=linked;
  f.purchase.readOnly=linked;f.shipping.readOnly=linked;f.purchaseDate.readOnly=linked;
@@ -428,9 +453,13 @@ function renderSales() {
  const filters=[["all","Todos",salesItems.length],["active","En venta",available.length],["sold","Vendidos",sold.length]];
  $("sales-filters").innerHTML=filters.map(([key,label,count])=>'<button type="button" class="filter-pill '+(activeSalesFilter===key?"selected":"")+'" data-sale-filter="'+key+'" aria-pressed="'+(activeSalesFilter===key)+'">'+label+'<span>'+count+'</span></button>').join("");
  document.querySelectorAll("[data-sale-filter]").forEach(b=>b.addEventListener("click",()=>{activeSalesFilter=b.dataset.saleFilter;renderSales();}));
- const shown=salesItems.filter(x=>(activeSalesFilter==="all"||x.status===activeSalesFilter)&&[x.title,x.category,x.note].join(" ").toLocaleLowerCase("es-ES").includes(search));
+ const ordersById=new Map((state.orders||[]).map(o=>[o.id,o]));
+ const shown=salesItems.filter(x=>{
+  if(activeSalesFilter!=="all"&&x.status!==activeSalesFilter)return false;
+  const source=purchaseSourceFor(x,ordersById);
+  return [x.title,x.category,x.note,source?.shop,source?.account].join(" ").toLocaleLowerCase("es-ES").includes(search);
+ });
  $("sales-caption").textContent=activeSalesFilter==="all"?"Consulta tus compras y las ventas de tu armario.":shown.length+" "+(activeSalesFilter==="active"?"artículos en venta":"artículos vendidos")+".";
- const receiptsByOrder=new Map((state.orders||[]).filter(o=>receiptOk(o.receipt)).map(o=>[o.id,o.receipt]));
  $("sales-body").innerHTML=shown.map(x=>{
   const done=x.status==="sold", profit=saleProfit(x), days=saleDuration(x), noDates=x.origin==="closet";
   const dates=noDates?"De mi armario":["Compra "+formatDate(x.purchaseDate),x.listedDate&&"Publicado "+formatDate(x.listedDate),done&&"Venta "+formatDate(x.saleDate)].filter(Boolean).join(" · ");
@@ -439,11 +468,12 @@ function renderSales() {
    const logo=Object.hasOwn(cashbackNames,cb.platform)?'<img src="./cashback/'+cb.platform+'.png" alt="">':"";
    return '<small class="sale-cashback-tag">'+logo+escapeHtml(cashbackName(cb))+' · cashback '+currency(cb.amount)+'</small>';
   }).join("");
-  const receipt=receiptsByOrder.get(x.orderId);
+  const receipt=ordersById.get(x.orderId)?.receipt;
+  const purchaseLabel=purchaseSourceText(purchaseSourceFor(x,ordersById));
   const receiptButton=receiptOk(receipt)?'<button type="button" class="g-edit" data-order-document="'+escapeHtml(x.orderId)+'">Descargar justificante</button>':"";
   const orderButton=x.version===3?'<button type="button" class="g-edit" data-edit-order="'+escapeHtml(x.orderId)+'">Editar pedido</button>':"";
   const thumb=photoIdOk(x.photo)?'<button type="button" class="sale-photo-trigger" data-view-sale="'+escapeHtml(x.id)+'" aria-label="Ampliar foto de '+escapeHtml(x.title)+'"><span class="sale-thumb-frame"><img class="sale-thumb" data-photo="'+x.photo+'" alt="" decoding="async" hidden><span class="sale-thumb-hint">Cargando foto…</span></span><span>Ver foto</span></button>':"";
-  return '<tr><td class="sale-product"><div class="sale-product-cell">'+thumb+'<div><strong>'+escapeHtml(x.title)+'</strong>'+(x.category?'<small>'+escapeHtml(x.category)+'</small>':"")+'<small>'+escapeHtml(dates)+'</small>'+(x.note?'<small>'+escapeHtml(x.note)+'</small>':"")+'</div></div></td>'+
+  return '<tr><td class="sale-product"><div class="sale-product-cell">'+thumb+'<div><strong>'+escapeHtml(x.title)+'</strong>'+(x.category?'<small>'+escapeHtml(x.category)+'</small>':"")+'<small>'+escapeHtml(dates)+'</small>'+(purchaseLabel?'<small class="sale-purchase-label">'+escapeHtml(purchaseLabel)+'</small>':"")+(x.note?'<small>'+escapeHtml(x.note)+'</small>':"")+'</div></div></td>'+
     '<td><span class="sale-status '+x.status+'">'+(done?"Vendido":"En venta")+'</span></td>'+
     '<td>'+currency(x.purchaseCents)+'</td><td>'+(x.expectedCents?currency(x.expectedCents):"—")+'</td><td>'+(done?currency(x.saleCents):"—")+'</td>'+
     '<td class="sale-cost"><strong>'+currency(netCost(x))+'</strong>'+(expenseInfo?'<small>'+escapeHtml(expenseInfo)+'</small>':"")+
@@ -546,6 +576,7 @@ $("sale-form").addEventListener("submit",async event=>{
  const title=f.title.value.trim(),origin=f.origin.value,status=f.status.value,sold=status==="sold",dated=origin==="resale";
  const item={
   version:2,id:saleEdit?.id||crypto.randomUUID(),title,origin,status,category:f.category.value.trim(),note:f.note.value.trim(),
+  ...(dated&&saleEdit?.version!==3?readPurchaseSource(f):{}),
   purchaseCents:fieldMoney(f.purchase),shippingCents:fieldMoney(f.shipping),promotionCents:0,
   expectedCents:sold?(saleEdit?.expectedCents||0):fieldMoney(f.expected),saleCents:sold?fieldMoney(f.salePrice):0,
   purchaseDate:dated?f.purchaseDate.value:"",listedDate:dated?f.listedDate.value:"",saleDate:dated&&sold?f.saleDate.value:"",
@@ -848,7 +879,7 @@ function orderOk(order){
     !nonnegative(order.subtotal)||!nonnegative(order.shipping)||!Array.isArray(order.lines)||!order.lines.length||order.lines.length>30||
     !order.lines.every(l=>l&&title(l.title)&&textField(l.category,70)&&Number.isInteger(l.quantity)&&l.quantity>=1&&l.quantity<=100&&nonnegative(l.priceCents))||
     !Array.isArray(order.cashbacks)||order.cashbacks.length>12||!order.cashbacks.every(cashbackOk)||
-    !(order.receipt==null||receiptOk(order.receipt)))return false;
+    !(order.receipt==null||receiptOk(order.receipt))||!purchaseSourceOk(order.purchaseSource))return false;
  if(unitsOf(order)>100)return false;
  return order.mode==="same" ? order.lines.length===1 && order.lines[0].priceCents===0 :
    order.subtotal===order.lines.reduce((sum,line)=>sum+line.priceCents*line.quantity,0);
@@ -928,7 +959,7 @@ function readOrderForm(){
   const platform=row.querySelector("[data-order-platform]:checked")?.value||"igraal";
   return {platform,label:platform==="other"?row.querySelector("[data-order-other]").value.trim():"",amount:fieldMoney(row.querySelector("[data-order-cash]"))};
  });
- return {id:orderEdit?.id||"draft",mode:f.mode.value,date:f.date.value,subtotal,shipping:fieldMoney(f.shipping),lines,cashbacks};
+ return {id:orderEdit?.id||"draft",mode:f.mode.value,date:f.date.value,subtotal,shipping:fieldMoney(f.shipping),lines,cashbacks,...readPurchaseSource(f)};
 }
 function refreshOrderForm(){
  const f=orderForm().elements, mixed=f.mode.value==="mixed";
@@ -979,6 +1010,7 @@ function openOrderModal(id=null){
  const f=orderForm().elements;releaseOrderFiles();orderForm().reset();
  $("order-lines").replaceChildren();$("order-cashbacks").replaceChildren();
  f.date.value=orderEdit?.date||localDate(new Date());
+ fillPurchaseSource(f,orderEdit?.purchaseSource);
  f.mode.value=orderEdit?.mode||"same";
  f.subtotal.value=orderEdit?orderEdit.subtotal/100:"";
  f.shipping.value=orderEdit?orderEdit.shipping/100:0;
