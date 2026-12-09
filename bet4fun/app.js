@@ -792,6 +792,56 @@ function updateFreebetInputs(form) {
     form.elements['profit'+i].closest('label').firstChild.textContent = 'Neto si gana (€)';
   }
 }
+const BOOKMAKER_CHOICES = ['Betfair Exchange', 'Betfair (casa de apuestas)', 'bet365', 'Bwin', 'Codere', 'Luckia', 'PokerStars', 'Sportium', 'William Hill', 'Winamax'];
+const CUSTOM_BOOKMAKER = 'custom-bookmaker';
+function syncBookmakerPicker(form, i) {
+  const e = form.elements, pick = e['bookmakerChoice'+i], input = e['bookmaker'+i];
+  const single = form.dataset.kind !== 'Surebet' && form.dataset.kind !== MIXED_FREEBET;
+  const active = i === 1 || !single;
+  const custom = pick.value === CUSTOM_BOOKMAKER;
+  pick.disabled = !active;
+  pick.required = active;
+  input.closest('label').hidden = !custom || !active;
+  input.closest('label').style.display = custom && active ? '' : 'none';
+  input.required = custom && active;
+  input.disabled = !active;
+}
+function restoreBookmakerPickers(form) {
+  for (const i of [1, 2]) {
+    const input = form.elements['bookmaker'+i], pick = form.elements['bookmakerChoice'+i];
+    const raw = input.value.trim();
+    const match = BOOKMAKER_CHOICES.find(name => name.toLowerCase() === raw.toLowerCase());
+    pick.value = match || (raw ? CUSTOM_BOOKMAKER : '');
+    if (match) input.value = match;
+    syncBookmakerPicker(form, i);
+  }
+}
+function setupBookmakerPickers(form) {
+  for (const i of [1, 2]) {
+    const input = form.elements['bookmaker'+i], originalLabel = input.closest('label');
+    const group = document.createElement('div'); group.style.cssText = 'display:grid;align-content:start;gap:8px;min-width:0';
+    const label = document.createElement('label');
+    label.textContent = 'Casa';
+    const select = document.createElement('select');
+    select.name = 'bookmakerChoice'+i;
+    select.setAttribute('aria-label', 'Casa de la apuesta '+i);
+    select.add(new Option('Selecciona una casa', ''));
+    for (const name of BOOKMAKER_CHOICES) select.add(new Option(name, name));
+    select.add(new Option('Otra casa…', CUSTOM_BOOKMAKER));
+    label.append(select);
+    originalLabel.before(group);
+    originalLabel.firstChild.textContent = 'Nombre de la casa';
+    input.placeholder = 'Escribe el nombre';
+    input.maxLength = 90;
+    group.append(label, originalLabel);
+    select.addEventListener('change', () => {
+      input.value = select.value === CUSTOM_BOOKMAKER ? '' : select.value;
+      syncBookmakerPicker(form, i);
+      if (select.value === CUSTOM_BOOKMAKER) input.focus();
+    });
+  }
+  restoreBookmakerPickers(form);
+}
 function setupBetProfitPreview(form) {
   for (const [j, editor] of [...form.querySelectorAll('.leg-editor')].entries()) {
     const i = j + 1;
@@ -886,7 +936,8 @@ function applyBetFormKind(form, selectedKind) {
   form.elements.result.value = 'pending';
   updateFreebetInputs(form);
   form.querySelector('[data-leg-editor="second"]').hidden = single;
-  ['bookmaker2','selection2','odds2','stake2'].forEach(name => { form.elements[name].required = !single; });
+  ['selection2','odds2','stake2'].forEach(name => { form.elements[name].required = !single; });
+  for (const i of [1, 2]) syncBookmakerPicker(form, i);
   refreshBetProfit(form);
 }
 function openModal(prefill = {}, kind = 'Surebet') {
@@ -896,6 +947,7 @@ function openModal(prefill = {}, kind = 'Surebet') {
   const soon = new Date(Date.now() + 3600000); soon.setMinutes(0, 0, 0);
   form.elements.eventAt.value = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}T${String(soon.getHours()).padStart(2, '0')}:00`;
   Object.entries(prefill).forEach(([name, value]) => { if (value !== undefined && value !== '' && form.elements[name]) form.elements[name].value = value; });
+  restoreBookmakerPickers(form);
   refreshBetProfit(form);
   let hint = $('#capture-link-hint');
   if (!hint) { hint = document.createElement('div'); hint.id = 'capture-link-hint'; hint.className = 'form-hint capture-linked-hint'; form.prepend(hint); }
@@ -947,6 +999,7 @@ $('#admin-users-refresh').addEventListener('click', loadAdminUsers);
 $$('[data-page-link]').forEach(link => link.addEventListener('click', () => showPage(link.dataset.pageLink)));
 $$('[data-open-form]').forEach(button => button.addEventListener('click', () => openModal({}, button.dataset.kind || 'Surebet')));
 setupMixedFreebetControls($('#bet-form'));
+setupBookmakerPickers($('#bet-form'));
 setupBetProfitPreview($('#bet-form'));
 $('#bet-form').elements.betKind.addEventListener('change', event => applyBetFormKind($('#bet-form'), event.target.value));
 $('#close-modal').addEventListener('click', closeModal); $('#cancel-modal').addEventListener('click', closeModal);
