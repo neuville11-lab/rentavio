@@ -29,7 +29,14 @@ const cashbackFor = x => x.version===3 ? x.cashbackShares : x.cashback ? [x.cash
 const cashbackTotal = x => cashbackFor(x).reduce((n,cb)=>n+cb.amount,0);
 const netCost = x => x.purchaseCents + expenseTotal(x) - cashbackTotal(x);
 const durationStart = x => x.listedDate || x.purchaseDate;
-const saleDuration = x => validDate(durationStart(x)) && validDate(x.saleDate) ? daysBetween(durationStart(x),x.saleDate) : null;
+const saleDuration = x => x.status==="sold" && x.origin!=="closet" && validDate(x.purchaseDate) && validDate(x.saleDate) && x.saleDate>=x.purchaseDate ? daysBetween(x.purchaseDate,x.saleDate) : null;
+const saleDurations = rows => rows.map(saleDuration).filter(days=>days!==null);
+const daysFormat = new Intl.NumberFormat("es-ES",{maximumFractionDigits:1});
+function averageDays(days){
+ if(!days.length)return "—";
+ const avg=Math.round(10*days.reduce((a,b)=>a+b,0)/days.length)/10;
+ return daysFormat.format(avg)+(avg===1?" día":" días");
+}
 const cashbackName = x => x.platform==="other" ? x.label : cashbackNames[x.platform];
 const costLabel = x => x.type==="other" ? x.label : "Destacado Vinted";
 
@@ -103,7 +110,7 @@ function showLoginError(message) { $("login-error").textContent = message; show(
 function localDate(date) { return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`; }
 function offsetMonth(key, offset) { const date = new Date(`${key}-15T12:00:00`); date.setMonth(date.getMonth()+offset); return monthKey(date); }
 function monthBounds(key) { const start = new Date(`${key}-01T12:00:00`); const end = new Date(start); end.setMonth(end.getMonth()+1); return { start: localDate(start), end: localDate(end) }; }
-function daysBetween(start, end) { return Math.max(0, Math.round((new Date(`${end}T12:00:00`) - new Date(`${start}T12:00:00`)) / 86400000)); }
+function daysBetween(start, end) { return (Date.parse(end)-Date.parse(start))/86400000; }
 function saleProfit(item) { return (item.status === "sold" ? item.saleCents : item.expectedCents) - netCost(item); }
 
 
@@ -321,6 +328,9 @@ function renderSalesAccounting(){
  const left=sold.filter(unbookedSale);
  const monthly=sum(entries.filter(x=>x.fromSale&&x.date.startsWith(selectedMonth)));
  const cumulative=sold.reduce((n,x)=>n+saleProfit(x),0);
+ const monthDays=saleDurations(sold.filter(x=>x.saleDate?.startsWith(selectedMonth)));
+ $("sales-month-days").textContent=averageDays(monthDays);
+ $("sales-month-days-note").textContent=monthDays.length===0?"Sin ventas con fechas este mes":monthDays.length===1?"1 artículo vendido este mes con fechas":monthDays.length+" artículos vendidos este mes con fechas";
  $("sales-month-name").textContent=formatMonth(selectedMonth);
  $("sales-month-net").textContent=currency(monthly);
  $("sales-all-time").textContent=currency(cumulative);
@@ -409,11 +419,11 @@ async function removeEntry(id) {
 
 function renderSales() {
  const sold=salesItems.filter(x=>x.status==="sold"), available=salesItems.filter(x=>x.status==="active");
- const timed=sold.map(saleDuration).filter(x=>x!==null);
+ const timed=saleDurations(sold);
  const stock=available.reduce((n,x)=>n+netCost(x),0),realized=sold.reduce((n,x)=>n+saleProfit(x),0),potential=available.reduce((n,x)=>n+(x.expectedCents?saleProfit(x):0),0);
  $("sales-capital").textContent=currency(stock);$("sales-realized").textContent=currency(realized);$("sales-potential").textContent=currency(potential);
  $("sales-realized").className="sales-result"+(realized<0?" loss":"");$("sales-potential").className="sales-result"+(potential<0?" loss":"");
- $("sales-days").textContent=timed.length?Math.round(timed.reduce((a,b)=>a+b,0)/timed.length)+" días":"—";
+ $("sales-days").textContent=averageDays(timed);
  const search=$("sales-search").value.trim().toLocaleLowerCase("es-ES");
  const filters=[["all","Todos",salesItems.length],["active","En venta",available.length],["sold","Vendidos",sold.length]];
  $("sales-filters").innerHTML=filters.map(([key,label,count])=>'<button type="button" class="filter-pill '+(activeSalesFilter===key?"selected":"")+'" data-sale-filter="'+key+'" aria-pressed="'+(activeSalesFilter===key)+'">'+label+'<span>'+count+'</span></button>').join("");

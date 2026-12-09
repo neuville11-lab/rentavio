@@ -25,6 +25,11 @@
 .order-attachment-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .order-attachment small{overflow-wrap:anywhere}
 .order-platform-picker{margin-top:0}
+.g-sales-balance .g-sales-balance-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:620px){
+  .g-sales-balance .g-sales-balance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g-sale-duration-tile{grid-column:1/-1}
+}
 .order-platform-picker label:focus-within{box-shadow:0 0 0 2px var(--rv-section-ink)}
 #order-modal [hidden],#sale-modal [hidden]{display:none!important}
 #sale-order-info:not([hidden]){display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -60,6 +65,7 @@
           <div class="g-sales-balance-grid">
             <div><span id="sales-month-name">Este mes</span><strong id="sales-month-net">0,00 €</strong><small>Ya sumado al balance mensual</small></div>
             <div><span>Acumulado</span><strong id="sales-all-time">0,00 €</strong><small>Todos los meses y ventas sin mes</small></div>
+            <div class="g-sale-duration-tile"><span>Tiempo medio de compra a venta</span><strong id="sales-month-days">—</strong><small id="sales-month-days-note">Sin ventas con fechas este mes</small></div>
           </div>
           <div id="sales-unbooked" class="g-sales-unbooked hidden"><p id="sales-undated"></p><button id="sales-book-month" class="g-edit" type="button"></button></div>
         </section>
@@ -96,11 +102,11 @@
             <article class="sales-metric metric-stock"><span>DINERO EN ARTÍCULOS</span><strong id="sales-capital">0,00 €</strong><small>coste de artículos en venta</small><i>▣</i></article>
             <article class="sales-metric"><span>BENEFICIO REALIZADO</span><strong id="sales-realized">0,00 €</strong><small>neto de artículos vendidos</small><i>↗</i></article>
             <article class="sales-metric"><span>BENEFICIO POTENCIAL</span><strong id="sales-potential">0,00 €</strong><small>si vendes al precio estimado</small><i>◎</i></article>
-            <article class="sales-metric"><span>TIEMPO MEDIO DE VENTA</span><strong id="sales-days">—</strong><small>desde la publicación o la compra</small><i>◷</i></article>
+            <article class="sales-metric"><span>TIEMPO MEDIO DE COMPRA A VENTA</span><strong id="sales-days">—</strong><small>todos los artículos vendidos con fechas</small><i>◷</i></article>
           </div>
-          <article class="panel sales-board"><div class="sales-board-head"><div><h2>Tus artículos</h2><p id="sales-caption">Sigue cada compra desde que la publicas hasta que la vendes.</p></div><label class="search-box sales-search"><span>⌕</span><input id="sales-search" type="search" placeholder="Buscar artículo…" aria-label="Buscar artículos"></label></div>
+          <article class="panel sales-board"><div class="sales-board-head"><div><h2>Tus artículos</h2><p id="sales-caption">Consulta cuánto ha pasado entre la compra y la venta de cada artículo.</p></div><label class="search-box sales-search"><span>⌕</span><input id="sales-search" type="search" placeholder="Buscar artículo…" aria-label="Buscar artículos"></label></div>
             <div class="sales-toolbar"><div id="sales-filters" class="filter-pills sales-filters" aria-label="Filtrar artículos"></div><span class="sales-help">Coste real = compra + envío y otros gastos − cashback recibido.</span></div>
-            <div class="table-wrap"><table class="sales-table"><thead><tr><th>PRODUCTO</th><th>ESTADO</th><th>COMPRA</th><th>ESTIMADO</th><th>VENDIDO POR</th><th>COSTE REAL</th><th>BENEFICIO NETO</th><th>TIEMPO</th><th></th></tr></thead><tbody id="sales-body"></tbody></table></div>
+            <div class="table-wrap"><table class="sales-table"><thead><tr><th>PRODUCTO</th><th>ESTADO</th><th>COMPRA</th><th>ESTIMADO</th><th>VENDIDO POR</th><th>COSTE REAL</th><th>BENEFICIO NETO</th><th>COMPRA → VENTA</th><th></th></tr></thead><tbody id="sales-body"></tbody></table></div>
             <div id="sales-empty" class="empty-state hidden"><div class="empty-icon">✳</div><b>Tu primer artículo, bien medido.</b><p>Apunta cuánto te costó y mira si el precio estimado merece la pena.</p><button type="button" id="sales-empty-order" class="text-button">＋ Añadir pedido</button> <button type="button" id="sales-empty-add" class="text-button">Añadir artículo</button></div>
             <div class="table-foot"><span id="sales-count">0 artículos</span><span>EN VENTA <b id="sales-open-count">0</b></span></div>
           </article>
@@ -254,6 +260,6 @@
   <div id="toast" class="toast hidden" role="status"></div>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
-<script defer src="./app.js?v=17"></script>
+<script defer src="./app.js?v=18"></script>
 </body>
 </html>
