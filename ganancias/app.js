@@ -891,10 +891,15 @@ function addOrderLine(item={title:"",category:"",quantity:1,priceCents:0}){
  paint();
  $("order-lines").append(row);
 }
+let cashbackRadioGroup=0;
 function addOrderCashback(item={platform:"igraal",label:"",amount:0}){
  if(orderCashbacks().length>=12)return;
  const row=$("order-cashback-template").content.firstElementChild.cloneNode(true);
- row.querySelector("[data-order-platform]").value=item.platform;
+ const group="order-platform-"+(++cashbackRadioGroup);
+ row.querySelectorAll("[data-order-platform]").forEach(radio=>{
+  radio.name=group;
+  radio.checked=radio.value===item.platform;
+ });
  row.querySelector("[data-order-other]").value=item.label;
  row.querySelector("[data-order-cash]").value=item.amount?item.amount/100:"";
  row.querySelector("[data-order-cashback-remove]").addEventListener("click",()=>{row.remove();refreshOrderForm();});
@@ -910,7 +915,7 @@ function readOrderForm(){
  }));
  const subtotal=mixed?lines.reduce((n,l)=>n+l.quantity*l.priceCents,0):fieldMoney(f.subtotal);
  const cashbacks=orderCashbacks().map(row=>{
-  const platform=row.querySelector("[data-order-platform]").value;
+  const platform=row.querySelector("[data-order-platform]:checked")?.value||"igraal";
   return {platform,label:platform==="other"?row.querySelector("[data-order-other]").value.trim():"",amount:fieldMoney(row.querySelector("[data-order-cash]"))};
  });
  return {id:orderEdit?.id||"draft",mode:f.mode.value,date:f.date.value,subtotal,shipping:fieldMoney(f.shipping),lines,cashbacks};
@@ -938,7 +943,7 @@ function refreshOrderForm(){
  });
  $("order-cashback-add").disabled=orderCashbacks().length>=12;
  for(const row of orderCashbacks()){
-  const other=row.querySelector("[data-order-platform]").value==="other", name=row.querySelector("[data-order-other]");
+  const other=row.querySelector("[data-order-platform]:checked")?.value==="other", name=row.querySelector("[data-order-other]");
   row.querySelector("[data-order-other-field]").hidden=!other;
   name.disabled=!other;name.required=other;
  }
@@ -1054,7 +1059,7 @@ $("order-form").addEventListener("change",refreshOrderForm);
 $("order-add").addEventListener("click",()=>openOrderModal());
 $("sales-empty-order").addEventListener("click",()=>openOrderModal());
 $("order-line-add").addEventListener("click",()=>{addOrderLine();refreshOrderForm();orderItems().at(-1)?.querySelector("[data-order-title]").focus();});
-$("order-cashback-add").addEventListener("click",()=>{addOrderCashback();refreshOrderForm();orderCashbacks().at(-1)?.querySelector("select").focus();});
+$("order-cashback-add").addEventListener("click",()=>{addOrderCashback();refreshOrderForm();orderCashbacks().at(-1)?.querySelector("[data-order-platform]:checked")?.focus();});
 for(const id of ["order-close","order-cancel","order-close-bg"])$(id).addEventListener("click",()=>closeOrderModal());
 $("sale-open-order").addEventListener("click",()=>{
  const id=saleEdit?.orderId;if(!id||busy)return;

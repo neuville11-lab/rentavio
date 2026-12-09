@@ -24,6 +24,8 @@
 .order-attachment-preview{width:96px;height:80px;object-fit:contain;background:#f2f5f2;border-radius:8px}
 .order-attachment-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .order-attachment small{overflow-wrap:anywhere}
+.order-platform-picker{margin-top:0}
+.order-platform-picker label:focus-within{box-shadow:0 0 0 2px var(--rv-section-ink)}
 #order-modal [hidden],#sale-modal [hidden]{display:none!important}
 #sale-order-info:not([hidden]){display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 @media(max-width:600px){.order-heading-actions{width:100%}.order-heading-actions .add-button{flex:1}.order-line .sale-form-grid,.order-cashback-line .sale-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -231,8 +233,13 @@
       </fieldset>
       <template id="order-cashback-template">
         <div class="order-cashback-line">
+          <div class="sale-platforms order-platform-picker" role="radiogroup" aria-label="Plataforma de cashback">
+            <label><input type="radio" data-order-platform value="igraal" checked><img src="./cashback/igraal.png" alt="">iGraal</label>
+            <label><input type="radio" data-order-platform value="widilo"><img src="./cashback/widilo.png" alt="">Widilo</label>
+            <label><input type="radio" data-order-platform value="bestprice"><img src="./cashback/bestprice.png" alt="">BestPrice</label>
+            <label><input type="radio" data-order-platform value="other">Otra</label>
+          </div>
           <div class="sale-form-grid">
-            <label>Plataforma<select data-order-platform><option value="igraal">iGraal</option><option value="widilo">Widilo</option><option value="bestprice">BestPrice</option><option value="other">Otra</option></select></label>
             <label data-order-other-field hidden>Nombre de la plataforma<input data-order-other type="text" maxlength="70"></label>
             <label>Importe recibido<div class="money-input"><input data-order-cash type="number" inputmode="decimal" min="0.01" max="10000000" step="0.01" placeholder="0,00" required><span>€</span></div></label>
           </div>
@@ -247,6 +254,6 @@
   <div id="toast" class="toast hidden" role="status"></div>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
-<script defer src="./app.js?v=16"></script>
+<script defer src="./app.js?v=17"></script>
 </body>
 </html>
