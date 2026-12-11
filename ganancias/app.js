@@ -37,9 +37,12 @@ const purchaseShops=[
  {id:"adidas",label:"Adidas",asset:"adidas.svg"},
  {id:"sports-direct",label:"Sports Direct",asset:"sports-direct.svg",aliases:["SportDirect","Sport Direct"]},
  {id:"privalia",label:"Privalia",asset:"privalia.png"},
- {id:"amazon",label:"Amazon",asset:"amazon.svg"}
+ {id:"amazon",label:"Amazon",asset:"amazon.svg"},
+ {id:"aliexpress",label:"AliExpress",asset:"aliexpress.svg"},
+ {id:"zalando",label:"Zalando",asset:"zalando.svg"},
+ {id:"zalando-prive",label:"Zalando Privé",asset:"zalando-prive.svg",aliases:["Privé by Zalando"]}
 ];
-const shopKey=name=>name.toLowerCase().replace(/[^a-z0-9]/g,"");
+const shopKey=name=>name.normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g,"");
 const shopByText=name=>purchaseShops.find(shop=>[shop.label,...(shop.aliases||[])].some(label=>shopKey(label)===shopKey(name)));
 function shopLogo(shop){
  const img=document.createElement("img");
@@ -163,11 +166,15 @@ async function commit(next){
  }finally{savingCloud=false;}
 }
 async function update(bucket,item,id){
- const next=state[bucket].filter(x=>x.id!==id);if(item)next.push(item);
+ const previous=state[bucket];
+ const next=bucket==="sales"&&item&&previous.some(x=>x.id===id)
+  ?previous.map(x=>x.id===id?item:x)
+  :previous.filter(x=>x.id!==id);
+ if(item&&!next.some(x=>x.id===id))next.push(item);
  await commit({...state,[bucket]:next});
 }
 function hydrate(){
- salesItems=state.sales.slice().sort((a,b)=>(b.saleDate||b.purchaseDate).localeCompare(a.saleDate||a.purchaseDate));
+ salesItems=state.sales.slice(); // Insertion order; dates still drive the separate accounting summary.
  entries=[...state.entries,...salesItems.filter(x=>x.status==="sold"&&bookedOn(x)).map(x=>({id:"sale:"+x.id,date:bookedOn(x),monthOnly:!x.saleDate&&validMonth(x.accountDate),source:"Ventas",title:x.title,note:x.note,amountCents:saleProfit(x),status:"settled",fromSale:true}))].sort((a,b)=>b.date.localeCompare(a.date));
  render(); renderSales();
 }
@@ -512,7 +519,7 @@ function renderSales() {
   const source=purchaseSourceFor(x,ordersById);
   return [x.title,x.category,x.note,source?.shop,source?.account].join(" ").toLocaleLowerCase("es-ES").includes(search);
  });
- $("sales-caption").textContent=activeSalesFilter==="all"?"Consulta tus compras y las ventas de tu armario.":shown.length+" "+(activeSalesFilter==="active"?"artículos en venta":"artículos vendidos")+".";
+ $("sales-caption").textContent=activeSalesFilter==="all"?"Artículos en orden de registro, del primero al último.":shown.length+" "+(activeSalesFilter==="active"?"artículos en venta":"artículos vendidos")+".";
  $("sales-body").innerHTML=shown.map(x=>{
   const done=x.status==="sold", profit=saleProfit(x), days=saleDuration(x), noDates=x.origin==="closet";
   const dates=noDates?"De mi armario":["Compra "+formatDate(x.purchaseDate),x.listedDate&&"Publicado "+formatDate(x.listedDate),done&&"Venta "+formatDate(x.saleDate)].filter(Boolean).join(" · ");
