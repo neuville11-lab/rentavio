@@ -38,9 +38,9 @@ const purchaseShops=[
  {id:"sports-direct",label:"Sports Direct",asset:"sports-direct.svg",aliases:["SportDirect","Sport Direct"]},
  {id:"privalia",label:"Privalia",asset:"privalia.png"},
  {id:"amazon",label:"Amazon",asset:"amazon.svg"},
- {id:"aliexpress",label:"AliExpress",asset:"aliexpress.svg"},
- {id:"zalando",label:"Zalando",asset:"zalando.svg"},
- {id:"zalando-prive",label:"Zalando Privé",asset:"zalando-prive.svg",aliases:["Privé by Zalando"]}
+ {id:"aliexpress",label:"AliExpress",asset:"aliexpress.jpg"},
+ {id:"zalando",label:"Zalando",asset:"zalando.png"},
+ {id:"zalando-prive",label:"Zalando Privé",asset:"zalando-prive.png",aliases:["Privé by Zalando"]}
 ];
 const shopKey=name=>name.normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g,"");
 const shopByText=name=>purchaseShops.find(shop=>[shop.label,...(shop.aliases||[])].some(label=>shopKey(label)===shopKey(name)));
