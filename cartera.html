@@ -45,6 +45,12 @@ body{margin:0;background:#f2eee3;color:var(--ink);font:500 15px/1.48 'DM Sans',s
 .pc-formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:13px 0}
 .pc-field{display:block;color:var(--muted);font-size:.79rem;font-weight:750;min-width:0}
 .pc-field.full{grid-column:1/-1}
+.pc-cash-detail{grid-column:1/-1;min-width:0;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+.pc-cash-detail legend{padding:0 6px;font-size:.81rem;font-weight:750;color:var(--ink)}
+.pc-cash-detail .pc-note{margin:0 0 8px}
+.pc-cash-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:8px}
+.pc-cash-info{margin:0 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:.77rem}
+.pc-cash-info div{display:flex;justify-content:space-between;gap:8px}.pc-cash-info div+div{margin-top:4px}.pc-cash-info b{color:var(--ink);white-space:nowrap}
 .pc-status{color:var(--muted);font-size:.81rem;min-height:1.35em;margin:8px 0}
 .pc-error{color:var(--negative)!important}
 .pc-history-details{margin-bottom:9px}.pc-history-details summary{cursor:pointer;color:var(--green);font-weight:700;font-size:.8rem;min-height:32px}
@@ -113,9 +119,17 @@ body{margin:0;background:#f2eee3;color:var(--ink);font:500 15px/1.48 'DM Sans',s
         <label class="pc-field">Fecha de inversión<input name="investedOn" type="date"></label><label class="pc-field">Fecha de valoración<input name="date" type="date" required></label><label class="pc-field">Estado<select name="status"><option value="active">En cartera</option><option value="closed">Cerrada</option></select></label>
         <label class="pc-field">Total aportado (€)<input name="invested" type="number" min="0.01" max="10000000" step="0.01" inputmode="decimal" required></label>
         <label class="pc-field">Valor actual (€)<input name="value" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" required></label>
-        <label class="pc-field full">Cobrado o retirado hasta esa fecha (€)<input name="returned" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" required></label><label class="pc-field full" id="withdrawal-field" hidden>Fecha de retirada (opcional)<input name="withdrawnOn" type="date" disabled><small>Si hubo varias, indica la más reciente hasta esta valoración.</small></label>
+        <label class="pc-field full">Dinero recibido hasta la fecha de valoración (€)<input name="returned" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" aria-describedby="cash-help" required></label>
+        <fieldset class="pc-cash-detail" id="cash-detail" hidden disabled>
+          <legend>Desglose opcional</legend>
+          <p class="pc-note" id="cash-breakdown-help">Si conoces el desglose, rellena los dos importes (pon 0 si no aplica). Deben sumar el total recibido.</p>
+          <div class="pc-cash-fields">
+            <label class="pc-field">Capital recuperado (€)<input name="principalReturned" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" aria-describedby="cash-breakdown-help"></label>
+            <label class="pc-field">Beneficios cobrados (€)<input name="incomeReceived" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" aria-describedby="cash-breakdown-help"></label>
+          </div>
+        </fieldset><label class="pc-field full" id="withdrawal-field" hidden>Fecha de retirada (opcional)<input name="withdrawnOn" type="date" disabled><small>Si hubo varias, indica la más reciente hasta esta valoración.</small></label>
       </div>
-      <p class="pc-note">Incluye el capital devuelto y los rendimientos que ya no están dentro del valor actual. No los incluyas dos veces.</p>
+      <p class="pc-note" id="cash-help">Anota el total acumulado de capital y beneficios que ya has recibido. No incluyas dinero que ya esté reflejado en el valor actual.</p>
       <p class="pc-status pc-error" id="form-error" role="alert"></p>
       <div class="pc-actions"><button class="pc-button primary" id="save" type="submit">Guardar inversión</button><button class="pc-button subtle" id="remove" type="button" hidden>Eliminar inversión</button></div>
     </form>
@@ -180,7 +194,7 @@ function decode(row){
 }
 function renderMetrics(){
   const z=positions.reduce((a,p)=>{const s=latest(p);return [a[0]+s.invested,a[1]+s.value,a[2]+s.returned,a[3]+gain(s)];},[0,0,0,0]);
-  const labels=[['Total aportado','Aportaciones registradas'],['Valor actual','Última valoración de cada inversión'],['Ya cobrado','Capital y rendimientos retirados'],['Resultado','Valor actual + cobrado − aportado']];
+  const labels=[['Total aportado','Aportaciones registradas'],['Valor actual','Última valoración de cada inversión'],['Dinero recibido','Capital y beneficios ya cobrados'],['Resultado','Valor actual + recibido − aportado']];
   byId('metric-grid').innerHTML=labels.map(([label,help],i)=>`<article class="pc-stat ${i===3?'key':''}"><small>${label}</small><strong class="${i===3?tone(z[i]):''}">${i===3?signed(z[i]):fmt(z[i])}</strong><small>${help}</small></article>`).join('');
 }
 function renderChart(){
@@ -217,9 +231,10 @@ function renderPositions(){
   byId('position-count').textContent=positions.length ? `${list.length} de ${positions.length} ${positions.length===1?'inversión':'inversiones'}` : '';
   byId('positions').innerHTML=list.map(p=>{
     const cur=latest(p), g=gain(cur), roi=cur.invested?formatSize(g,cur.invested):'';
-    const metrics=[['Aportado',fmt(cur.invested)],['Valor actual',fmt(cur.value)],['Cobrado',fmt(cur.returned)],['Resultado',signed(g)+' · '+roi]];
+    const metrics=[['Aportado',fmt(cur.invested)],['Valor actual',fmt(cur.value)],['Recibido',fmt(cur.returned)],['Resultado',signed(g)+' · '+roi]];
     return `<article class="pc-item"><span class="pc-brand-chip">${brandIcon(p.platform)}${safe(p.platform)}</span><span class="pc-pill ${cur.status==='closed'?'archived':''}">${cur.status==='closed'?'Cerrada':'En cartera'}</span><h3>${safe(p.name)}</h3>
       <div class="pc-amounts">${metrics.map(([label,value],i)=>`<div><small>${label}</small><b class="${i===3?tone(g):''}">${value}</b></div>`).join('')}</div>
+      ${cur.returned>0?`<div class="pc-cash-info">${validCents(cur.principalReturned)&&cur.principalReturned<=cur.returned?`<div><span>Capital recuperado</span><b>${fmt(cur.principalReturned)}</b></div><div><span>Beneficios cobrados</span><b>${fmt(cur.returned-cur.principalReturned)}</b></div>`:'Dinero recibido sin desglosar.'}</div>`:''}
       <div class="pc-trade-dates">
         ${p.investedOn?`<span>Inversión: <b>${safe(short(p.investedOn))}</b></span>`:''}
         <span>Valoración: <b>${safe(short(cur.date))}</b></span>
@@ -271,6 +286,8 @@ byId('provider-options').addEventListener('click',e=>{
 });
 function syncDates(){
   const canWithdraw=Number(fields.returned.value)>0;
+  const cashDetail=byId('cash-detail');
+  cashDetail.hidden=cashDetail.disabled=!canWithdraw;
   byId('withdrawal-field').hidden=!canWithdraw;
   fields.withdrawnOn.disabled=!canWithdraw;
   fields.investedOn.max=fields.date.value||today();
@@ -301,6 +318,9 @@ function openEditor(p=null,refresh=false){
   fields.invested.value=current?current.invested/100:'';
   fields.value.value=current?current.value/100:'';
   fields.returned.value=current?current.returned/100:0;
+  const hasSplit=current&&validCents(current.principalReturned)&&current.principalReturned<=current.returned;
+  fields.principalReturned.value=hasSplit?current.principalReturned/100:'';
+  fields.incomeReceived.value=hasSplit?(current.returned-current.principalReturned)/100:'';
   fields.status.value=current?.status||'active';
   byId('editor-title').textContent=p?(refresh?'Actualizar valoración':'Editar inversión'):'Añadir inversión';
   syncForm();editor.showModal();
@@ -332,6 +352,15 @@ form.addEventListener('submit',async e=>{
   const snapshot={date,status,invested:fieldsNumber('invested'),value:status==='closed'?0:fieldsNumber('value'),returned:fieldsNumber('returned'),...(withdrawnOn?{withdrawnOn}:{})};
   if(!validText(name,110)||!validText(platform,60)||!validDate(date)||date>today()||!['active','closed'].includes(status)||snapshot.invested<=0||![snapshot.invested,snapshot.value,snapshot.returned].every(validCents)){
     byId('form-error').textContent='Revisa la plataforma, fecha e importes.';return;
+  }
+  const hasSplit=snapshot.returned>0&&(fields.principalReturned.value!==''||fields.incomeReceived.value!=='');
+  if(hasSplit){
+    const principal=fieldsNumber('principalReturned'), income=fieldsNumber('incomeReceived');
+    if(!validCents(principal)||!validCents(income)||principal+income!==snapshot.returned){
+      byId('form-error').textContent='El capital recuperado y los beneficios cobrados deben sumar el dinero recibido. Si no conoces el desglose, deja ambos campos vacíos.';
+      return;
+    }
+    snapshot.principalReturned=principal;
   }
   const oldDate = previous && !editingRefresh ? latest(previous).date : null;
   if (oldDate && date !== oldDate && previous.snapshots.some(s => s.date === date)) {
