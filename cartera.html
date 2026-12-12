@@ -51,6 +51,45 @@ body{margin:0;background:#f2eee3;color:var(--ink);font:500 15px/1.48 'DM Sans',s
 .pc-history-list{list-style:none;padding:0;margin:0;font-size:.81rem}.pc-history-list li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:5px 0}
 @media(max-width:720px){.pc-visuals{grid-template-columns:minmax(0,1fr);gap:0}.pc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.pc-items{grid-template-columns:minmax(0,1fr)}}
+
+.pc-top{background:#242f32;color:#fffdf6;border-color:#263235;box-shadow:0 10px 24px #26323514}
+.pc-top .pc-eyebrow{color:#bbdec7}.pc-top p{color:#d8e1da}
+.pc-top .pc-button.subtle{background:#ffffff0b;color:#f8f6ec;border-color:#ffffff30}
+.pc-top .pc-button.subtle:hover{background:#ffffff19}
+.pc-top .pc-button.primary{background:#dceede;border-color:#dceede;color:#214e38}
+.pc-top .pc-button.primary:hover{background:#c9e6ce}
+.pc-card,.pc-box,.pc-stat{box-shadow:0 3px 12px #39392a08}
+.pc-stat{padding:15px}.pc-stat small:last-child{opacity:.9}.pc-stat.key{box-shadow:inset 0 0 0 1px #cadccb}
+.pc-chart-empty{border:1px dashed #d8ded1;border-radius:8px;padding:12px!important;background:#f5f6ee}
+.pc-item{border-color:#e1ded1;padding:13px;border-left:3px solid #d5e0d1}
+.pc-item h3{margin:8px 0 11px;font-size:1.04rem}
+.pc-item .pc-amounts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:0 0 10px}
+.pc-item .pc-amounts>div{background:#f5f3ea;border-radius:8px;padding:6px 7px}
+.pc-item .pc-amounts>div:last-child{background:#eaf1e7}
+.pc-item .pc-amounts b{font-size:.84rem}
+.pc-item .pc-amounts small{line-height:1.15;margin-bottom:3px}
+.pc-item .pc-actions{border:none;padding-top:5px}
+.pc-brand-chip{display:inline-flex;align-items:center;gap:6px;border-radius:7px;background:#f0f3ea;color:#263e32;font-size:.81rem;padding:3px 7px 3px 3px;font-weight:800;vertical-align:middle}
+.pc-brand-img,.pc-brand-fallback{width:24px;height:24px;border-radius:6px;background:#fff;object-fit:contain;flex:0 0 24px}
+.pc-brand-fallback{display:inline-grid;place-items:center;background:#e6eee2;color:#40604b;font-weight:850;font-size:.75rem}
+.pc-brand-inline{display:inline-flex;align-items:center;gap:7px}
+.pc-filters{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.pc-filter input{display:block;width:100%;min-width:0;min-height:44px;padding:8px 9px;border:1px solid #cfd7cc;border-radius:8px;color:var(--ink);background:#fffdf7;font:inherit;font-size:16px}
+.pc-view-count{font-size:.78rem;color:var(--muted);margin:7px 0 0}
+.pc-trade-dates{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 5px}
+.pc-trade-dates span{font-size:.76rem;color:var(--muted)}
+.pc-trade-dates b{color:#384b42}
+.pc-picker summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 9px;border:1px solid #cfd7cc;border-radius:8px;cursor:pointer;background:#fffdf7;color:var(--ink);font-weight:750}
+.pc-picker summary::marker{content:''}.pc-picker summary::-webkit-details-marker{display:none}
+.pc-picker summary::after{content:'⌄';margin-left:auto;color:var(--green);font-size:1rem}
+.pc-picker summary:focus-visible{outline:2px solid #28644a;outline-offset:2px}
+.pc-provider-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:6px 0 0}
+.pc-provider-option{min-width:0;min-height:44px;text-align:left;background:#fffdf7;color:#273d32;border:1px solid #dce1d5;border-radius:7px;padding:5px 7px;cursor:pointer;font:inherit}
+.pc-provider-option:hover,.pc-provider-option[aria-pressed=true]{background:#eaf3e7;border-color:#abc2ae}
+.pc-picker-copy{color:#546259;font-size:.73rem;margin:5px 0 0}
+.pc-status:empty{display:none}
+@media(max-width:900px){.pc-item .pc-amounts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.pc-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.pc-filters .pc-search{grid-column:1/-1}.pc-item .pc-amounts b{font-size:.93rem}}
 </style>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script defer src="/ganancias/auth-config.js?v=1"></script>
@@ -62,19 +101,19 @@ body{margin:0;background:#f2eee3;color:var(--ink);font:500 15px/1.48 'DM Sans',s
     <div class="pc-visuals"><section class="pc-box"><h2>Evolución del valor</h2><p>Según las valoraciones que guardes.</p><div id="chart" class="pc-chart"></div></section><section class="pc-box"><h2>Valor por plataforma</h2><p>Peso sobre el valor actual registrado.</p><div id="platform-chart" class="pc-bars"></div></section></div>
     <section class="pc-card">
       <div class="pc-heading"><div><h2>Mis inversiones</h2><p>Registra por plataforma o por producto, sin duplicar importes.</p></div><button class="pc-button primary" id="add" type="button">＋ Añadir inversión</button></div>
-      <label class="pc-filter" style="display:inline-block;margin-top:12px">Plataforma<select id="filter"><option value="">Todas</option></select></label>
+      <div class="pc-filters"><label class="pc-filter pc-search">Buscar<input type="search" id="position-search" placeholder="Buscar por nombre o plataforma" autocomplete="off"></label><label class="pc-filter">Plataforma<select id="filter"><option value="">Todas</option></select></label><label class="pc-filter">Estado<select id="position-state"><option value="">Todas</option><option value="active">En cartera</option><option value="closed">Cerradas</option></select></label></div><div class="pc-view-count" id="position-count" aria-live="polite"></div>
       <p class="pc-status" id="position-status" role="status"></p><div class="pc-items" id="positions"></div>
     </section>
   </section>
   <dialog class="pc-dialog" id="editor" aria-labelledby="editor-title">
     <form id="position-form"><div class="pc-heading"><h2 id="editor-title">Añadir inversión</h2><button class="pc-button subtle" id="cancel" type="button">Cerrar</button></div>
       <div class="pc-formgrid">
-        <label class="pc-field">Plataforma<select name="provider" required></select></label><label class="pc-field" id="custom-label" hidden>Nombre de plataforma<input name="customProvider" maxlength="60" disabled></label>
+        <div class="pc-field full"><span id="provider-label">Plataforma</span><select name="provider" aria-labelledby="provider-label" hidden></select><details class="pc-picker" id="provider-picker"><summary id="provider-summary"></summary><div class="pc-provider-options" id="provider-options"></div></details><div class="pc-picker-copy">Elige una plataforma o añade una nueva.</div></div><label class="pc-field full" id="custom-label" hidden>Nombre de plataforma<input name="customProvider" maxlength="60" disabled></label>
         <label class="pc-field full">Nombre de la inversión<input name="name" required maxlength="110" placeholder="Ej. Cartera de fondos o nombre del proyecto"></label>
-        <label class="pc-field">Fecha de valoración<input name="date" type="date" required></label><label class="pc-field">Estado<select name="status"><option value="active">En cartera</option><option value="closed">Cerrada</option></select></label>
+        <label class="pc-field">Fecha de inversión<input name="investedOn" type="date"></label><label class="pc-field">Fecha de valoración<input name="date" type="date" required></label><label class="pc-field">Estado<select name="status"><option value="active">En cartera</option><option value="closed">Cerrada</option></select></label>
         <label class="pc-field">Total aportado (€)<input name="invested" type="number" min="0.01" max="10000000" step="0.01" inputmode="decimal" required></label>
         <label class="pc-field">Valor actual (€)<input name="value" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" required></label>
-        <label class="pc-field full">Cobrado o retirado hasta esa fecha (€)<input name="returned" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" required></label>
+        <label class="pc-field full">Cobrado o retirado hasta esa fecha (€)<input name="returned" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" required></label><label class="pc-field full" id="withdrawal-field" hidden>Fecha de retirada (opcional)<input name="withdrawnOn" type="date" disabled><small>Si hubo varias, indica la más reciente hasta esta valoración.</small></label>
       </div>
       <p class="pc-note">Incluye el capital devuelto y los rendimientos que ya no están dentro del valor actual. No los incluyas dos veces.</p>
       <p class="pc-status pc-error" id="form-error" role="alert"></p>
@@ -102,6 +141,15 @@ const validText=(x,max)=>typeof x==='string'&&Boolean(x.trim())&&x.length<=max;
 const formatSize=(n,total)=>total?new Intl.NumberFormat('es-ES',{style:'percent',maximumFractionDigits:1}).format(n/total):'0 %';
 const latest=p=>p.snapshots.at(-1), gain=s=>s.value+s.returned-s.invested;
 const providerKey=name=>name.normalize('NFKC').trim().toLocaleLowerCase('es-ES');
+const brandImages={"myinvestor": "data:image/webp;base64,UklGRjAFAABXRUJQVlA4TCMFAAAvNUANAAWtbdsMSfKGov/CYLeMsW3bnrVt28bYtmeO1rZts227lPE9B5UVXRUl1batZVvmeV7ck7tbckmQSe7uXADViU5ydyfBtVCtu/M9z5Er27ZpW22ue++zbdt2aNtG9EK/77b2XqP/E6BwD3E1B3g/qphmOtFA1oXOqEb+53MOcyVBFMZ+nqc0A7kWwLWU5/FjsIr/AQBByI1hMeeQ4QbigJBuCcS4LuOyihhgeSfLUSgUYSoA60sJolCsBfJwDYoApVH5UIKfq5GofICrOQDk5UE+IT8+4z9AEPLgP5rIjwbigMWICwlASKCxCCFHidKl6dJoSPxHBYIANkl0p5vQpWFApxElyuRfbuED4pzics7jKg5RAQjwA09zAau5jdfpACQKEhzkFAaASFTp6LZu7d9vZnyj9WTfSacDhvvpyQouI8BZePDgYxZfkIxazyC8ePDhoRcX8XcUQBXDGcY/GEiURG3cOCPwtJ7Y9At0gdFkB0H6EmIe26JO8TyTCTOd2+hPlGVs5BB3Mwwvi6JqgRRXcDb7MNBa6+CJZWdm9X824/XF04H8T3aTnYSIcim1AEAxy+lFH6I8QhsA8Blj8bMGgJcIs5oYGUj0fDRv+oCnS5ZemFU/rFG7LpEIYhJgBL8AGgD4miH0YT6tgCAA7CXCHJqAWqbQh2/IRK/ff3Cp7+369dumAdkFxMjDeWhAEABSUecR4DlAEAQB/mckQ/gDgEfx8wQAQKKiIjtSNHZi8vXNQ55u+GF6B4QWMmZXA+5X4WM7IAAA1DCWvvwIwNf0ZSZ1AIAoSbQBjq5aFnhz4IqjaxL9BgQQMN2Jh6vIcCU+tuJWzRj68hMAcc4hwAtRAOB0E043QSbZd+LS4zvDr4+dWrEYEDDPngD7o4JchwAgUdKK9P3MxUPvn5p8+Wjx6NlON6FLkyiJsqSQUYygEAAaKtiydlPkxaX7Du/RpTkxIVESBXY4CNfhZw8ANKTGobPOOXK834Ob7yxcjYA1GniVKMuIA6muwZvLdwy58mjR6SuNQ2eSkSjoYrZ+BECAZubQj68ASPaZenDX2cCr91tWnwCygwU1jKUfLvAMPXkSEPX3xFUzT7wafuv9b9PXAEIikXJWzRj68j2Q/hP9mEpDBo6uPNbv0sfr9t2K958OCNgwit58BwgAQpLzVURezZ7qM3ndlit9T399Yf4+yOIOunE5Ga6iJ1sA11qGEeEbXOCwnC231X+/j1k+Y9e7xRvfVg1dREUCUle+YCb7cBN2M55PcItxDUuoxK0m+4Vt3Nb6kSl7x65+/9yCs1rjH2poaLoCbQhu4FAPZOygGciY8L85Zt005dySpc+/GLkZJCsbuaUF+apbvWjCk9snX+zspjld09Eso6GHnk19ziwe8ebMkMOgS4nQOno6Yg1N7c951/++e7lb//VfJlESIUfLgPT6t63nfHqy5suZZDfplIYBAzo6OrhLlA2I1Nr+/uD57+5/+nkLOKVJjBjQEcRFo4khWIBRcvz905LXPm2O1ekIgo6ODu46Kk4TYCGNkyVZAAiCGAjN/A8IQs6onV//+BMdTZcyg0I+wwYy9AZ6IUkUmH/OQWzI5iGuAiAPNNcSpgz7BCgngGIN9mlgLQqFn1LA+kICKApQnEMc2zpZiaKAAhSKG4hjkaCBODegUCgKUCgUqynFHoASzkGRQRFiDcWkCQBC1jQ6Kk0oYS0hFAYKRYCrOcTn/EsDMRxyEKeZQj7nEFcSROEOAA==", "trade republic": "data:image/webp;base64,UklGRpYCAABXRUJQVlA4TIkCAAAvNUANEFXI2bbNkKw6tm3bto1QkW3btn1OpMy2fUL7pLZd8wTTXdNTvT+gqjpCjrZtxx59WYCTKqWT3s4SsgFjJUlpG7WdVBnbnqls8zfOCTD+FNPBJKc84jVf+S1DRIgRT9BGMiT/8JXXPOKUSTopFkHCtLDFD2ho2aJVjXwWSDhNI0u+ApXcg8bco9LHyZfQmpdUelDAQ2jOQxPHCrS3xhhaSepnaTNkyAOEkANDGX/DYCj7P4BQWhbDwYI8Hw7O8zwc8oX8qMt3N+0hqfCRX0HFKEnP7NJHeanVANWIUBA/XTNVEw2Mct53Hm+dMlkDWQnW2gaUCMl4Qt+cN15lqQjxFY1zzAWrdVWQ4Ksm4yTVPjlluPKEwNVIklaapSQhmWqknXJNgjYJRilRTaHIoIZF9Cuumy0eQhJ90qljlvOuWKqxDDxyamGuy76D++Gy3aSkZNTYQrc5z7sWaa2RofZ6wTn3yHY9lSDUgMBryqyFVR5w7rcLxqqrpkFO+AnxbxwyWi0ZCdbaBgKTDnsM7oeThilL8CxtqH1OWaStPATf4Jz77LB+ShICT8IURdhkJqEmIRxRSlSDmkzrkkV9KyjJNMmgUlFKpaxednjqP6cskzIeRCZNLHbNLeu0lplHPh0sddM3SJgYoYSyaGWV+2IQ/9BqnbU0zhGvIFBC/FSJqSW7DjZ5AlrKX3xQkU56DrrKD/K5is484ywcEXPhkPP0hON/L8X8DgO/rQjYDgNbIjA0ENfPUC8CY5jRj2ljjCGHm7pFNs5QJJ/rxXOKRODtuKpTRJHxJ5MRIrpEDBsRKFPNOh91sKxRZRKmkHYG2eCKfMYry1f5LUBjecUzrkQM0U6hCPwBAA==", "equito app": "data:image/webp;base64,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", "wecity": "data:image/webp;base64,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", "urbanitae": "data:image/webp;base64,UklGRtQCAABXRUJQVlA4TMcCAAAvNUANEAflJpIkR8o+Yb39/BE9Fq3/bpuG48i2baP3fQ8xfKOQf0KmyshztttIkiQle/ekBzAT/wWQbrfdxratKuc+nfnuHfw2KJuIFqiAlMy/y7Oo0un1FWeijahEGyZHHPoFRGkg1WqVM1oak1ir0JESIhhEkEIGgKOAVAILWRIJ8oGnARqN8jBBkBOmNoqCJkFoSoiCURySAAEGBnmAEKAChAI1JxAIBp7kEAEIsAhwAVAgwQrwD4YEdAHKJgFEgEBBBAEBBAEB4z/LrU830shWPg0mS4zFd5QlahLmwcNaCcYxytiiY79aw9RFPTpsHuUy9X/WsM5J6+pTfOHJJu7a7wBUQYCqBFNZZn5kibS6HR5ZEnXZyakoTHHsYdj1tpyO64yUMfjA/xjz47zk8/uzh+ufPJ3H9ynX35TTfOz38jaQdm17IjXu7u7uDgN5cTJ4kaTN+tZdoe6O1N3l/a2Tyc6k3k8R/Z8A/I/22G7DuidP7XzdrGEYxtCAc+kesAZuR9CxCwCA9P/RXNq5UVZdsRmv2dHrgYAQ/tDaK61OLgiQMk+WRrHtAmyX58/p89ADiqFcfWqZCm/4pk0PVTHHX2vTT1Ro/xtt6kyV5c632hQKFe+zKG2Sp6lCIAO1wVt7iU34xXuNvtz1eZcJMUWo5AI6cV/tXacd4onKyVGYqHr0CZWPy/wv1S52mRY6htaEg4c2PmOESUzCW6KVUhhYl+skjsb1mhaymKZ0LyDhz51738It4Cn9qJC2QCUi2zl8EJSAt+CyTepVDlZiHHHhwByVgL85c//Xb28P37zCQep9+tkFzA/JgPv72ho6RgImSOnSWXQzoVHIAChjuwjYhnPQ3TMrwkY9/OSDS5h4LUgiYsHifej6etFMwFRiodXN76jj6cdTXLBlSukyF8NN2+uo68bOnZr67oHB1vKtUzH4HysA", "hausera": "data:image/webp;base64,UklGRt4IAABXRUJQVlA4TNEIAAAvNUANEAm0bdsGkrPZ/z9c9IeI/id/OCDljmQT3GZngVZ5C8aRJLUZvAd5n39sepIEOaiJJCnqIiI8BfwR/oUgAQkIIGDbSJKiOjDRvvwjvGcw+p8wfjbMfBcA8ByRNfH+HljEmFxhI/97K6MrtaSJnk1wTNvfAsSFBmhjCjAY6NjWpkhy3heZlRGR3cM8YkZvZEuu9qdtyGeWpQUwM2NTNWTGZ2RDdYm9KCq2tS3bm33dbxhVbWQda5pBXIfDnV5VFTMz/f+f5Pve97noRrat2nbGWHvvez+IGXyFpyRU8jEDeWQpAOXANtNnhnP3mnStbTu2R8f9KnYqYxtSZhNU2k4q27ZmprRt27Zt2/i+vN/zTACI+v8xb35f3f/HDyXo/Al466vm5s9jLtkzrId4q7fDTS4CHywbv72Zbrq3Q3GnpioKpYx9/uqAReCtJeuQfK12SWragMp24mO/HGTpUt167bfoEF0qSxrbBIADgbazYr/kZSzR/I+/o1vWSYuCbhSMAAqgak76SXUOsTT5ufdzfw1JFwkyOKKhCHAg4QiRRXccfTpHvyVZ/+q/HJdpLdGLVFUCwOAgEA2ARB/0sIYiHklLceuFT+rs5R3M2CHU1iAFXnBKrBL8ESAEtT+iP5AXciutq7QET7/5cZ90wT7NWodurIkAglK18MAqF5c+nPhxIhAQF9LSKhvSqpyPdmpnvruRz/3jfm1zI+nCACAAT2mKe9quLyiYF59M+S1F1BWxmhVd0R2RSo4z8ildf/RmzLLKwPWKUUDgSBGkxs0eLidcAAH2oy8tm6auiBQbsUgUoV2XIrfKU9l4YqRaRIJhQAicEgY0vfPH3eKcHQhXkAIag/JTrrYpSkHs1okUdI0YRCnitcQpxAuKbllFJZETgBUlQpZSv23Wk1vX3VuEHugGEQKgaLezYflQsW7pt6GDFNSYSINoSyE37XZhv10n5/hPNlKkBFQe1XbKaPza9rKO892Pt7NyyR5kQVFJQN12DUcu/uG4Oj8NA1OQp8W0NJFsMZEhh//zk+fdBfHfjV5fcmpyhgQphQJoppTFXweZq8GNG703eWNG2B5oAVQKoJ2rqFeB5ZfmSZ09j35aSsvTki1v6LUserSzWzMt5PqjjpyOZEcSsUiNJBg1yt7ef5Xr2QLUjeOloDtDQIUcCAwqAPD1/tPHy0Of3rd+fUoTadrKEWJmGRcvl+Vy8PrJLn73JM9QpXQkbRW1Gm1hlZL8XLATqPWnnmOWGSIaEELkCPB0WSv4NvTp4rCe3b2+kdK0bjYrAqg1DfqNYi8Br57k5q3/c5PuNCup1VaztFZbdbaNbebvNk8Atdbbr8bvw3XakDUSQJgUUJVuZfXXQK3gh6/mWPtjn78bt2GW5hEVQW1Ng7w5jovAayfA7oRUkggJGkqEAq1Nx1sPXkjfzvnDyVPr/Gn5vU+z7QmUkEoa6DDGUjj5melRQK31mX9+/e7Z9vfvp80mhq0AjqgErWlMXimyCLx9nG8fVDbaMiiNsVGCOopRK2sLTXlzjxsXL1SgBWoFLbjvuY8+fAofsRS8jfKhGSbg0CsPPyg2ZhavwDurPfSjxk0AFeAgmg7Ui6xjEXjvKNDOd97cR+dgtFfsrTgQ+9pesSdZR+XZXuW9FyjXAjgU5AocNxt2La91evJj3PczikIAOKKKWYb1+PptLAX/HgHu2VyX63czzFPm2k5jR8xt80Jr6I6lO6osKWHHYce/cuOZmJO1TqMlP8MTnyTf8fsORyVFhGhMo+O7wdPp4OUjwIoN3La3nWzB5oqttW1qW000a+j3JR1L2ilN3toi+O11uUPq0JscdCc9/M3F1b+aUwgopJTsrmQqeOiI+gfO/wEbkQJXpl/vXHd+J2578hQNGwSedlh6/O0gfAE38T54/Ibx9DAOLm90wf+TK9CfIp9afw5opM9vTXdeoj8NnqAKkdn1dABH/97+dCPbVmQArMQ5u3A6IEwQoE6TF85fNs2rby15/POXp7j/w5uZgtwWrr8Q8fYb/4ZtXTDBm9Je+r3kM4DqYDPTllYICBkCvhnP1MfYSZ7dVv9tb1DDVYjO72rIpMACostk7/lMmn25F4csFEgQoCnydh46XD0bOMENeW95RzoGAVDLMWxVRIhmloL3fr39tO8xNrd+aZ68v59hbFOCan2pBUeuBAFGbbLedwbNPWjL+ZEQOQAogKD4xvUhk6velNeUDqUDkABwpzlIgXZW9ZTjKeCY4Pu9ctU+slKBEPSFKgACoHG2ic5L15U9FSXQkkkBQKEhTfCm2YG4VIEKudMBSAkZhubDcJ03j1P391xzUF6ebefJZV2IZtAErhACF03LhCXPiQjhSEBlEKia1EhdVUUmIBRjBxnGzjTYZ4Fjgx/FnWUd65vt6nB6aBuuQhoAASGYyEk5UAKKAIABINKKyRU3JIgUFQFgagRBO2XYx437v7x71fEqeFCLB5vpnc2ch2o9B0AAgtHQOj8ZdrpdaABRAaCqEjjVm7x98V2na1JSEtEC1BhEk1YeZXu8Efx3ggouU2vN2owjedDnooDIHRSzy43S78AKTaU3tsbuDgtINy4IAIGLMEtY/WY671usSgYuGWk0zgypSaNNAaSWjF7ovtbWNvAVcGJw3cU5zbyZl26NU6NGm8BE1WRQigEQuFF6QeBChCAQFAiGlYEAkBhtCE9QEQW6Ui9q/v1tCegAC3x0XvhsLf1LDoZuEC0IoFaC6kIgsiAC3BABCAcEAoPAAaCAQiliurLxIegAi2xOlB10tq4QOFJlAEgIDACFwEQAUKwACtIgKqCSoAAqSkBqagks9Jtz/mwXH3QZGlDCpMoAIBQYACqgrirCFXA0AggZpP7pevl4MeCfYeXi7lpd08wYAThQYQIQQFWCFguBAagCA1AhCQKAyoHACZSDXu4It3xqMRU8YE+mHxxXl3kYQwIBUSEIKFZUABFFAJSShqBAQACJWitE06H1ePu0LgF/L6iCZ8ES4D91AA==", "domoblock": "data:image/webp;base64,UklGRtAGAABXRUJQVlA4TMQGAAAvNUANEDWHgrZtGIc/7B0METEBnhX6YrQ55dTa9sjNO1HpH01UzpFAnKCccxaB2AmDMAjzpn9+EXjbrURFUNyZkM9CcGlSJiEwjr0JmIZLMTAnVQtDGNyZhI/RREABAIBgM9s2b9u22ezG5mQ72Tarbdu27QmQG23/KivHz1l3d3ffxd3d3d3d3Z2y9fCvAq2BiBoYYm3AO7jZDiXoD8lJmS2BlCH7R9SwBZBrevPbxRkaoACqoANSuqABwhtSBDkluOU3ogIKgCBJsmnrzrF9zvPns/Xt/S/qSxAAgGyjpPu3bdu2bdvbXRXbtvs/Abzn59hj/prCqsam5rpWriuaK6ob0meMO3glC5ApcmKUhSQ5aVVWnzZmDTn+T+uS4jQ+88jkbyHlgQ93I6ex25nyt8Kj6DQ8e5djPTwJ9r0VZ7ChRo+EFlClAAUDPmjCM/4VxS6SoA8sgMUggWCM4Q5/quATp2iBHpBFepHwQu9rTWFcIeVPwZs2Ca0S359U+oBjPe4aSjJier7GeE1t/Nr1icI1inRVvEJzXxYBAA1pHQUZ2WVi1FpGYs/vZGTs9dsPsmiUWZRh16qWuyxKRXHXkuRtWbLH1luxPyUJODJIK+i4SGK8XtIJh0UJCZkIweFMxbo6Oe7ibdk/cv46jZRKaMgzsURlG+YPgp7bDEpECM6TpkVtcszN25EkhSNdaiWjtEzKjEYmFFibVlmciBG3LOiQY67etqxwYHIVkdNQQQO/4z87rczhWITg7KmaAxiE5Q98JFKlXrHt6DOVscMUylDjUKyTdiRQpV6h2eAvVTCHUeU0uCyQkEUx1WUoSdVbHI72BSObb7DHinarerxgUoaMhGWEdmo3aq4hhQYdDyYmFJkGLXNYiP+iZZRmrFDNhv8LreRyYiITpR7kc4KGOWUkiA58dhfvgB1WTRfMYRSdsGQ00DLbrpVYIr2Or6LAQCKj0Y8fau4LJGJxzOPojoKGyUI06pcEGgGAnPrpjMQySUOKQPn/w1yBH2Ur6rO8XSk+x8UikatQx8l72/G3hroANEr1wkoXNBJpFChIvV5IV8xnuUBgz5zKFigc6aBjwp6qyVX4nctKRmk4jRyKbCgyNqlWEaAhSWQ81yAORSdqG/fzLQY/biuqsMdBLMPhmzajr/aTj5piDzpqUfpLCYF7DdmC+B0XDnS6og/sRlZQvw6ULPA4qdjKV7yWf2+WBk8iCRAoG4Qdcly+ws2H/5oO8latEQACSDajxTLtc6JVaSrmMSjFsPvS4JKSBF4nZjJ6RS8tAIlH8YtCg7XMvVWVABHA991WTmZCw1wABjKLMKKJjkb6A+x5DoDN2sz3YJtSyQ7AWu4mMunzgka6lxDCAo7iGeo1O5t5mRq/Xxyw3Ok1Pe54+9BkkLdovUoAgM4TJfWjGRu63ln03L/+q3HdV9Pqj5ZVH+2zLxN95+fewCKEWQx0uH2Y+zS68qNzwnGh9eSpOPhpMXkdtNxf9DK49be21/TUJHUap8gIJPIEfvppevNP/ejdatPRh1FqX/TSiGd44Gp//WfT9PNU6/GLirsYFYcTujzerHzvmPc0aFUKDVlZKlcdTuw5vVjy0jf/adBleaLLIYITtTzhsFA/cLF7BAMAVCIRn/00uuG7IV7gTxIipf53/cTj3D8Z8WFH8h/QcnvicXbLb3W+949DCSrF/vfc69CU00y7u3uB+Dt5oufG5OP0tt+qbPtPo+wvItEEj1qvzn8ZHLbd0HETAwBWUC9b83Ovw2s+WiIJJQFEBAxKbzF6W/PZ+jaUKApyGIDoKl6NPyyteO86a9NyLYjz/sX+raRiN9Lo7erq9/aJh/nOd1fJUgwFNJahFuPXUdvV9V9NEw6LpcHvMbxnwXncXCV/VIbJDszV/Ljt8va/yjUfzSM3q/1m+0PWW4te+jZ+N6x6b2s5fuVxQgAIIjxVyT5Hd8P+rgRARV2/p7rcX43arE09Ts04jU09TY0/LPWanqVLUSdMDCIGp3HdW7LL0p20XyoDosuZpJZr/7s/nPWf7fWcnjQfvbsd/xpE9XdmCpaVyEDHa7XOJQCFsscyHHyUkaBCowzEdWfiiAMB2SZujTKXZezdpt7Y+AZHjuJ8A72rrhT+8GHkxySSZ2CXqEdhta4S3tEM1wcWwgjZ2HxUBw8Y+wceiz5DDplYV+cXgsEApBgBfkGM3m3Mm+fmi/Vt/Vp/r7man+a9uaePaJXwhgTLdQmesYhqaRaTYlPsir3fOX4UO2JF9DmFjp8j/czy/7aKHe12i26HAddch916XXxbYfQzZE1Aeb8B"};
+const brandIcon=(name='')=>{
+ const key=providerKey(name), url=Object.hasOwn(brandImages,key)?brandImages[key]:'';
+ return url?`<img class="pc-brand-img" src="${url}" alt="" width="24" height="24">`:
+  `<span class="pc-brand-fallback" aria-hidden="true">${safe(name.trim().slice(0,1).toUpperCase()||'＋')}</span>`;
+};
+const brandMarkup=(name)=>`<span class="pc-brand-inline">${brandIcon(name)}<span>${safe(name)}</span></span>`;
+const words=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es-ES').trim();
+
 const table='rentavio_portfolio_positions';
 const bucket='rentavio-cartera-oauth-in-progress';
 const form=byId('position-form'), fields=form.elements, editor=byId('editor');
@@ -123,9 +171,12 @@ function decode(row){
   const p=row.payload, snapshots=p?.snapshots;
   const sn=s=>s&&validDate(s.date)&&validCents(s.invested)&&s.invested>0&&validCents(s.value)&&validCents(s.returned)&&['active','closed'].includes(s.status)&&(s.status!=='closed'||s.value===0);
   if(!p||!validText(p.platform,60)||!validText(p.name,110)||!Array.isArray(snapshots)||!snapshots.length||snapshots.length>120||!snapshots.every(sn))throw new Error('Un registro guardado no es válido; no se ha modificado.');
+  const investedOn=p.investedOn===undefined||p.investedOn===''?'':p.investedOn;
+  if(investedOn&&(!validDate(investedOn)||snapshots.some(s=>s.date<investedOn)))throw Error('La fecha de inversión guardada no es válida.');
+  if(snapshots.some(s=>s.withdrawnOn&&(!validDate(s.withdrawnOn)||s.withdrawnOn>s.date||(investedOn&&s.withdrawnOn<investedOn)||!s.returned)))throw Error('La fecha de retirada guardada no es válida.');
   const dates=new Set(snapshots.map(x=>x.date));
   if(dates.size!==snapshots.length||!Number.isSafeInteger(row.revision))throw new Error('Un registro guardado no es válido; no se ha modificado.');
-  return {id:String(row.id),revision:row.revision,name:p.name,platform:p.platform,snapshots:[...snapshots].sort((a,b)=>a.date.localeCompare(b.date))};
+  return {id:String(row.id),revision:row.revision,name:p.name,platform:p.platform,investedOn,snapshots:[...snapshots].sort((a,b)=>a.date.localeCompare(b.date))};
 }
 function renderMetrics(){
   const z=positions.reduce((a,p)=>{const s=latest(p);return [a[0]+s.invested,a[1]+s.value,a[2]+s.returned,a[3]+gain(s)];},[0,0,0,0]);
@@ -135,15 +186,20 @@ function renderMetrics(){
 function renderChart(){
   const host=byId('chart');
   const dates=[...new Set(positions.flatMap(p=>p.snapshots.map(s=>s.date)))].sort().slice(-60);
-  if(dates.length<2){host.innerHTML='<p class="pc-note">Guarda valoraciones en dos días distintos para ver la evolución.</p>';return;}
+  if(dates.length<2){host.innerHTML='<p class="pc-note pc-chart-empty">Guarda valoraciones en dos días distintos para ver la evolución.</p>';return;}
   const points=dates.map(date=>({date,value:positions.reduce((total,p)=>total+(p.snapshots.findLast(s=>s.date<=date)?.value??0),0)}));
-  const yMin=Math.min(...points.map(p=>p.value)), yMax=Math.max(...points.map(p=>p.value));
+  const low=Math.min(...points.map(p=>p.value)), high=Math.max(...points.map(p=>p.value));
+  const pad=low===high?Math.max(100,Math.round(high*.05)):Math.max(100,Math.round((high-low)*.08));
+  const yMin=Math.max(0,low-pad), yMax=high+pad;
   const time=p=>Date.parse(p.date+'T12:00:00Z'),start=time(points[0]),end=time(points.at(-1));
-  const x=p=>16+(time(p)-start)/(end-start)*568;
-  const y=p=>yMax===yMin?94:166-((p.value-yMin)/(yMax-yMin))*144;
+  const x=p=>88+(time(p)-start)/(end-start)*496;
+  const y=p=>166-((p.value-yMin)/(yMax-yMin))*142;
   const path=points.map(p=>x(p).toFixed(2)+','+y(p).toFixed(2)).join(' ');
+  const ticks=[yMax,(yMax+yMin)/2,yMin];
+  const compact=new Intl.NumberFormat('es-ES',{notation:'compact',maximumFractionDigits:2});
   host.innerHTML=`<svg viewBox="0 0 600 184" role="img" aria-label="Valor registrado desde ${safe(short(points[0].date))}: ${fmt(points[0].value)}. Último: ${fmt(points.at(-1).value)}.">
-  <path d="M16 166H584M16 94H584M16 22H584" fill="none" stroke="#deded1" stroke-dasharray="5 6"/><polygon points="16,166 ${path} 584,166" fill="#e1eddf"/><polyline points="${path}" fill="none" stroke="#397359" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  ${ticks.map((v,i)=>`<text x="79" y="${29+i*71}" text-anchor="end" fill="#546259" font-size="16">${compact.format(v/100)} €</text><path d="M88 ${24+i*71}H584" fill="none" stroke="#deded1" stroke-dasharray="5 6"/>`).join('')}
+  <polygon points="88,166 ${path} 584,166" fill="#e1eddf"/><polyline points="${path}" fill="none" stroke="#397359" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
   ${points.map(p=>`<circle cx="${x(p).toFixed(2)}" cy="${y(p).toFixed(2)}" r="3" fill="#397359"><title>${safe(short(p.date))} · ${fmt(p.value)}</title></circle>`).join('')}</svg>
   <div class="pc-axis"><span>${safe(short(points[0].date))} · ${fmt(points[0].value)}</span><b>${safe(short(points.at(-1).date))} · ${fmt(points.at(-1).value)}</b></div>
   <p class="pc-note">Usa la última valoración disponible de cada inversión en cada fecha. Las que aún no estaban registradas no entran en ese punto.</p>`;
@@ -152,28 +208,34 @@ function renderAllocation(){
   const totals=new Map();
   for(const p of positions)totals.set(p.platform,(totals.get(p.platform)||0)+latest(p).value);
   const items=[...totals].filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]), sum=items.reduce((a,[,n])=>a+n,0);
-  byId('platform-chart').innerHTML=items.map(([name,total],i)=>`<div><div class="pc-barline"><b>${safe(name)}</b><span>${fmt(total)} · ${formatSize(total,sum)}</span></div><div class="pc-track" aria-hidden="true"><i style="width:${total/sum*100}%;background:${swatches[i%swatches.length]}"></i></div></div>`).join('') || '<p class="pc-note">Las plataformas aparecerán al registrar un valor superior a cero.</p>';
+  byId('platform-chart').innerHTML=items.map(([name,total],i)=>`<div><div class="pc-barline"><b>${brandMarkup(name)}</b><span>${fmt(total)} · ${formatSize(total,sum)}</span></div><div class="pc-track" aria-hidden="true"><i style="width:${total/sum*100}%;background:${swatches[i%swatches.length]}"></i></div></div>`).join('') || '<p class="pc-note">Las plataformas aparecerán al registrar un valor superior a cero.</p>';
 }
 function renderPositions(){
   const filter=byId('filter').value;
-  const list=positions.filter(p=>!filter||p.platform===filter).sort((a,b)=>latest(b).date.localeCompare(latest(a).date));
+  const query=words(byId('position-search').value), status=byId('position-state').value;
+  const list=positions.filter(p=>(!filter||p.platform===filter)&&(!status||latest(p).status===status)&&(!query||words(p.name+' '+p.platform).includes(query))).sort((a,b)=>latest(b).date.localeCompare(latest(a).date));
+  byId('position-count').textContent=positions.length ? `${list.length} de ${positions.length} ${positions.length===1?'inversión':'inversiones'}` : '';
   byId('positions').innerHTML=list.map(p=>{
     const cur=latest(p), g=gain(cur), roi=cur.invested?formatSize(g,cur.invested):'';
     const metrics=[['Aportado',fmt(cur.invested)],['Valor actual',fmt(cur.value)],['Cobrado',fmt(cur.returned)],['Resultado',signed(g)+' · '+roi]];
-    return `<article class="pc-item"><span class="pc-pill">${safe(p.platform)}</span><span class="pc-pill ${cur.status==='closed'?'archived':''}">${cur.status==='closed'?'Cerrada':'En cartera'}</span><h3>${safe(p.name)}</h3>
+    return `<article class="pc-item"><span class="pc-brand-chip">${brandIcon(p.platform)}${safe(p.platform)}</span><span class="pc-pill ${cur.status==='closed'?'archived':''}">${cur.status==='closed'?'Cerrada':'En cartera'}</span><h3>${safe(p.name)}</h3>
       <div class="pc-amounts">${metrics.map(([label,value],i)=>`<div><small>${label}</small><b class="${i===3?tone(g):''}">${value}</b></div>`).join('')}</div>
-      <p class="pc-note" style="margin:0 0 8px">Última valoración: ${safe(short(cur.date))}</p>
+      <div class="pc-trade-dates">
+        ${p.investedOn?`<span>Inversión: <b>${safe(short(p.investedOn))}</b></span>`:''}
+        <span>Valoración: <b>${safe(short(cur.date))}</b></span>
+        ${cur.withdrawnOn?`<span>Retirada: <b>${safe(short(cur.withdrawnOn))}</b></span>`:''}
+      </div>
       ${p.snapshots.length>1?`<details class="pc-history-details"><summary>Historial de valoraciones</summary><ul class="pc-history-list">${[...p.snapshots].reverse().map(s=>`<li><span>${safe(short(s.date))}</span><b>${fmt(s.value)}</b></li>`).join('')}</ul></details>`:''}
       <div class="pc-actions"><button type="button" class="pc-button" data-valuation="${safe(p.id)}">Actualizar valor</button><button type="button" class="pc-button subtle" data-edit="${safe(p.id)}">Editar</button></div>
       </article>`;
-  }).join('') || '<p class="pc-note">Aún no hay inversiones en esta vista. Pulsa «Añadir inversión» para empezar.</p>';
+  }).join('') || (positions.length?'<p class="pc-note">No hay inversiones que coincidan con los filtros.</p>':'<p class="pc-note pc-chart-empty">Aún no hay inversiones. Pulsa «Añadir inversión» para empezar.</p>');
 }
 function render(){updateChoices();renderMetrics();renderChart();renderAllocation();renderPositions();}
 function gate(message='',enabled=true){
   available=false;
   byId('quick-add').hidden=true;byId('workspace').hidden=true;byId('login').hidden=false;byId('signout').hidden=!user;byId('google').disabled=!enabled;
   byId('login-status').textContent=message;
-  byId('metric-grid').replaceChildren();byId('positions').replaceChildren();byId('chart').replaceChildren();byId('platform-chart').replaceChildren();byId('filter').replaceChildren(new Option('Todas',''));byId('position-status').textContent='';
+  byId('metric-grid').replaceChildren();byId('positions').replaceChildren();byId('chart').replaceChildren();byId('platform-chart').replaceChildren();byId('filter').replaceChildren(new Option('Todas',''));byId('position-status').textContent='';byId('position-count').textContent='';byId('position-search').value='';byId('position-state').value='';
   if(editor.open)editor.close();
   form.reset();fields.provider.replaceChildren();editing=null;
 }
@@ -196,10 +258,31 @@ async function acceptSession(session){
     available=true;byId('quick-add').hidden=false;byId('login').hidden=true;byId('workspace').hidden=false;byId('signout').hidden=false;render();
   }catch(e){if(generation(ticket))gate(e.message,!user);}
 }
+function syncProviderPicker(){
+  const choice=fields.provider.value;
+  byId('provider-summary').innerHTML=choice==='__custom'?brandMarkup('Otra plataforma'):choice?brandMarkup(choice):'Elige una plataforma';
+  byId('provider-options').innerHTML=[...fields.provider.options].filter(o=>o.value).map(o=>`<button class="pc-provider-option" type="button" aria-pressed="${o.value===choice}" data-provider-choice="${safe(o.value)}">${brandMarkup(o.value==='__custom'?'Añadir otra':o.value)}</button>`).join('');
+}
+byId('provider-options').addEventListener('click',e=>{
+  const option=e.target.closest('[data-provider-choice]');if(!option)return;
+  fields.provider.value=option.dataset.providerChoice;syncForm();
+  byId('provider-picker').open=false;
+  (fields.provider.value==='__custom'?fields.customProvider:byId('provider-summary')).focus();
+});
+function syncDates(){
+  const canWithdraw=Number(fields.returned.value)>0;
+  byId('withdrawal-field').hidden=!canWithdraw;
+  fields.withdrawnOn.disabled=!canWithdraw;
+  fields.investedOn.max=fields.date.value||today();
+  fields.date.min=fields.investedOn.value;
+  fields.withdrawnOn.min=fields.investedOn.value;
+  fields.withdrawnOn.max=fields.date.value||today();
+}
 function syncForm(){
   const custom=fields.provider.value==='__custom';
   byId('custom-label').hidden=!custom;fields.customProvider.disabled=!custom;fields.customProvider.required=custom;
   fields.value.disabled=fields.status.value==='closed';if(fields.value.disabled)fields.value.value='0';
+  syncDates();syncProviderPicker();
 }
 function openEditor(p=null,refresh=false){
   if(!user||!available||saving)return;
@@ -212,6 +295,8 @@ function openEditor(p=null,refresh=false){
   const current=p?latest(p):null;
   // A new valuation starts from current amounts and can replace a same-day snapshot.
   fields.date.value=refresh?today():current?.date||today();
+  fields.investedOn.required=!p;fields.investedOn.value=p?.investedOn||'';
+  fields.withdrawnOn.value=current?.withdrawnOn||'';byId('provider-picker').open=false;
   fields.name.value=p?.name||'';fields.provider.value=p?.platform||'';
   fields.invested.value=current?current.invested/100:'';
   fields.value.value=current?current.value/100:'';
@@ -219,7 +304,7 @@ function openEditor(p=null,refresh=false){
   fields.status.value=current?.status||'active';
   byId('editor-title').textContent=p?(refresh?'Actualizar valoración':'Editar inversión'):'Añadir inversión';
   syncForm();editor.showModal();
-  (refresh?fields.value:fields.provider).focus();
+  (refresh&&!fields.value.disabled?fields.value:byId('provider-summary')).focus();
 }
 byId('positions').addEventListener('click',e=>{
   const button=e.target.closest('[data-valuation],[data-edit]');
@@ -230,7 +315,10 @@ byId('positions').addEventListener('click',e=>{
 byId('add').addEventListener('click',()=>openEditor());
 byId('quick-add').addEventListener('click',()=>openEditor());
 byId('filter').addEventListener('change',renderPositions);
+byId('position-state').addEventListener('change',renderPositions);
+byId('position-search').addEventListener('input',renderPositions);
 form.addEventListener('change',e=>{if(['provider','status'].includes(e.target.name))syncForm();});
+form.addEventListener('input',e=>{if(['date','investedOn','returned'].includes(e.target.name))syncDates();});
 byId('cancel').addEventListener('click',()=>{if(!saving)editor.close()});
 editor.addEventListener('cancel',e=>{if(saving)e.preventDefault();});
 form.addEventListener('submit',async e=>{
@@ -240,8 +328,8 @@ form.addEventListener('submit',async e=>{
   const exact=n=>Math.round(n*100), fieldsNumber=name=>exact(fields[name].valueAsNumber);
   const name=fields.name.value.trim(), proposed=(fields.provider.value==='__custom'?fields.customProvider.value:fields.provider.value).trim();
   const platform=makePlatforms(positions.map(p=>p.platform)).find(n=>providerKey(n)===providerKey(proposed))||proposed;
-  const date=fields.date.value,status=fields.status.value;
-  const snapshot={date,status,invested:fieldsNumber('invested'),value:status==='closed'?0:fieldsNumber('value'),returned:fieldsNumber('returned')};
+  const date=fields.date.value,status=fields.status.value,investedOn=fields.investedOn.value,withdrawnOn=fields.withdrawnOn.disabled?'':fields.withdrawnOn.value;
+  const snapshot={date,status,invested:fieldsNumber('invested'),value:status==='closed'?0:fieldsNumber('value'),returned:fieldsNumber('returned'),...(withdrawnOn?{withdrawnOn}:{})};
   if(!validText(name,110)||!validText(platform,60)||!validDate(date)||date>today()||!['active','closed'].includes(status)||snapshot.invested<=0||![snapshot.invested,snapshot.value,snapshot.returned].every(validCents)){
     byId('form-error').textContent='Revisa la plataforma, fecha e importes.';return;
   }
@@ -250,8 +338,12 @@ form.addEventListener('submit',async e=>{
     byId('form-error').textContent='Ya hay una valoración en esa fecha. Usa «Actualizar valor» si quieres sustituirla.';return;
   }
   const snapshots=[...(previous?.snapshots||[]).filter(s=>s.date!==date && s.date!==oldDate),snapshot].sort((a,b)=>a.date.localeCompare(b.date));
+  if((!previous&&!investedOn)||(investedOn&&(!validDate(investedOn)||snapshots.some(s=>s.date<investedOn||(s.withdrawnOn&&s.withdrawnOn<investedOn))))||
+    (withdrawnOn&&(!validDate(withdrawnOn)||withdrawnOn>date||snapshot.returned<=0))){
+    byId('form-error').textContent='Revisa las fechas: la inversión va antes de la valoración y la retirada debe quedar entre ambas.';return;
+  }
   if(snapshots.length>120){byId('form-error').textContent='Esta inversión ya tiene 120 valoraciones.';return;}
-  const payload={name,platform,snapshots};
+  const payload={name,platform,snapshots,...(investedOn?{investedOn}:{})};
   saving=true;byId('save').disabled=true;byId('cancel').disabled=true;byId('form-error').textContent='';
   try{
     const fields='id,payload,revision';
