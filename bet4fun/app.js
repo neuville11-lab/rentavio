@@ -916,23 +916,52 @@ function betNetCents(bet) {
 }
 const signedCents = cents => (cents > 0 ? '+' : '') + money(cents / 100);
 const resultTone = cents => cents > 0 ? '#246346' : cents < 0 ? '#a82b27' : 'inherit';
+let dailyEditorReturnId = null;
+let lastDailyCardsMarkup = null;
+function dailyBetCard(bet, cents) {
+  const name = escapeHtml(bet.event || 'Apuesta sin nombre');
+  const sport = escapeHtml(bet.sport || '');
+  const kind = escapeHtml(hasFreebetLeg(bet) ? 'Surebet con freebet' : bet.type || 'Apuesta');
+  const voided = bet.result === 'void';
+  return `<article class="bf-day-bet-card">
+    <div><b class="bf-day-bet-event">${name}</b>
+      <div class="bf-day-bet-meta">${sport ? `<span><span aria-hidden="true">${sportEmoji(bet.sport)}</span> ${sport}</span>` : ''}<span class="bf-day-bet-type">${kind}</span>${voided ? '<span class="bf-day-bet-void">Anulada</span>' : ''}</div>
+    </div>
+    <div class="bf-day-bet-end"><b class="bf-day-bet-net" style="color:${voided ? '#5d665f' : resultTone(cents)}">${signedCents(cents)}</b>
+      <button class="bf-day-bet-edit" type="button" data-edit-daily-bet="${escapeHtml(bet.id)}" aria-label="Editar apuesta: ${name}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m14 7 3 3M5 19l4-1 10-10a2.1 2.1 0 0 0-3-3L6 15l-1 4Z"/></svg>Editar</button>
+    </div>
+  </article>`;
+}
 function renderDailyResults() {
   const chart = $('.monthly-profit-panel');
   if (!chart) return;
   if (!$('#daily-results-panel')) {
     chart.insertAdjacentHTML('beforebegin', `<article class="panel cost-panel" id="daily-results-panel" aria-labelledby="daily-results-title">
-      <div class="panel-heading" style="flex-wrap:wrap;gap:12px">
-        <div><h2 id="daily-results-title">Balance diario</h2><p>Ganancias menos pérdidas de las apuestas con resultado guardado, agrupadas por el día en que terminó el evento. No incluye suscripciones.</p></div>
-        <label class="month-picker">Elige un día<input id="daily-results-date" type="date"></label>
+      <div class="panel-heading bf-daily-heading">
+        <div><h2 id="daily-results-title">Balance diario</h2><p>Resultados por fecha de finalización. No incluye suscripciones.</p></div>
+        <label class="month-picker bf-daily-field">Elige un día<input id="daily-results-date" type="date"></label>
       </div>
-      <div class="cost-row" aria-live="polite">
-        <div><b id="daily-results-label"></b><small id="daily-results-count"></small></div>
+      <div class="bf-day-total" aria-live="polite">
+        <div class="bf-day-total-label"><b id="daily-results-label"></b><small id="daily-results-count"></small></div>
         <b id="daily-results-net"></b>
       </div>
-      <div class="cost-list" id="daily-results-bets"></div>
+      <div class="bf-day-bets" id="daily-results-bets"></div>
       <p class="cost-status" id="daily-results-note" hidden></p>
     </article>`);
+    const style = document.createElement('style');
+    style.textContent = "\n#daily-results-panel .bf-daily-heading{flex-wrap:wrap;gap:12px}\n#daily-results-panel .bf-daily-field{display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:min(100%,13rem);font-size:.77rem}\n#daily-results-panel #daily-results-date{display:block;width:100%;min-width:0;box-sizing:border-box;min-height:44px;padding:8px 11px;background:#faf8f3;border:1px solid #d5d9cd;border-radius:8px;color:#24342d;font:inherit;font-size:16px;font-variant-numeric:tabular-nums}\n#daily-results-panel .bf-day-total{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:11px 0;padding:11px 13px;border:1px solid #dce5d8;border-radius:10px;background:#edf3e9}\n#daily-results-panel .bf-day-total-label{flex:1 1 11rem;min-width:0;line-height:1.35}\n#daily-results-panel .bf-day-total-label small{display:block;font-size:.76rem;color:#546259;margin-top:3px}\n#daily-results-panel #daily-results-net{color:#26352e;font-size:1.35rem;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:auto}\n#daily-results-panel .bf-day-bets{display:grid;gap:8px}\n#daily-results-panel .bf-day-bet-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:8px 11px;border:1px solid #e4e0d5;border-radius:10px;background:#fdfbf6}\n#daily-results-panel .bf-day-bet-event{display:block;color:#222d32;font-size:.91rem;line-height:1.35;overflow-wrap:anywhere}\n#daily-results-panel .bf-day-bet-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;margin-top:5px;color:#526058;font-size:.74rem;line-height:1.35;overflow-wrap:anywhere}\n#daily-results-panel .bf-day-bet-type,#daily-results-panel .bf-day-bet-void{border-radius:5px;padding:2px 6px;background:#efeee8}\n#daily-results-panel .bf-day-bet-end{display:grid;justify-items:end;gap:0;align-items:center}\n#daily-results-panel .bf-day-bet-net{font-size:.96rem;font-variant-numeric:tabular-nums;white-space:nowrap}\n#daily-results-panel .bf-day-bet-edit{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 6px;margin-right:-5px;border:0;border-radius:7px;background:transparent;color:#285b3c;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}\n#daily-results-panel .bf-day-bet-edit:hover{background:#e9f1e6}\n#daily-results-panel .bf-day-bet-edit:focus-visible,#daily-results-panel #daily-results-date:focus-visible{outline:2px solid #2c6745;outline-offset:2px}\n#daily-results-panel #daily-results-note{margin-top:10px;line-height:1.4}\n";
+    document.head.append(style);
     $('#daily-results-date').addEventListener('change', renderDailyResults);
+    $('#daily-results-bets').addEventListener('click', event => {
+      const button = event.target.closest('[data-edit-daily-bet]');
+      if (!button) return;
+      const id = button.dataset.editDailyBet;
+      openFullBetEditor(id);
+      if ($('#modal').classList.contains('open')) {
+        dailyEditorReturnId = id;
+        $('#close-modal').focus({preventScroll:true});
+      }
+    });
   }
   const today = madridDay(new Date().toISOString());
   const picker = $('#daily-results-date');
@@ -947,9 +976,12 @@ function renderDailyResults() {
   const totalNode = $('#daily-results-net');
   totalNode.textContent = signedCents(total);
   totalNode.style.color = resultTone(total);
-  $('#daily-results-bets').innerHTML = rows.length ? rows.map(({bet,cents}) =>
-    `<div class="cost-row"><div style="min-width:0;overflow-wrap:anywhere"><b>${escapeHtml(bet.event)}</b>${bet.result === 'void' ? '<small>Anulada</small>' : ''}</div><b style="color:${resultTone(cents)}">${signedCents(cents)}</b></div>`
-  ).join('') : '<p class="cost-status">No hay apuestas con resultado para este día.</p>';
+  const markup = rows.length ? rows.map(({bet,cents}) => dailyBetCard(bet,cents)).join('') :
+    '<p class="cost-status">No hay apuestas con resultado para este día.</p>';
+  if (markup !== lastDailyCardsMarkup) {
+    $('#daily-results-bets').innerHTML = markup;
+    lastDailyCardsMarkup = markup;
+  }
   const notes = [];
   if (rows.some(({bet}) => !dateKey(bet.eventFinishedDate))) notes.push('Si no hay fecha de finalización guardada, se usa la fecha del evento. Puedes corregirla en Editar apuesta.');
   if (settled.some(bet => !reportDay(bet))) notes.push('Los registros sin fecha del evento no se asignan a ningún día.');
@@ -1290,7 +1322,18 @@ function openModal(prefill = {}, kind = 'Surebet', existing = null) {
   ocrSummary.innerHTML = pendingCaptureOcrText ? `<summary>Ver texto leído de la captura</summary><pre>${escapeHtml(pendingCaptureOcrText)}</pre>` : '';
   $('#modal').classList.add('open'); $('#modal').setAttribute('aria-hidden', 'false'); form.elements.event.focus();
 }
-function closeModal() { editingBet = null; $('#modal').classList.remove('open'); $('#modal').setAttribute('aria-hidden', 'true'); pendingCaptureId = null; pendingCaptureName = ''; pendingCaptureOcrText = ''; }
+function closeModal() {
+  const returnId = dailyEditorReturnId;
+  dailyEditorReturnId = null;
+  editingBet = null;
+  $('#modal').classList.remove('open');
+  $('#modal').setAttribute('aria-hidden', 'true');
+  pendingCaptureId = null; pendingCaptureName = ''; pendingCaptureOcrText = '';
+  if (returnId !== null) {
+    const source = $$('#daily-results-bets [data-edit-daily-bet]').find(button => button.dataset.editDailyBet === returnId);
+    (source || $('#daily-results-date'))?.focus({preventScroll:true});
+  }
+}
 function showPage(name) {
   if (name === 'usuarios' && !isAdmin) name = 'dashboard';
   $$('.page').forEach(page => page.classList.toggle('active-page', page.id === `page-${name}`));
