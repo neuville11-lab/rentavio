@@ -849,6 +849,7 @@ async function readSession(session){
 $("g-google").addEventListener("click",async()=>{
  if(!client)return;$("g-google").disabled=true;$("g-auth-status").textContent="Abriendo Google…";
  try{
+  try { sessionStorage.removeItem("rentavio-blog-oauth-in-progress"); sessionStorage.removeItem("rentavio-cartera-oauth-in-progress"); } catch {}
   const {error}=await client.auth.signInWithOAuth({provider:"google",options:{redirectTo:new URL("/ganancias/",location.origin).href,queryParams:{prompt:"select_account"}}});if(error)throw error;
  }catch{$("g-auth-status").textContent="No se pudo conectar con Google. Vuelve a intentarlo.";$("g-google").disabled=false;}
 });
@@ -862,20 +863,25 @@ async function bootAuth(){
  const {url,publicKey}=window.rentavioGananciasConfig;
  client=window.supabase.createClient(url,publicKey,{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
  const callback=new URLSearchParams(location.search);
- client.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(event!=="INITIAL_SESSION")void readSession(session);},0);});
  const {data,error}=await client.auth.getSession();
- // Google returns to this existing, allowlisted callback. Only an editor login
- // started in this tab may return to the editor; the destination is fixed.
+ // Only fixed routes initiated by this browser tab can use the shared callback.
  if(callback.has("code")||callback.has("error")||callback.has("error_description")){
-  const key="rentavio-blog-oauth-in-progress";
-  let initiatedAt=0;
-  try { initiatedAt=Number(sessionStorage.getItem(key));sessionStorage.removeItem(key); } catch {}
-  if(initiatedAt>0&&Date.now()-initiatedAt>=0&&Date.now()-initiatedAt<15*60*1000){
+  const routes=[["rentavio-blog-oauth-in-progress","/blog/editor.html"],["rentavio-cartera-oauth-in-progress","/cartera.html"]];
+  let destination="", newest=0;
+  try {
+   const now=Date.now();
+   for(const [key,path] of routes){
+    const t=Number(sessionStorage.getItem(key)); sessionStorage.removeItem(key);
+    if(t>newest&&now>=t&&now-t<15*60*1000){newest=t;destination=path;}
+   }
+  } catch {}
+  if(destination){
    const ok=callback.has("code")&&!error&&data.session&&!callback.has("error")&&!callback.has("error_description");
-   location.replace(ok?"/blog/editor.html":"/blog/editor.html?login=error");
+   location.replace(ok?destination:destination+"?login=error");
    return;
   }
  }
+ client.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(event!=="INITIAL_SESSION")void readSession(session);},0);});
  if(error||callback.has("error")||callback.has("error_description")){gate("No se pudo completar el acceso con Google. Inténtalo de nuevo.");$("g-google").disabled=false;return;}
  await readSession(data.session);
  if(data.session&&callback.has("code")){callback.delete("code");history.replaceState(null,"",location.pathname+(callback.size?"?"+callback.toString():""));}
