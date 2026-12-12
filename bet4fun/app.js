@@ -810,10 +810,69 @@ function renderMonthlyProfitChart() {
     }).join('')}` : '<p class="cost-status" style="margin-top:12px">No hay apuestas con resultado ni gastos anotados en este año.</p>';
 
 }
+const expenseBrands = {
+  surebet: {label:'Surebet.com', icon:'data:image/webp;base64,UklGRuQBAABXRUJQVlA4TNcBAAAvH8AHEN+goG0bptv48/0LDYVtGym9/UfFZwaFbRspvdt/02fmr9JIkqIGhSP/YC4GUsCifk/w+bnPtq5Tlmx0iFKsUmdrUyGaXHSIJibbuu0D+/i1CXgiGQDBZw4g7f1h4OSzxGeDtNuYFQ5rW20bJHdLBpTi8s3+i4aQjBDR/wmw4L0f5h77bX88G1TxuK4HVNGOn95wFVC4rx92QOq0sADK61QY2GMNMhFRWhU1E9HAaKELqImIqGPu6XMFrm97g2Imlzk7gyja6bzxOXqbJKcXAHiZ2QlIncfOq0puHqciwGnWwFOi70W8z4HR7AYqRQtHaAHuXTGF1hoaWPdDsYTmEhpFDwO2FBmXUAHMHiprDuQukCfWh9kFKPNWS1nnMROlcVpKqRuzAJcDZlXhrSwdUVpKZVFlhvNQrX1O5KdEX3O/ij7MAM4UHJdvRKkCdihWis4lQpPqsSum0FJDA+t+AyVUODQpbmvgISSRjtHMDoDXoc9eVS/1w8zAYWYvQEVGbxOvF1HgaZ97g2LymLMziKKd9vUCipOZe2dWXBZt4OFjFqyJiDpGs/AJ8DyMRQCp4zAxcMbsBYAVCiiUFXjar2eDKh7X9YAq2mF/vPfD3GO/LQgA'},
+  vilibets: {label:'Vilibets', icon:'data:image/webp;base64,UklGRhoEAABXRUJQVlA4TA4EAAAvKUAKACI52v4pknLMRcq6Bnd3d3d3d3d3d3eHdXfvwqneaC/B83TKCTzqY0y+pJ2uRhyiDsIzKyHRP6dC4tWsL0DoiWTbtgzZ+ogaGY7IO2zbbNm2bdt+NnpGz7Zt27aRFQHBbSNH0v9fedtdZbt6cs4z1/8J4EK5lVwXF+FW5hTOhJBTJB9npTTOBa7BgkAhQAzFSPgEnmE8Wjj4xvkxKMn98nyCnBJBtXCwYWk+vbEeV6Q2zpni4gKAwdTC1iIezUmftuFZmRBJo1DNbNKingi+OQn1KCHv4Htj/zinmABg8Gik++2Lo1Df9XMD12lwyXmLAQbEpZvnJqWun542LUfKt0Oo9+Khlgm3ARhW58CU+GUX6r57fWlk6Y4UG2uYUsXEz7s2zffmRaWxZW4I0uVjQyDi8drcMTMmAKxxehOFOtWxrT0hZstwMcS4kpz26wyYxrVynASZg7Gd2N7pqGdrS9c/RsPlvBCqk7u6/MD8XiIILlT5apUGYqfgX8yLRasdq4SpO5WU2YXDnVD/eS2c8xfXQOgcxMSPi1B3yte9WzgYgQwgCHvXlHzv4a2puWNijOA0tfZHtycdfGdpageDByBNS4aL1hcODIwDZBg02rhb9KtFqYXdQhpcoCS6BHnS5yNw+8LMLazuT2PLdOfyqIW6p9VkBMQFQeK33pEp7df1KfnL3i3UKA4XMNDofBfyyT+3v2fUbYxieI5nG1cg9N7cwunHWIDMn52DPeXLGQi+vza1MwcAaVw5VZQ6sKHCCJUY4/CWVqnVcwoCDlL/NLJMN88M+Xeurj5L1oGNiZ/Y1mi9dl7BmlMSXYJT0sdVqDfh494pCAyHHPBPqPBs4wh/NDezNQecZjYefHvSQj2z2oIAIIBVk0V7+9bXmBAk2xRxXleE3hk7BxkjAobZLVJp345803iHZRJBfQ65u+jMX++AGFIkWa5NMNv6oKkN6gADTKwKIT+h3pQvW9egXN8UUxsozGf+2d0tFcmWBQCMqg7g/8YljecF31qbWmeD4erpIT/buMfkWQlYa1OGC4c6zzu1ratvwvBsz/5/6utnJ27pBpNFBlUrlxz5dPG8NTN1kIkndrT5Qp7T6oVggMUEa0A8Mn5fQn56bCF7Rqe0n1vgwfW5qV02GK16M6erBIR8M37d3aN+B7c0AaGe+d2OAcFqDLBvQ6VU/Id5zfy/9N9XIPTB0sLJKqwyuBpZ+O2LU8CUX5bxmMYl1OVfOiCs0SfIRbEor7UH4t7sAc/TOuzR0tI5/+KCVjlNbO32xUGZ8jXlI8yvWtBJBNyFSouAEnSPzBePdMK4Pn26cKRvbOvfuS6w3KWYPksfnY+tq9tV43r9g+vgelgH8IdAfcXQDQrIoS7kRgI='}
+};
+function expenseBrand(key) { return Object.hasOwn(expenseBrands, key) ? expenseBrands[key] : null; }
+function expenseBrandIcon(brand) {
+  return brand ? `<img class="bf-expense-icon" src="${brand.icon}" alt="" width="21" height="21">` :
+    '<span class="bf-expense-icon" aria-hidden="true">€</span>';
+}
+function setupExpensePanel() {
+  const form = $('#cost-form'), panel = form.closest('.cost-panel');
+  panel.id = 'surebet-costs';
+  panel.querySelector('h2').textContent = 'Gastos de surebets';
+  panel.querySelector('.panel-heading p').textContent = 'Guarda tus cuotas y otros gastos. Se restan del balance del mes del pago.';
+  $('#cost-status').textContent = 'No se descuentan del resultado diario de las apuestas.';
+  $('#cost-status').setAttribute('role','status');
+  const css = document.createElement('style'); css.textContent = "\n#surebet-costs{scroll-margin-top:84px}\n#bf-costs-overview{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;margin-top:18px;padding:12px 14px;background:#f4f6ed}\n#bf-costs-overview .bf-costs-overview-line{color:#536257;font-size:.81rem;margin:3px 0 0}\n#bf-costs-overview #bf-costs-shortcut{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid #d5e0d1;border-radius:8px;background:#f8faf5;color:#28523a;font-size:.86rem;font-weight:700;text-decoration:none}\n#bf-costs-overview #bf-costs-shortcut:hover{background:#e8f0e5}\n#surebet-costs #cost-form{grid-template-columns:1fr .8fr 1.4fr auto}\n#surebet-costs #cost-form>label{min-width:0}\n@media (max-width:760px){#surebet-costs #cost-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#surebet-costs .bf-expense-concept{grid-column:1/-1}}\n#surebet-costs .bf-expense-brands{grid-column:1/-1;border:0;margin:0;padding:0;min-width:0}\n#surebet-costs .bf-expense-brands legend{margin:0 0 7px;color:#4a564d;font-size:.76rem;font-weight:700}\n#surebet-costs .bf-expense-choices{display:flex;gap:6px;flex-wrap:wrap}\n#surebet-costs .bf-expense-choice{display:block;position:relative}\n#surebet-costs .bf-expense-choice input{position:absolute;width:1px;height:1px;opacity:0}\n#surebet-costs .bf-expense-choice .bf-expense-choice-body{display:flex;align-items:center;gap:5px;min-height:44px;padding:0 8px;border:1px solid #deddd1;border-radius:8px;background:#faf9f3;color:#303f36;cursor:pointer;font-size:.77rem;white-space:nowrap}\n#surebet-costs .bf-expense-choice input:checked + .bf-expense-choice-body{border-color:#61856a;background:#e8f0e5;color:#234b34;box-shadow:inset 0 0 0 1px #61856a}\n#surebet-costs .bf-expense-choice input:focus-visible + .bf-expense-choice-body,#bf-costs-shortcut:focus-visible{outline:2px solid #2c6745;outline-offset:2px}\n#surebet-costs .bf-expense-icon{display:inline-flex;flex:0 0 21px;width:21px;height:21px;align-items:center;justify-content:center;object-fit:contain;border-radius:5px;background:#ebece4;color:#536257}\n#surebet-costs .bf-expense-details{min-width:0;overflow-wrap:anywhere}\n#surebet-costs .bf-expense-details .bf-expense-name{display:flex;align-items:center;gap:7px}\n#surebet-costs .bf-expense-details .bf-expense-note{color:#546259;font-size:.75rem}\n#surebet-costs .bf-expense-details small{color:#546259}\n"; document.head.append(css);
+  const choices = [...Object.entries(expenseBrands), ['other', null]];
+  form.insertAdjacentHTML('afterbegin', `<fieldset class="bf-expense-brands"><legend>Plataforma</legend><div class="bf-expense-choices">${choices.map(([key,brand]) =>
+    `<label class="bf-expense-choice"><input type="radio" name="provider" value="${key}" required><span class="bf-expense-choice-body">${expenseBrandIcon(brand)}${brand?.label || 'Otro'}</span></label>`
+  ).join('')}</div></fieldset>`);
+  const concept = form.elements.concept;
+  const label = concept.closest('label');
+  label.classList.add('bf-expense-concept');
+  form.elements.amount.closest('label').after(label);
+  const renderConcept = () => {
+    const other = form.elements.provider.value === 'other';
+    concept.required = other;
+    label.firstChild.textContent = other ? 'Concepto' : 'Nota (opcional)';
+    concept.placeholder = other ? 'Ej. Otra suscripción' : 'Ej. Plan mensual';
+  };
+  form.addEventListener('change', event => { if (event.target.name === 'provider') renderConcept(); });
+  form.addEventListener('reset', () => queueMicrotask(renderConcept));
+  renderConcept();
+  const stats = $('.dashboard-stats');
+  if (stats) {
+    stats.insertAdjacentHTML('afterend', `<article class="panel" id="bf-costs-overview">
+      <div><b>Gastos de surebets</b><p class="bf-costs-overview-line"><span id="bf-costs-current-total">0,00 €</span> este mes</p></div>
+      <a href="#gastos" id="bf-costs-shortcut">Registrar gasto →</a>
+    </article>`);
+    $('#bf-costs-shortcut').addEventListener('click', event => { event.preventDefault(); showPage('gastos'); });
+  }
+}
 function renderCosts() {
   const host = $('#cost-list'); if (!host) return;
   const sorted = [...expenses].sort((a,b) => String(b.date).localeCompare(String(a.date)));
-  host.innerHTML = sorted.map(item => `<div class="cost-row"><div><b>${escapeHtml(item.concept)}</b><small>${escapeHtml(item.date)}</small></div><strong>−${money(item.amount)}</strong><button type="button" class="cost-delete" data-delete-expense="${escapeHtml(item.id)}" aria-label="Eliminar gasto">Eliminar</button></div>`).join('');
+  host.innerHTML = sorted.map(item => {
+    const concept = String(item.concept || '');
+    const detected = /\bsurebet(?:\.com)?\b/i.test(concept) ? 'surebet' : /\bvilibets(?:\.com)?\b/i.test(concept) ? 'vilibets' : '';
+    const brand = expenseBrand(item.provider || detected);
+    const title = brand?.label || concept || 'Otro gasto';
+    const note = brand && concept && concept.toLowerCase() !== brand.label.toLowerCase() ? concept : '';
+    return `<div class="cost-row"><div class="bf-expense-details"><b class="bf-expense-name">${expenseBrandIcon(brand)}${escapeHtml(title)}</b>
+      <small>${escapeHtml(dateKey(item.date) ? dayLabel(item.date) : item.date)}</small>${note ? `<span class="bf-expense-note">${escapeHtml(note)}</span>` : ''}</div>
+      <strong>−${money(item.amount)}</strong><button type="button" class="cost-delete" data-delete-expense="${escapeHtml(item.id)}" aria-label="Eliminar gasto de ${escapeHtml(title)}">Eliminar</button></div>`;
+  }).join('');
+  const current = madridDay(new Date().toISOString()).slice(0,7);
+  const total = expenses.reduce((sum, item) => {
+    const amount = Number(item.amount);
+    return sum + (dateKey(item.date)?.startsWith(current) && Number.isFinite(amount) && amount > 0 ? Math.round(amount * 100) : 0);
+  }, 0);
+  const totalNode = $('#bf-costs-current-total');
+  if (totalNode) totalNode.textContent = money(total / 100);
   $('#cost-empty').classList.toggle('visible', !sorted.length);
 }
 function normalizeSport(value) {
@@ -1335,11 +1394,14 @@ function closeModal() {
   }
 }
 function showPage(name) {
+  const expensesPage = name === 'gastos';
+  if (expensesPage) name = 'datos';
   if (name === 'usuarios' && !isAdmin) name = 'dashboard';
   $$('.page').forEach(page => page.classList.toggle('active-page', page.id === `page-${name}`));
   $$('.nav-item').forEach(link => link.classList.toggle('active', link.dataset.page === name));
   $('#crumb-name').textContent = ({ dashboard: 'Resumen', apuestas: 'Mis apuestas', surebet: 'Apuesta Segura', promos: 'Freebets', datos: 'Datos', capturas: 'Capturas', usuarios: 'Usuarios' })[name] || 'Resumen';
-  history.replaceState(null, '', `#${name}`);
+  history.replaceState(null, '', `#${expensesPage ? 'gastos' : name}`);
+  if (expensesPage) requestAnimationFrame(() => $('#surebet-costs')?.scrollIntoView({block:'start'}));
   if (name === 'capturas') return renderCaptures();
   if (name === 'usuarios') return loadAdminUsers();
 }
@@ -1448,11 +1510,13 @@ $('#bet-form').addEventListener('submit', async e => {
 });
 
 $('#filter-type').addEventListener('change', renderRows);
+setupExpensePanel();
 $('#cost-form').addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.currentTarget, data = new FormData(form), amount = Number(data.get('amount'));
-  if (!Number.isFinite(amount) || amount <= 0) return;
-  const item = { id: crypto.randomUUID(), date: data.get('date'), concept: data.get('concept').trim(), amount };
+  const provider = data.get('provider'), brand = expenseBrand(provider), concept = String(data.get('concept') || '').trim(), date = dateKey(data.get('date'));
+  if (!date || (!brand && !(provider === 'other' && concept)) || !Number.isFinite(amount) || amount <= 0) return;
+  const item = { id: crypto.randomUUID(), date, provider, concept:concept || brand.label, amount };
   expenses.push(item);
   const localKey = cloudUser ? `${EXPENSES_KEY}:${cloudUser.id}` : EXPENSES_KEY;
   localStorage.setItem(localKey, JSON.stringify(expenses));
@@ -1497,7 +1561,7 @@ $('#cost-list').addEventListener('click', async event => {
 $('#cost-form').elements.date.value = todayKey();
 
 $('#notes-month').addEventListener('change', renderNoteAnalysis);
-showPage(location.hash.slice(1) && $(`#page-${location.hash.slice(1)}`) ? location.hash.slice(1) : 'dashboard');
+showPage(location.hash === '#gastos' ? 'gastos' : location.hash.slice(1) && $(`#page-${location.hash.slice(1)}`) ? location.hash.slice(1) : 'dashboard');
 updateDashboard(); setInterval(updateDashboard, 30000);
 
 function openCaptureDb() {
