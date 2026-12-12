@@ -734,6 +734,77 @@ function renderNoteAnalysis() {
   $('#notes-empty').classList.toggle('visible', !notes.length);
   $$('#notes-list [data-edit-note]').forEach(button => button.addEventListener('click', () => editBetNote(button.dataset.editNote)));
 }
+// Track settled results separately from dates entered when bets were placed.
+const settlementDateFormat = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit'
+});
+function settlementDay(value) {
+  const ms = typeof value === 'string' ? Date.parse(value) : NaN;
+  if (!Number.isFinite(ms)) return null;
+  const parts = Object.fromEntries(settlementDateFormat.formatToParts(ms).map(({type,value}) => [type,value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+function isSettledResult(result) {
+  return ['won', 'lost', 'void'].includes(result);
+}
+function settlementBuckets(records) {
+  const days = new Map();
+  let undated = 0;
+  for (const bet of records) {
+    if (!isSettledResult(bet.result)) continue;
+    const day = settlementDay(bet.verifiedAt);
+    if (!day) { undated++; continue; }
+    const group = days.get(day) || { cents: 0, count: 0 };
+    const net = Number(bet.actualProfit ?? 0);
+    group.cents += bet.result === 'void' || !Number.isFinite(net) ? 0 : Math.round(net * 100);
+    group.count++;
+    days.set(day, group);
+  }
+  return {days, undated};
+}
+function renderDailyResults() {
+  const chart = $('.monthly-profit-panel');
+  if (!chart) return;
+  let panel = $('#daily-results-panel');
+  if (!panel) {
+    chart.insertAdjacentHTML('beforebegin', `<article class="panel cost-panel" id="daily-results-panel" aria-labelledby="daily-results-title">
+      <div class="panel-heading" style="flex-wrap:wrap;gap:12px">
+        <div><h2 id="daily-results-title">Balance diario</h2><p>Ganancias menos pérdidas, por fecha de validación (hora peninsular). No incluye suscripciones.</p></div>
+        <label class="month-picker">Mes del historial<input id="daily-results-month" type="month"></label>
+      </div>
+      <div class="cost-row" aria-live="polite">
+        <div><b>Balance de hoy</b><small id="daily-results-today-count"></small></div>
+        <b id="daily-results-today-net"></b>
+      </div>
+      <div class="cost-list" id="daily-results-days"></div>
+      <p class="cost-status" id="daily-results-undated" hidden></p>
+    </article>`);
+    panel = $('#daily-results-panel');
+    $('#daily-results-month').addEventListener('change', renderDailyResults);
+  }
+  const today = settlementDay(new Date().toISOString());
+  const monthInput = $('#daily-results-month');
+  if (!monthInput.value) monthInput.value = today.slice(0, 7);
+  const {days, undated} = settlementBuckets(bets);
+  const todayGroup = days.get(today);
+  const formatNet = cents => (cents > 0 ? '+' : '') + money(cents / 100);
+  const tone = cents => cents > 0 ? '#246346' : cents < 0 ? '#a82b27' : 'inherit';
+  const betCount = count => `${count} ${count === 1 ? 'apuesta validada' : 'apuestas validadas'}`;
+  const todayNet = $('#daily-results-today-net');
+  todayNet.textContent = todayGroup ? formatNet(todayGroup.cents) : money(0);
+  todayNet.style.color = tone(todayGroup?.cents);
+  $('#daily-results-today-count').textContent = betCount(todayGroup?.count || 0);
+  const rows = [...days.entries()].filter(([day]) => day.slice(0, 7) === monthInput.value)
+    .sort(([a],[b]) => b.localeCompare(a));
+  $('#daily-results-days').innerHTML = rows.length ? rows.map(([day,group]) =>
+    `<div class="cost-row"><div><b>${escapeHtml(dayLabel(day))}</b><small>${betCount(group.count)}</small></div><b style="color:${tone(group.cents)}">${formatNet(group.cents)}</b></div>`
+  ).join('') : '<p class="cost-status">No hay apuestas validadas con fecha en este mes.</p>';
+  const undatedNote = $('#daily-results-undated');
+  undatedNote.hidden = !undated;
+  undatedNote.textContent = undated
+    ? `${undated === 1 ? 'Hay 1 apuesta antigua sin fecha de validación' : 'Hay ' + undated + ' apuestas antiguas sin fecha de validación'}. No se asignan a ningún día.`
+    : '';
+}
 function updateDashboard() {
   const today = todayKey(), todayBets = bets.filter(b => b.date === today);
   const potentialToday = todayBets.filter(b => openBet(b) && !needsReview(b)).reduce((s, b) => s + potential(b), 0);
@@ -752,6 +823,7 @@ function updateDashboard() {
     $('#' + summaryId).textContent = settled.length + ' verificadas de ' + periodBets.length + ' · ' + wins + ' ganadas · ' + losses + ' perdidas' + (voids ? ' · ' + voids + ' anuladas' : '') + (cost ? ' · ' + money(cost) + ' en gastos' : '');
   };
   $('#total-profit').textContent = money(potentialToday);
+  renderDailyResults();
   renderMonthlyProfitChart();
   $('#pending-count').textContent = pending;
   $('#total-staked').textContent = money(todayBets.reduce((s, b) => s + totalStake(b), 0));
@@ -1136,7 +1208,7 @@ $('#bet-form').addEventListener('submit', async e => {
       bet = {...previous, ...bet, id:previous.id, captureId:previous.captureId, capturePath:previous.capturePath, placed:previous.placed, promoEligible:previous.promoEligible, promoStatus:previous.promoStatus,
         eventAt:scheduledTimeChanged ? bet.eventAt : previous.eventAt, eventDate:scheduledTimeChanged ? bet.eventDate : previous.eventDate,
         reviewAfter:scheduledTimeChanged ? bet.reviewAfter : previous.reviewAfter,
-        verifiedAt:settlementChanged ? (result === 'pending' ? null : new Date().toISOString()) : previous.verifiedAt,
+        verifiedAt:!isSettledResult(result) ? null : isSettledResult(previous.result) ? previous.verifiedAt : bet.verifiedAt,
         verificationMethod:settlementChanged ? (result === 'pending' ? null : 'manual') : previous.verificationMethod,
         note, noteCreatedAt:note ? previous.noteCreatedAt || new Date().toISOString() : '', noteMonth:note ? previous.noteMonth || monthKeyNow() : ''};
       bets = bets.map(item => item === previous ? bet : item);
