@@ -63,6 +63,27 @@
 #entry-discount-hint{display:block;color:#545d54;margin-top:3px}
 #entry-discount-fields label[for="entry-discount-cash"]{cursor:pointer}
 @media(min-width:850px){.g-category-promociones .sales-metrics.g-category-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.g-editable-category tbody td:last-child{white-space:nowrap}
+.g-editable-category button[data-edit-entry]{min-height:44px;padding:8px 13px;margin:0 6px 0 0;color:#24563c;background:#edf3e9;border-color:#bacdb9;font-size:13px;font-weight:750}
+.g-editable-category button[data-edit-entry]:hover{background:#dcebdd}
+.g-editable-category button[data-edit-entry]:focus-visible{outline:2px solid #2c6745;outline-offset:2px}
+.g-editable-category .delete-row{min-width:36px;min-height:36px;opacity:.65}
+@media(max-width:980px){
+ .g-editable-category-wrap{overflow:visible}
+ .g-editable-category{display:block;width:100%;min-width:0}
+ .g-editable-category thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .g-editable-category tbody{display:grid;gap:10px;padding:0 12px 12px}
+ .g-editable-category tbody:empty{padding:0}
+ .g-editable-category tr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;padding:10px 12px;border:1px solid #dbdbcd;border-radius:9px;background:#fffdf6}
+ .g-editable-category tbody td{min-width:0;max-width:none;padding:0;border:0;white-space:normal;overflow-wrap:anywhere}
+ .g-editable-category td:nth-child(2){grid-column:1/-1;grid-row:1;font-size:14px}
+ .g-editable-category td:first-child{grid-column:1;grid-row:2}
+ .g-editable-category td:nth-child(3){grid-column:2;grid-row:2;text-align:right}
+ .g-editable-category td:nth-child(4){grid-column:1/-1;grid-row:3}
+ .g-editable-category td:nth-child(5){grid-column:1;grid-row:4;text-align:left;font-size:14px}
+ .g-editable-category td:last-child{grid-column:2;grid-row:4;justify-self:end}
+}
 </style>
 </head>
 <body data-rv="ganancias">
@@ -123,7 +144,7 @@
           <div class="month-bar"><div class="month-controls"><button type="button" data-g-month="-1" aria-label="Mes anterior">←</button><h2 id="promociones-month"></h2><button type="button" data-g-month="1" aria-label="Mes siguiente">→</button></div><span class="month-caption">VISTA MENSUAL</span></div>
           <div class="sales-metrics g-category-metrics"><article class="sales-metric metric-stock"><span>IMPORTE NETO CONFIRMADO</span><strong id="promociones-confirmed">—</strong><small>importe confirmado este mes</small><i aria-hidden="true">↗</i></article><article class="sales-metric"><span>POR CONFIRMAR</span><strong id="promociones-pending">—</strong><small>importe pendiente de abono</small><i aria-hidden="true">◷</i></article><article class="sales-metric"><span>AHORRO EN COMPRAS</span><strong id="promociones-savings">—</strong><small>descuentos sin ingreso en efectivo</small><i aria-hidden="true">−</i></article></div>
           <article class="panel sales-board"><div class="sales-board-head"><div><h2>Tus promociones</h2><p id="promociones-empty" class="hidden">Todavía no hay registros en este mes.</p></div></div>
-            <div class="table-wrap"><table aria-label="Tus promociones"><thead><tr><th>FECHA</th><th>CONCEPTO</th><th>ESTADO</th><th>NOTA</th><th>IMPORTE</th><th></th></tr></thead><tbody id="promociones-rows"></tbody></table></div>
+            <div class="table-wrap g-editable-category-wrap"><table class="g-editable-category" role="table" aria-label="Tus promociones"><thead><tr><th>FECHA</th><th>CONCEPTO</th><th>ESTADO</th><th>NOTA</th><th>IMPORTE</th><th></th></tr></thead><tbody id="promociones-rows"></tbody></table></div>
           </article>
         </section>
         <section id="cashback-view" class="g-category-view g-category-cashback hidden" aria-labelledby="cashback-heading">
@@ -131,7 +152,7 @@
           <div class="month-bar"><div class="month-controls"><button type="button" data-g-month="-1" aria-label="Mes anterior">←</button><h2 id="cashback-month"></h2><button type="button" data-g-month="1" aria-label="Mes siguiente">→</button></div><span class="month-caption">VISTA MENSUAL</span></div>
           <div class="sales-metrics g-category-metrics"><article class="sales-metric metric-stock"><span>CASHBACK COBRADO</span><strong id="cashback-confirmed">—</strong><small>importe cobrado este mes</small><i aria-hidden="true">↗</i></article><article class="sales-metric"><span>CASHBACK PENDIENTE</span><strong id="cashback-pending">—</strong><small>importe pendiente de abono</small><i aria-hidden="true">◷</i></article></div>
           <article class="panel sales-board"><div class="sales-board-head"><div><h2>Tus registros de cashback</h2><p id="cashback-empty" class="hidden">Todavía no hay registros en este mes.</p></div></div>
-            <div class="table-wrap"><table aria-label="Tus registros de cashback"><thead><tr><th>FECHA</th><th>PLATAFORMA / COMPRA</th><th>ESTADO</th><th>NOTA</th><th>IMPORTE NETO</th><th></th></tr></thead><tbody id="cashback-rows"></tbody></table></div>
+            <div class="table-wrap g-editable-category-wrap"><table class="g-editable-category" role="table" aria-label="Tus registros de cashback"><thead><tr><th>FECHA</th><th>PLATAFORMA / COMPRA</th><th>ESTADO</th><th>NOTA</th><th>IMPORTE NETO</th><th></th></tr></thead><tbody id="cashback-rows"></tbody></table></div>
           </article>
         </section>
         <section id="sales-view" class="sales-view hidden">
