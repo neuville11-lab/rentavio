@@ -123,3 +123,45 @@ body[data-rv="bet4fun"] .page-heading h1{font-size:clamp(32px,5vw,56px);font-fam
   body[data-rv="cuentas"] #cardContainer > .card{padding:12px}
   body[data-rv="bet4fun"] .main{padding-top:0!important;margin-left:0!important}
 }
+
+/* Mobile navigation: keep all of the current links visible without scrolling sideways. */
+@media(max-width:720px){
+  body[data-rv]>.rv-header{border-bottom:1px solid #161b23}
+  .rv-header .rv-inner{min-height:0;gap:12px;padding:13px 12px 12px}
+  .rv-header .rv-brand{min-height:39px;font-size:23px}
+  .rv-header .rv-logo{width:34px;height:34px;font-size:24px;transform:rotate(-5deg)}
+  .rv-header .rv-nav{
+    display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible
+  }
+  .rv-header .rv-nav a,
+  body[data-rv="ganancias"] .g-tabs>a{
+    display:flex;align-items:center;justify-content:center;min-width:0;min-height:44px;
+    padding:5px 3px;border-radius:8px;white-space:normal;overflow-wrap:anywhere;text-align:center;
+    font:710 clamp(11px,3.55vw,14px)/1.13 var(--rv-sans)
+  }
+  .rv-header .rv-nav a{background:#2b333f;color:#e7e9ed;border:1px solid #404956}
+  .rv-header .rv-nav a:hover{background:#394452;color:white;box-shadow:none}
+  .rv-header .rv-nav a[aria-current]{background:var(--rv-section);color:var(--rv-section-ink);border-color:var(--rv-section);font-weight:820}
+  /* Keep the full label on desktop and in the accessible name. */
+  @supports (content:"Cuentas" / ""){
+    .rv-header .rv-nav a[href="/"]{font-size:0}
+    .rv-header .rv-nav a[href="/"]::after{content:"Cuentas" / "";font-size:clamp(11px,3.55vw,14px)}
+  }
+  body[data-rv="ganancias"] .g-tabs{
+    display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;
+    position:static;overflow:visible;min-width:0;padding:10px 12px 12px;background:#ebe7db
+  }
+  body[data-rv="ganancias"] .g-tabs::before{
+    content:"EN GANANCIAS";grid-column:1/-1;margin:0 0 1px 2px;color:#615b68;
+    font:750 10px/1.2 var(--rv-sans);letter-spacing:.13em
+  }
+  body[data-rv="ganancias"] .g-tabs>a{
+    grid-column:span 2;color:#30313a;background:#fbfaf4;border:1px solid #d5d0c3;
+    box-shadow:0 1px 0 #29251b0a
+  }
+  body[data-rv="ganancias"] .g-tabs>a:is(#nav-cashback,#nav-sales){grid-column:span 3}
+  body[data-rv="ganancias"] .g-tabs>a:hover{background:#f4eef6}
+  body[data-rv="ganancias"] .g-tabs>a[aria-current]{
+    background:#e8dff0;color:#453453;border-color:#bcaacb;font-weight:820
+  }
+}
