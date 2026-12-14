@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Rentavio · Prueba de acceso con Google</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f1e7;color:#232933;font:16px/1.5 system-ui,sans-serif}header{background:#232933;color:white;padding:16px;font-weight:750}header b{display:inline-grid;place-items:center;background:#efb76b;color:#232933;border-radius:7px;width:33px;height:33px;margin-right:10px;font-size:23px}main{max-width:530px;margin:32px auto;padding:0 15px}.card{padding:clamp(16px,5vw,25px);background:#fffdf7;border:1px solid #d8d1c5;border-radius:12px;box-shadow:0 4px 0 #e6dfd1}h1{font-size:clamp(24px,6vw,32px);line-height:1.13;margin:0 0 12px}.eyebrow{letter-spacing:.13em;font-weight:800;font-size:11px;color:#276352}a{color:#215e4e}#google-button{min-height:44px;margin:16px 0}#status{min-height:24px;color:#3a4651}nav{display:flex;flex-wrap:wrap;gap:8px}nav a{padding:7px 10px;border:1px solid #aebeb5;border-radius:7px;text-decoration:none}[hidden]{display:none!important}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="/ganancias/auth-config.js?v=1"></script>
+<script defer src="https://accounts.google.com/gsi/client"></script>
+<header><b aria-hidden="true">R</b>Rentavio</header>
+<main><article class="card">
+<p class="eyebrow">PRUEBA DE ACCESO</p><h1>Entra en Rentavio con Google</h1>
+<p>Este botón es una prueba. La forma habitual de entrar sigue disponible.</p>
+<div id="google-button"></div>
+<p id="status" role="status">Cargando el botón de Google…</p>
+<nav id="destinations" aria-label="Comprobar el acceso" hidden>
+<a href="/ganancias/">Ganancias</a><a href="/bet4fun/">Bet4fun</a><a href="/cartera.html">Mi cartera</a>
+</nav>
+<p><a href="/ganancias/">Volver al acceso habitual</a></p>
+</article></main>
+<script>
+document.addEventListener("DOMContentLoaded", async ()=>{
+ const status=document.getElementById("status"), target=document.getElementById("google-button"), destinations=document.getElementById("destinations");
+ const fail=()=>{status.textContent="No se pudo completar la prueba. Puedes seguir usando el acceso habitual.";};
+ if(!window.supabase?.createClient||!window.rentavioGananciasConfig||!window.google?.accounts?.id||!window.crypto?.subtle){fail();return;}
+ try{
+  const {url,publicKey}=window.rentavioGananciasConfig;
+  const client=window.supabase.createClient(url,publicKey,{auth:{flowType:"pkce",detectSessionInUrl:false,persistSession:true,autoRefreshToken:true}});
+  const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+  const nonce=hex(window.crypto.getRandomValues(new Uint8Array(32)));
+  const hash=hex(new Uint8Array(await window.crypto.subtle.digest("SHA-256",new TextEncoder().encode(nonce))));
+  let used=false;
+  window.google.accounts.id.initialize({
+   client_id:"1049336040532-u2qdj4egfd7adh181dkcotqf1h3686cv.apps.googleusercontent.com",
+   nonce:hash,ux_mode:"popup",auto_select:false,
+   callback:async response=>{
+    if(used||typeof response?.credential!=="string"||!response.credential)return;
+    used=true;status.textContent="Abriendo tu sesión…";
+    try{
+     const {data,error}=await client.auth.signInWithIdToken({provider:"google",token:response.credential,nonce});
+     if(error||!data?.session)throw Error();
+     target.hidden=true;destinations.hidden=false;
+     status.textContent="Sesión iniciada. Abre cualquiera de las tres secciones para comprobar que sigues conectado.";
+    }catch{target.hidden=true;fail();}
+   }
+  });
+  window.google.accounts.id.renderButton(target,{type:"standard",theme:"outline",size:"large",text:"continue_with",locale:"es",width:Math.min(290,target.clientWidth)});
+  status.textContent="Elige tu cuenta de Google. Si la ventana no se abre, usa el acceso habitual.";
+ }catch{fail();}
+});
+</script></html>
