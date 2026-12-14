@@ -1189,7 +1189,7 @@ function updateFreebetInputs(form) {
     form.elements['profit'+i].closest('label').firstChild.textContent = 'Neto si gana (€)';
   }
 }
-const BOOKMAKER_CHOICES = ['Betfair Exchange', 'Betfair (casa de apuestas)', 'bet365', 'Bwin', 'Codere', 'Luckia', 'PokerStars', 'Sportium', 'William Hill', 'Winamax'];
+const BOOKMAKER_CHOICES = ['Betfair Exchange', 'Betfair (casa de apuestas)', 'bet365', 'Bwin', 'Codere', 'Luckia', 'PokerStars', 'Sportium', 'William Hill', 'Winamax', 'Yaass Casino', 'YoSports'];
 const CUSTOM_BOOKMAKER = 'custom-bookmaker';
 function syncBookmakerPicker(form, i) {
   const e = form.elements, pick = e['bookmakerChoice'+i], input = e['bookmaker'+i];
