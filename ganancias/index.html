@@ -280,6 +280,7 @@
     <div class="modal-backdrop" id="sale-close-bg"></div>
     <form id="sale-form" class="modal-card sale-modal-card">
       <div class="modal-head"><div><span class="eyebrow dark-eyebrow">CONTROL DE INVENTARIO</span><h2 id="sale-modal-title">Añadir artículo</h2></div><button type="button" id="sale-close" class="modal-close" aria-label="Cerrar">×</button></div>
+      <p id="sale-copy-info" class="label-muted" hidden>Se guardará como un artículo nuevo en venta. Revisa la fecha y el precio de compra. No se copian la venta, los gastos, el cashback ni el vínculo al pedido.</p>
       <label>Nombre del producto<input name="title" type="text" maxlength="100" placeholder="Ej. Chaqueta vaquera Levi’s" required></label>
       <div class="sale-form-grid">
         <label>Tipo de producto<input name="category" type="text" maxlength="70" list="sale-categories" placeholder="Ej. Ropa, zapatillas, electrónica" required></label>
@@ -441,6 +442,6 @@
   <div id="toast" class="toast hidden" role="status"></div>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
-<script defer src="./app-v30.js"></script>
+<script defer src="./app-v31.js"></script>
 </body>
 </html>
