@@ -99,8 +99,8 @@ body{margin:0;background:#f2eee3;color:var(--ink);font:500 15px/1.48 'DM Sans',s
 </style>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script defer src="/ganancias/auth-config.js?v=1"></script>
-<link rel="stylesheet" href="/cartera-fondos-v2.css">
-<script defer src="/cartera-fondos-v2.js"></script>
+<link rel="stylesheet" href="/cartera-fondos-v3.css">
+<script defer src="/cartera-fondos-v3.js"></script>
 <link rel="stylesheet" href="/cartera-panel-v1.css">
 <script defer src="/cartera-panel-v1.js"></script>
 </head><body data-rv="inversion"><header class="rv-header"><div class="rv-inner"><a class="rv-brand" href="/" aria-label="Rentavio, inicio"><span class="rv-logo" aria-hidden="true">R</span>Rentavio</a><div class="rv-rail-label">Explorar</div><nav class="rv-nav" aria-label="Navegación principal"><a href="/"><span class="rv-index" aria-hidden="true">01</span>Cuentas y depósitos</a><a href="/promociones.html"><span class="rv-index" aria-hidden="true">02</span>Promociones</a><a href="/inversion.html" aria-current="page"><span class="rv-index" aria-hidden="true">03</span>Inversión</a><a href="/bet4fun/"><span class="rv-index" aria-hidden="true">04</span>Bet4fun</a><a href="/ganancias/"><span class="rv-index" aria-hidden="true">05</span>Ganancias</a><a href="/blog.html"><span class="rv-index" aria-hidden="true">06</span>Blog</a></nav></div></header><main class="pc-wrap">
@@ -215,7 +215,12 @@ function decode(row){
 function renderMetrics(){
   const z=positions.reduce((a,p)=>{const s=latest(p);return [a[0]+s.invested,a[1]+s.value,a[2]+s.returned,a[3]+gain(s)];},[0,0,0,0]);
   const labels=[['Total aportado','Aportaciones registradas'],['Valor actual','Última valoración de cada inversión'],['Dinero recibido','Capital y beneficios ya cobrados'],['Resultado','Valor actual + recibido − aportado']];
-  byId('metric-grid').innerHTML=labels.map(([label,help],i)=>`<article class="pc-stat ${i===3?'key':''}"><small>${label}</small><strong class="${i===3?tone(z[i]):''}">${i===3?signed(z[i]):fmt(z[i])}</strong><small>${help}</small></article>`).join('');
+  const pct=new Intl.NumberFormat('es-ES',{style:'percent',minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:'exceptZero'});
+  const dates=new Set(positions.map(p=>latest(p).date));
+  const events=positions.length&&dates.size===1&&positions.every(p=>p.fund)&&fundApi?.returnEvents?positions.flatMap(p=>fundApi.returnEvents(p.fund,latest(p))):null;
+  const annual=events?fundApi.annualized(events):null;
+  const extra=z[0]?`<small class="pc-return-note"><b>${pct.format(z[3]/z[0])}</b> sobre lo aportado</small>${annual!==null?`<small class="pc-return-note"><b>${pct.format(annual)}</b> anualizado (TIR)</small>`:''}`:'';
+  byId('metric-grid').innerHTML=labels.map(([label,help],i)=>`<article class="pc-stat ${i===3?'key':''}"><small>${label}</small><strong class="${i===3?tone(z[i]):''}">${i===3?signed(z[i]):fmt(z[i])}</strong><small>${help}</small>${i===3?extra:''}</article>`).join('');
 }
 const reportApi=window.rentavioPortfolioPanel;
 const graphSnapshots=p=>p.fund&&fundApi?.timeline?fundApi.timeline(p.fund):p.snapshots;
@@ -258,7 +263,7 @@ function renderPositions(){
     return `<article class="pc-item"><span class="pc-brand-chip">${brandIcon(p.platform)}${safe(p.platform)}</span><span class="pc-pill ${cur.status==='closed'?'archived':''}">${cur.status==='closed'?'Cerrada':'En cartera'}</span><h3>${safe(p.name)}</h3>
       <div class="pc-amounts">${metrics.map(([label,value],i)=>`<div><small>${label}</small><b class="${i===3?tone(g):''}">${value}</b></div>`).join('')}</div>
       ${cur.returned>0?`<div class="pc-cash-info">${validCents(cur.principalReturned)&&cur.principalReturned<=cur.returned?`<div><span>Capital recuperado</span><b>${fmt(cur.principalReturned)}</b></div><div><span>Beneficios cobrados</span><b>${fmt(cur.returned-cur.principalReturned)}</b></div>`:'Dinero recibido sin desglosar.'}</div>`:''}
-      <div class="pc-trade-dates">
+      <div class="pc-trade-dates"><span>YTD y TIR: requieren precios históricos y operaciones con fecha.</span>
         ${p.investedOn?`<span>Inversión: <b>${safe(short(p.investedOn))}</b></span>`:''}
         <span>Valoración: <b>${safe(short(cur.date))}</b></span>
         ${cur.withdrawnOn?`<span>Retirada: <b>${safe(short(cur.withdrawnOn))}</b></span>`:''}
