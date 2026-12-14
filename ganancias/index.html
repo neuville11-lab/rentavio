@@ -119,6 +119,54 @@
  .sale-card-detail-actions .sale-card-delete{color:#8e3533}
 }
 
+
+/* Summary ledger: amount and concept are readable together without sideways scrolling. */
+#movimientos #records-subtitle{color:#5d5a62}
+#movimientos #records-subtitle::first-letter{text-transform:uppercase}
+#movimientos #export{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;background:#eee7f2;color:#493953;border:1px solid #d5c7dc;border-radius:8px;font-weight:720;white-space:nowrap}
+#movimientos #export svg{width:14px;height:14px;flex:none}
+#movimientos .movement-value{font-variant-numeric:tabular-nums}
+#movimientos .movement-amount.positive .movement-value{color:#24624e}
+#movimientos .movement-amount.negative .movement-value{color:#9e3d39}
+#movimientos .movement-amount.neutral .movement-value{color:#51465c}
+#movimientos .movement-mobile-date{display:none}
+#movimientos .movement-no-results td{text-align:center;padding:22px 10px;color:#625b65;white-space:normal}
+#movimientos .table-foot strong{color:#493953}
+@media(max-width:900px){
+ #movimientos .records-head{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:13px 10px}
+ #movimientos .record-actions{display:grid;width:100%;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+ #movimientos .record-actions .search-box{min-width:0;min-height:44px}
+ #movimientos .record-actions input{min-width:0;width:100%}
+ #movimientos #export{padding:0 10px}
+ #movimientos #export>span{display:inline;font-size:12px}
+ #movimientos #filter-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px 10px 10px}
+ #movimientos #filter-pills button{width:100%;min-height:44px;padding:3px 4px;white-space:normal;overflow-wrap:anywhere;border-radius:8px;line-height:1.15;text-align:center;font-size:clamp(10px,3.2vw,13px)}
+ #movimientos #filter-pills button.selected{background:#e8dff0;color:#453453;border-color:#bcaacb;font-weight:800}
+ #movimientos .movement-table-wrap{overflow:visible}
+ #movimientos .movement-table,#movimientos .movement-table tbody{display:block;width:100%;min-width:0}
+ #movimientos .movement-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #entries-body .movement-row{
+   display:grid;grid-template-columns:minmax(0,1fr) minmax(72px,auto);grid-template-areas:"concept amount" "meta actions" "note note";
+   align-items:start;gap:2px 6px;margin:0 8px 7px;padding:9px 10px 6px;
+   background:#fffdf7;border:1px solid #ddd6ca;border-radius:9px
+ }
+ #entries-body .movement-row td{padding:0;border:0;background:transparent;min-width:0;white-space:normal;overflow-wrap:anywhere}
+ #entries-body .movement-date,#entries-body .movement-note.no-note{display:none}
+ #entries-body .movement-concept{grid-area:concept;font-size:14px;line-height:1.25;font-weight:800}
+ #entries-body .movement-amount{grid-area:amount;text-align:right}
+ #entries-body .movement-value{display:block;font:800 clamp(14px,4vw,18px)/1.2 var(--rv-sans);white-space:nowrap}
+ #entries-body .movement-meta{grid-area:meta;align-self:center;display:flex;align-items:center;gap:3px 6px;flex-wrap:wrap}
+ #entries-body .movement-meta .origin-tag{font-size:11px;padding:3px 5px}
+ #entries-body .movement-mobile-date{display:inline;color:#5d5960;font-size:11px}
+ #entries-body .movement-actions{grid-area:actions;display:flex;justify-content:flex-end;align-items:center;gap:3px}
+ #entries-body .movement-actions :is(.g-edit,.delete-row){min-height:44px;margin:0;padding:4px 7px;border-radius:7px}
+ #entries-body .movement-actions .delete-row{min-width:44px;opacity:1;color:#786573;font-size:17px}
+ #entries-body .movement-note{grid-area:note;color:#5d5960;font-size:12px}
+ #movimientos .movement-no-results,#movimientos .movement-no-results td{display:block}
+ #movimientos .table-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;padding:9px 11px;background:#f3efe7;border-top:1px solid #ded5c9}
+ #movimientos .table-foot strong{font-size:16px}
+}
+
 </style>
 </head>
 <body data-rv="ganancias">
@@ -159,11 +207,11 @@
           <article class="panel trend-panel"><div class="panel-head"><div><h3>Tu balance, mes a mes</h3><p>Seis meses de progreso</p></div><span class="panel-badge">EVOLUCIÓN</span></div><p id="pending-amount" class="gain-pending" aria-live="polite"></p><div id="chart" class="chart"></div><div class="chart-bottom"><span><i class="legend-dot"></i> Ganancias registradas</span><span id="chart-total">—</span></div></article>
           <article class="panel source-panel"><div class="panel-head"><div><h3>De dónde viene</h3><p>Reparto de tus ingresos</p></div><span class="ring-symbol">◌</span></div><div id="source-list" class="source-list"></div><div id="source-empty" class="source-empty hidden">Aquí aparecerán tus fuentes<br>cuando anotes una ganancia.</div></article>
         </section>
-        <section id="movimientos" class="panel records-panel"><div class="records-head"><div><h3>Tus movimientos</h3><p id="records-subtitle">Un vistazo a lo que has sumado.</p></div><div class="record-actions"><label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Buscar…" aria-label="Buscar movimientos"></label><button id="export" class="export-button" title="Exportar CSV">⇩ <span>Exportar</span></button></div></div>
+        <section id="movimientos" class="panel records-panel"><div class="records-head"><div><h3>Tus movimientos</h3><p id="records-subtitle">Un vistazo a lo que has sumado.</p></div><div class="record-actions"><label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Buscar…" aria-label="Buscar movimientos"></label><button id="export" type="button" class="export-button" title="Exportar CSV" aria-label="Exportar movimientos a CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>CSV</span></button></div></div>
           <div id="filter-pills" class="filter-pills" aria-label="Filtrar por origen"></div>
-          <div class="table-wrap"><table><thead><tr><th>FECHA</th><th>ORIGEN</th><th>CONCEPTO</th><th>NOTA</th><th class="align-right">GANANCIA</th><th></th></tr></thead><tbody id="entries-body"></tbody></table></div>
+          <div class="table-wrap movement-table-wrap"><table class="movement-table" role="table" aria-label="Tus movimientos"><thead role="rowgroup"><tr role="row"><th scope="col">Fecha</th><th scope="col">Origen</th><th scope="col">Concepto</th><th scope="col">Nota</th><th scope="col" class="align-right">Importe</th><th scope="col">Acciones</th></tr></thead><tbody id="entries-body" role="rowgroup"></tbody></table></div>
           <div id="empty-state" class="empty-state hidden"><div class="empty-icon">✳</div><b>La primera siempre se recuerda.</b><p>Los movimientos aparecerán aquí. Para anotar uno nuevo, ve a Surebets, Promociones, Cashback o Ventas online.</p></div>
-          <div class="table-foot"><span id="entry-count">0 movimientos</span><span>TOTAL <b id="table-total">0,00 €</b></span></div>
+          <div class="table-foot"><span id="entry-count">0 movimientos</span><span>Total confirmado <strong id="table-total">0,00 €</strong></span></div>
         </section>
         </div>
         <section id="surebets-view" class="g-category-view g-category-surebets hidden" aria-labelledby="surebets-heading">
@@ -384,6 +432,6 @@
   <div id="toast" class="toast hidden" role="status"></div>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
-<script defer src="./app-v28.js"></script>
+<script defer src="./app-v29.js"></script>
 </body>
 </html>
