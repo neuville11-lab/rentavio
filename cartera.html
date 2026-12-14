@@ -101,12 +101,19 @@ body{margin:0;background:#f2eee3;color:var(--ink);font:500 15px/1.48 'DM Sans',s
 <script defer src="/ganancias/auth-config.js?v=1"></script>
 <link rel="stylesheet" href="/cartera-fondos-v2.css">
 <script defer src="/cartera-fondos-v2.js"></script>
+<link rel="stylesheet" href="/cartera-panel-v1.css">
+<script defer src="/cartera-panel-v1.js"></script>
 </head><body data-rv="inversion"><header class="rv-header"><div class="rv-inner"><a class="rv-brand" href="/" aria-label="Rentavio, inicio"><span class="rv-logo" aria-hidden="true">R</span>Rentavio</a><div class="rv-rail-label">Explorar</div><nav class="rv-nav" aria-label="Navegación principal"><a href="/"><span class="rv-index" aria-hidden="true">01</span>Cuentas y depósitos</a><a href="/promociones.html"><span class="rv-index" aria-hidden="true">02</span>Promociones</a><a href="/inversion.html" aria-current="page"><span class="rv-index" aria-hidden="true">03</span>Inversión</a><a href="/bet4fun/"><span class="rv-index" aria-hidden="true">04</span>Bet4fun</a><a href="/ganancias/"><span class="rv-index" aria-hidden="true">05</span>Ganancias</a><a href="/blog.html"><span class="rv-index" aria-hidden="true">06</span>Blog</a></nav></div></header><main class="pc-wrap">
   <header class="pc-top"><div><span class="pc-eyebrow">Inversión · espacio privado</span><h1>Mi cartera</h1><p>Tus inversiones de distintas plataformas, en un solo sitio.</p></div><div class="pc-actions"><a class="pc-button subtle" href="/inversion.html">Ver proyectos</a><button type="button" class="pc-button primary" id="quick-add" hidden>＋ Añadir inversión</button><button type="button" class="pc-button subtle" id="signout" hidden>Salir</button></div></header>
   <section class="pc-box" id="login"><h2>Entra con tu cuenta de Rentavio</h2><p>Usa el mismo Google que en Ganancias y Bet4fun. Si ya tienes sesión, no tienes que volver a entrar.</p><div class="pc-actions" style="margin-top:12px"><button type="button" class="pc-button primary" id="google" disabled>Continuar con Google</button></div><p class="pc-status" id="login-status" role="status">Comprobando tu sesión…</p></section>
   <section id="workspace" hidden>
     <div class="pc-grid" id="metric-grid" aria-label="Resumen de la cartera"></div>
-    <div class="pc-visuals"><section class="pc-box"><h2>Evolución del valor</h2><p>Según las valoraciones que guardes.</p><div id="chart" class="pc-chart"></div></section><section class="pc-box"><h2>Valor por plataforma</h2><p>Peso sobre el valor actual registrado.</p><div id="platform-chart" class="pc-bars"></div></section></div>
+    <div class="pc-visuals pc-dashboard">
+      <section class="pc-box pc-viz"><div class="pc-viz-heading"><div><h2>Evolución de mi cartera</h2><p>Valor de la posición o resultado acumulado.</p></div><label>Ver <select id="portfolio-series"><option value="value">Valor actual</option><option value="gain">Ganancia acumulada</option></select></label></div><div id="chart" class="pc-chart"></div></section>
+      <section class="pc-box pc-viz"><div class="pc-viz-heading"><div><h2>De dónde sale el resultado</h2><p>Valor actual más lo recibido, menos lo aportado.</p></div></div><div id="waterfall-chart"></div></section>
+      <section class="pc-box pc-viz"><div class="pc-viz-heading"><div><h2>Dónde está mi dinero</h2><p>Reparto del valor actual.</p></div><label>Por <select id="portfolio-allocation"><option value="platform">Plataforma</option><option value="position">Inversión</option></select></label></div><div id="platform-chart" class="pc-bars"></div></section>
+      <section class="pc-box pc-viz"><div class="pc-viz-heading"><div><h2>Aportaciones y retiradas</h2><p>Movimientos registrados, no rentabilidad.</p></div><label id="flow-control" hidden>Año <select id="portfolio-flow-year"></select></label></div><div id="flow-chart"></div></section>
+    </div>
     <section class="pc-card">
       <div class="pc-heading"><div><h2>Mis inversiones</h2><p>Registra por plataforma o por producto, sin duplicar importes.</p></div><button class="pc-button primary" id="add" type="button">＋ Añadir inversión</button></div>
       <div class="pc-filters"><label class="pc-filter pc-search">Buscar<input type="search" id="position-search" placeholder="Buscar por nombre o plataforma" autocomplete="off"></label><label class="pc-filter">Plataforma<select id="filter"><option value="">Todas</option></select></label><label class="pc-filter">Estado<select id="position-state"><option value="">Todas</option><option value="active">En cartera</option><option value="closed">Cerradas</option></select></label></div><div class="pc-view-count" id="position-count" aria-live="polite"></div>
@@ -210,23 +217,35 @@ function renderMetrics(){
   const labels=[['Total aportado','Aportaciones registradas'],['Valor actual','Última valoración de cada inversión'],['Dinero recibido','Capital y beneficios ya cobrados'],['Resultado','Valor actual + recibido − aportado']];
   byId('metric-grid').innerHTML=labels.map(([label,help],i)=>`<article class="pc-stat ${i===3?'key':''}"><small>${label}</small><strong class="${i===3?tone(z[i]):''}">${i===3?signed(z[i]):fmt(z[i])}</strong><small>${help}</small></article>`).join('');
 }
+const reportApi=window.rentavioPortfolioPanel;
+const graphSnapshots=p=>p.fund&&fundApi?.timeline?fundApi.timeline(p.fund):p.snapshots;
 function renderChart(){
-  const host=byId('chart');
-  const dates=[...new Set(positions.flatMap(p=>p.snapshots.map(s=>s.date)))].sort().slice(-60);
+  const host=byId('chart'), field=byId('portfolio-series').value;
+  const series=positions.map(graphSnapshots), dates=[...new Set(series.flatMap(points=>points.map(s=>s.date)))].sort();
   if(dates.length<2){host.innerHTML='<p class="pc-note pc-chart-empty">Guarda valoraciones en dos días distintos para ver la evolución.</p>';return;}
-  const points=dates.map(date=>({date,value:positions.reduce((total,p)=>total+(p.snapshots.findLast(s=>s.date<=date)?.value??0),0)}));
+  const points=dates.map(date=>({date,value:series.reduce((total,row)=>{const s=row.findLast(x=>x.date<=date);return total+(s?(field==='gain'?gain(s):s.value):0);},0)}));
   if(!fundApi?.trend){host.textContent='No se ha podido cargar el gráfico.';return;}
-  fundApi.trend(host,points,{fmt,short});
+  fundApi.trend(host,points,{fmt,short,gaps:true});
   const note=document.createElement('p');note.className='pc-note';
-  note.textContent='Usa la última valoración disponible de cada inversión en cada fecha.';
+  note.textContent='Combina las últimas valoraciones disponibles en cada fecha. Los saltos de más de 45 días se muestran discontinuos.';
   host.append(note);
 }
 function renderAllocation(){
-  const totals=new Map();
-  for(const p of positions)totals.set(p.platform,(totals.get(p.platform)||0)+latest(p).value);
-  const items=[...totals].filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]), sum=items.reduce((a,[,n])=>a+n,0);
-  byId('platform-chart').innerHTML=items.map(([name,total])=>`<div><div class="pc-barline"><b>${brandMarkup(name)}</b><span>${fmt(total)} · ${formatSize(total,sum)}</span></div><div class="pc-track" aria-hidden="true"><i style="width:${total/sum*100}%"></i></div></div>`).join('') || '<p class="pc-note">Las plataformas aparecerán al registrar un valor superior a cero.</p>';
+  if(!reportApi)return;
+  reportApi.allocation(byId('platform-chart'),positions,byId('portfolio-allocation').value,{fmt,latest,brandMarkup,safe});
 }
+function renderWaterfall(){
+  if(!reportApi)return;
+  const totals=positions.reduce((a,p)=>{const s=latest(p);return [a[0]+s.invested,a[1]+s.returned,a[2]+s.value];},[0,0,0]);
+  reportApi.waterfall(byId('waterfall-chart'),totals,{fmt,signed});
+}
+function renderFlows(){
+  if(!reportApi)return;
+  reportApi.flows(byId('flow-chart'),byId('portfolio-flow-year'),byId('flow-control'),positions,{fmt});
+}
+byId('portfolio-series').addEventListener('change',renderChart);
+byId('portfolio-allocation').addEventListener('change',renderAllocation);
+byId('portfolio-flow-year').addEventListener('change',renderFlows);
 function renderPositions(){
   const filter=byId('filter').value;
   const query=words(byId('position-search').value), status=byId('position-state').value;
@@ -251,12 +270,12 @@ function renderPositions(){
   const fundCard=byId('fidelity-fondo');
   if(fundCard){const p=list.find(x=>x.fund);const view=fundCard.querySelector('[data-fund-view]'),host=fundCard.querySelector('[data-fund-chart]');const draw=()=>fundApi.chart(p,host,view.value,fmt,short);view.addEventListener('change',draw);draw();}
 }
-function render(){updateChoices();renderMetrics();renderChart();renderAllocation();renderPositions();}
+function render(){updateChoices();renderMetrics();renderChart();renderWaterfall();renderAllocation();renderFlows();renderPositions();}
 function gate(message='',enabled=true){
   available=false;
   byId('quick-add').hidden=true;byId('workspace').hidden=true;byId('login').hidden=false;byId('signout').hidden=!user;byId('google').disabled=!enabled;
   byId('login-status').textContent=message;
-  byId('metric-grid').replaceChildren();byId('positions').replaceChildren();byId('chart').replaceChildren();byId('platform-chart').replaceChildren();byId('filter').replaceChildren(new Option('Todas',''));byId('position-status').textContent='';byId('position-count').textContent='';byId('position-search').value='';byId('position-state').value='';
+  byId('metric-grid').replaceChildren();byId('positions').replaceChildren();byId('chart').replaceChildren();byId('platform-chart').replaceChildren();byId('waterfall-chart').replaceChildren();byId('flow-chart').replaceChildren();byId('portfolio-flow-year').replaceChildren();byId('flow-control').hidden=true;byId('portfolio-series').value='value';byId('portfolio-allocation').value='platform';byId('filter').replaceChildren(new Option('Todas',''));byId('position-status').textContent='';byId('position-count').textContent='';byId('position-search').value='';byId('position-state').value='';
   if(editor.open)editor.close();
   if(fundEditor.open)fundEditor.close();fundEditing=null;
   form.reset();fields.provider.replaceChildren();editing=null;
