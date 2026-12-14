@@ -99,6 +99,8 @@ body{margin:0;background:#f2eee3;color:var(--ink);font:500 15px/1.48 'DM Sans',s
 </style>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script defer src="/ganancias/auth-config.js?v=1"></script>
+<link rel="stylesheet" href="/cartera-fondos-v1.css">
+<script defer src="/cartera-fondos-v1.js"></script>
 </head><body data-rv="inversion"><header class="rv-header"><div class="rv-inner"><a class="rv-brand" href="/" aria-label="Rentavio, inicio"><span class="rv-logo" aria-hidden="true">R</span>Rentavio</a><div class="rv-rail-label">Explorar</div><nav class="rv-nav" aria-label="Navegación principal"><a href="/"><span class="rv-index" aria-hidden="true">01</span>Cuentas y depósitos</a><a href="/promociones.html"><span class="rv-index" aria-hidden="true">02</span>Promociones</a><a href="/inversion.html" aria-current="page"><span class="rv-index" aria-hidden="true">03</span>Inversión</a><a href="/bet4fun/"><span class="rv-index" aria-hidden="true">04</span>Bet4fun</a><a href="/ganancias/"><span class="rv-index" aria-hidden="true">05</span>Ganancias</a><a href="/blog.html"><span class="rv-index" aria-hidden="true">06</span>Blog</a></nav></div></header><main class="pc-wrap">
   <header class="pc-top"><div><span class="pc-eyebrow">Inversión · espacio privado</span><h1>Mi cartera</h1><p>Tus inversiones de distintas plataformas, en un solo sitio.</p></div><div class="pc-actions"><a class="pc-button subtle" href="/inversion.html">Ver proyectos</a><button type="button" class="pc-button primary" id="quick-add" hidden>＋ Añadir inversión</button><button type="button" class="pc-button subtle" id="signout" hidden>Salir</button></div></header>
   <section class="pc-box" id="login"><h2>Entra con tu cuenta de Rentavio</h2><p>Usa el mismo Google que en Ganancias y Bet4fun. Si ya tienes sesión, no tienes que volver a entrar.</p><div class="pc-actions" style="margin-top:12px"><button type="button" class="pc-button primary" id="google" disabled>Continuar con Google</button></div><p class="pc-status" id="login-status" role="status">Comprobando tu sesión…</p></section>
@@ -111,6 +113,15 @@ body{margin:0;background:#f2eee3;color:var(--ink);font:500 15px/1.48 'DM Sans',s
       <p class="pc-status" id="position-status" role="status"></p><div class="pc-items" id="positions"></div>
     </section>
   </section>
+  <dialog class="pc-dialog" id="fund-editor" aria-labelledby="fund-editor-heading">
+  <form id="fund-form"><div class="pc-heading"><h2 id="fund-editor-heading">Registrar operación del fondo</h2><button class="pc-button subtle" type="button" id="fund-cancel">Cerrar</button></div>
+  <div class="pc-formgrid"><label class="pc-field">Fecha de ejecución<input name="date" type="date" required></label>
+  <label class="pc-field">Operación<select name="kind"><option value="buy">Aportación</option><option value="sell">Reembolso</option></select></label>
+  <label class="pc-field">Participaciones<input name="units" type="number" step="0.001" min="0.001" max="1000000" inputmode="decimal" required></label>
+  <label class="pc-field">Importe ejecutado (€)<input name="amount" type="number" step="0.01" min="0.01" max="10000000" inputmode="decimal" required></label></div>
+  <p class="pc-note">Usa los datos de la operación ejecutada, no los de una orden pendiente.</p><p class="pc-status pc-error" id="fund-error" role="alert"></p>
+  <div class="pc-actions"><button class="pc-button primary" type="submit" id="fund-save">Guardar operación</button></div>
+  </form></dialog>
   <dialog class="pc-dialog" id="editor" aria-labelledby="editor-title">
     <form id="position-form"><div class="pc-heading"><h2 id="editor-title">Añadir inversión</h2><button class="pc-button subtle" id="cancel" type="button">Cerrar</button></div>
       <div class="pc-formgrid">
@@ -167,7 +178,8 @@ const words=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toL
 const table='rentavio_portfolio_positions';
 const bucket='rentavio-cartera-oauth-in-progress';
 const form=byId('position-form'), fields=form.elements, editor=byId('editor');
-let client=null,user=null,positions=[],editing=null,editingRefresh=false,epoch=0,saving=false,available=false;
+let client=null,user=null,positions=[],editing=null,editingRefresh=false,epoch=0,saving=false,available=false,fundEditing=null;
+const fundApi=window.rentavioFondo, fundForm=byId('fund-form'), fundEditor=byId('fund-editor');
 const same=(id,change)=>generation(change)&&user?.id===id;
 const generation=value=>value===epoch;
 function makePlatforms(items){
@@ -190,7 +202,9 @@ function decode(row){
   if(snapshots.some(s=>s.withdrawnOn&&(!validDate(s.withdrawnOn)||s.withdrawnOn>s.date||(investedOn&&s.withdrawnOn<investedOn)||!s.returned)))throw Error('La fecha de retirada guardada no es válida.');
   const dates=new Set(snapshots.map(x=>x.date));
   if(dates.size!==snapshots.length||!Number.isSafeInteger(row.revision))throw new Error('Un registro guardado no es válido; no se ha modificado.');
-  return {id:String(row.id),revision:row.revision,name:p.name,platform:services.find(name=>providerKey(name)===providerKey(p.platform))||p.platform,investedOn,snapshots:[...snapshots].sort((a,b)=>a.date.localeCompare(b.date))};
+  const fund=fundApi?.decode(p.fund);
+  const updated=fund?fundApi.payload(p,fund).snapshots:snapshots;
+  return {id:String(row.id),revision:row.revision,name:p.name,platform:services.find(name=>providerKey(name)===providerKey(p.platform))||p.platform,investedOn,snapshots:[...updated].sort((a,b)=>a.date.localeCompare(b.date)),...(fund?{fund}:{})};
 }
 function renderMetrics(){
   const z=positions.reduce((a,p)=>{const s=latest(p);return [a[0]+s.invested,a[1]+s.value,a[2]+s.returned,a[3]+gain(s)];},[0,0,0,0]);
@@ -230,6 +244,7 @@ function renderPositions(){
   const list=positions.filter(p=>(!filter||p.platform===filter)&&(!status||latest(p).status===status)&&(!query||words(p.name+' '+p.platform).includes(query))).sort((a,b)=>latest(b).date.localeCompare(latest(a).date));
   byId('position-count').textContent=positions.length ? `${list.length} de ${positions.length} ${positions.length===1?'inversión':'inversiones'}` : '';
   byId('positions').innerHTML=list.map(p=>{
+    if(p.fund)return fundApi.markup(p,fmt,safe,short,brandIcon);
     const cur=latest(p), g=gain(cur), roi=cur.invested?formatSize(g,cur.invested):'';
     const metrics=[['Aportado',fmt(cur.invested)],['Valor actual',fmt(cur.value)],['Recibido',fmt(cur.returned)],['Resultado',signed(g)+' · '+roi]];
     return `<article class="pc-item"><span class="pc-brand-chip">${brandIcon(p.platform)}${safe(p.platform)}</span><span class="pc-pill ${cur.status==='closed'?'archived':''}">${cur.status==='closed'?'Cerrada':'En cartera'}</span><h3>${safe(p.name)}</h3>
@@ -244,6 +259,8 @@ function renderPositions(){
       <div class="pc-actions"><button type="button" class="pc-button" data-valuation="${safe(p.id)}">Actualizar valor</button><button type="button" class="pc-button subtle" data-edit="${safe(p.id)}">Editar</button></div>
       </article>`;
   }).join('') || (positions.length?'<p class="pc-note">No hay inversiones que coincidan con los filtros.</p>':'<p class="pc-note pc-chart-empty">Aún no hay inversiones. Pulsa «Añadir inversión» para empezar.</p>');
+  const fundCard=byId('fidelity-fondo');
+  if(fundCard){const p=list.find(x=>x.fund);const view=fundCard.querySelector('[data-fund-view]'),host=fundCard.querySelector('[data-fund-chart]');const draw=()=>fundApi.chart(p,host,view.value,fmt,short);view.addEventListener('change',draw);draw();}
 }
 function render(){updateChoices();renderMetrics();renderChart();renderAllocation();renderPositions();}
 function gate(message='',enabled=true){
@@ -252,6 +269,7 @@ function gate(message='',enabled=true){
   byId('login-status').textContent=message;
   byId('metric-grid').replaceChildren();byId('positions').replaceChildren();byId('chart').replaceChildren();byId('platform-chart').replaceChildren();byId('filter').replaceChildren(new Option('Todas',''));byId('position-status').textContent='';byId('position-count').textContent='';byId('position-search').value='';byId('position-state').value='';
   if(editor.open)editor.close();
+  if(fundEditor.open)fundEditor.close();fundEditing=null;
   form.reset();fields.provider.replaceChildren();editing=null;
 }
 const isGoogle=u=>u?.app_metadata?.provider==='google'||(Array.isArray(u?.app_metadata?.providers)&&u.app_metadata.providers.includes('google'));
@@ -269,6 +287,9 @@ async function acceptSession(session){
     const {data,error}=await client.from(table).select('id,payload,revision').eq('user_id',user.id).order('created_at',{ascending:true});
     if(!generation(ticket))return;
     if(error)throw Error('No se pudo cargar tu cartera. Prueba a recargar la página.');
+    if(fundApi&&(data||[]).some(row=>row.payload?.fund?.isin==='IE00BYX5NX33')){
+      await fundApi.refresh();if(!generation(ticket))return;
+    }
     positions=(data||[]).map(decode);
     available=true;byId('quick-add').hidden=false;byId('login').hidden=true;byId('workspace').hidden=false;byId('signout').hidden=false;render();
   }catch(e){if(generation(ticket))gate(e.message,!user);}
@@ -326,7 +347,26 @@ function openEditor(p=null,refresh=false){
   syncForm();editor.showModal();
   (refresh&&!fields.value.disabled?fields.value:byId('provider-summary')).focus();
 }
+byId('fund-cancel').addEventListener('click',()=>fundEditor.close());
+fundForm.addEventListener('submit',async e=>{
+ e.preventDefault();if(!available||!user||!fundEditing||saving)return;
+ const owner=user.id,ticket=epoch,p=positions.find(x=>x.id===fundEditing);if(!p?.fund)return;
+ const f=new FormData(fundForm), day=String(f.get('date')),rawUnits=Number(f.get('units'))*1000,rawAmount=Number(f.get('amount'))*100;
+ const errorEl=byId('fund-error');
+ if(!validDate(day)||day>today()||day<p.investedOn||!Number.isFinite(rawUnits)||!Number.isFinite(rawAmount)){errorEl.textContent='Comprueba la fecha y los importes.';return;}
+ const t={date:day,kind:String(f.get('kind')),units:Math.round(rawUnits),amount:Math.round(rawAmount)};
+ if(p.fund.trades.some(x=>x.date===t.date&&x.kind===t.kind&&x.units===t.units&&x.amount===t.amount)){errorEl.textContent='Ya hay una operación idéntica guardada.';return;}
+ const fund=fundApi.decode({isin:p.fund.isin,trades:[...p.fund.trades,t]});if(!fund){errorEl.textContent='La operación dejaría las participaciones en negativo o tiene datos inválidos.';return;}
+ saving=true;byId('fund-save').disabled=true;errorEl.textContent='';
+ try{const update={payload:fundApi.payload(p,fund),revision:p.revision+1};
+ const {data,error}=await client.from(table).update(update).eq('id',p.id).eq('user_id',owner).eq('revision',p.revision).select('id,payload,revision').maybeSingle();
+ if(!same(owner,ticket))return;if(error||!data)throw Error('No se pudo guardar. Recarga la cartera y vuelve a probar.');
+ positions=positions.map(x=>x.id===p.id?decode(data):x);fundEditor.close();render();byId('position-status').textContent='Operación guardada.';
+ }catch(e){if(same(owner,ticket))errorEl.textContent=e.message;}finally{saving=false;byId('fund-save').disabled=false;}
+});
 byId('positions').addEventListener('click',e=>{
+ const fundButton=e.target.closest('[data-fund-add]');
+ if(fundButton&&available){fundEditing=fundButton.dataset.fundAdd;fundForm.reset();fundForm.elements.date.value=today();fundForm.elements.date.max=today();byId('fund-error').textContent='';fundEditor.showModal();return;}
   const button=e.target.closest('[data-valuation],[data-edit]');
   if(!button)return;
   const p=positions.find(p=>p.id===(button.dataset.valuation||button.dataset.edit));
