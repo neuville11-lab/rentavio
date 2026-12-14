@@ -90,6 +90,35 @@
  .g-editable-category td:nth-child(5){grid-column:1;grid-row:4;text-align:left;font-size:14px}
  .g-editable-category td:last-child{grid-column:2;grid-row:4;justify-self:end}
 }
+
+/* Mobile inventory keeps the desktop table and its underlying records intact. */
+.sale-cards{display:none}
+@media(max-width:900px){
+ #sales-view .sale-table-wrap{display:none}
+ .sale-cards:not(:empty){display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:8px}
+ .sale-card{min-width:0;background:#fffdf7;border:1px solid #d8d1c5;border-radius:10px;padding:10px}
+ .sale-card-heading{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:start}
+ .sale-card-heading .sale-photo-trigger{display:block;width:52px;min-height:52px;margin:0;padding:2px;border-radius:7px}
+ .sale-card-heading .sale-thumb-frame{width:46px;height:46px;border-radius:4px}
+ .sale-card-heading .sale-photo-trigger>span:last-child{display:none}
+ .sale-card-heading .sale-thumb-hint{font-size:8px;line-height:1.15;padding:2px}
+ .sale-card-no-photo{display:grid;min-height:52px;place-items:center;background:#f1ede4;color:#655f56;border-radius:7px;font-size:10px}
+ .sale-card-title{display:block;font:800 14px/1.26 var(--rv-sans);overflow-wrap:anywhere}
+ .sale-card-actions{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:3px}
+ .sale-card-actions .g-edit,.sale-card-detail-actions .g-edit{min-height:44px;margin:0;padding:5px 9px;border-radius:7px;font-weight:750}
+ .sale-card-amounts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:8px 0 0;padding:7px 5px;background:#f3f0e7;border-radius:7px;text-align:center}
+ .sale-card-amounts>div+div{border-left:1px solid #ddd7ca}
+ .sale-card-amounts dt{color:#58544b;font:650 clamp(9px,2.7vw,12px)/1.2 var(--rv-sans);overflow-wrap:anywhere}
+ .sale-card-amounts dd{margin:2px 0 0;font:800 clamp(12px,3.55vw,16px)/1.15 var(--rv-sans);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+ .sale-card-net dd{color:#25634f}.sale-card-net.loss dd{color:#9e3d39}
+ .sale-card details{margin-top:5px}
+ .sale-card summary{min-height:44px;display:list-item;padding:12px 3px 8px;color:#514060;font-weight:750;font-size:12px;cursor:pointer}
+ .sale-card-detail{border-top:1px solid #ebe4da;padding:3px 2px 0;font-size:12px;color:#514c44;overflow-wrap:anywhere}
+ .sale-card-detail p{margin:6px 0}
+ .sale-card-detail-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+ .sale-card-detail-actions .sale-card-delete{color:#8e3533}
+}
+
 </style>
 </head>
 <body data-rv="ganancias">
@@ -171,7 +200,7 @@
           </div>
           <article class="panel sales-board"><div class="sales-board-head"><div><h2>Tus artículos</h2><p id="sales-caption">Consulta cuánto ha pasado entre la compra y la venta de cada artículo.</p></div><label class="search-box sales-search"><span>⌕</span><input id="sales-search" type="search" placeholder="Buscar artículo…" aria-label="Buscar por artículo, tienda o cuenta"></label></div>
             <div class="sales-toolbar"><div id="sales-filters" class="filter-pills sales-filters" aria-label="Filtrar artículos"></div><span class="sales-help">Coste real = compra + envío y otros gastos − cashback recibido.</span></div>
-            <div class="table-wrap"><table class="sales-table"><thead><tr><th>PRODUCTO</th><th>ESTADO</th><th>COMPRA</th><th>ESTIMADO</th><th>VENDIDO POR</th><th>COSTE REAL</th><th>BENEFICIO NETO</th><th>COMPRA → VENTA</th><th></th></tr></thead><tbody id="sales-body"></tbody></table></div>
+            <div class="table-wrap sale-table-wrap"><table class="sales-table"><thead><tr><th>PRODUCTO</th><th>ESTADO</th><th>COMPRA</th><th>ESTIMADO</th><th>VENDIDO POR</th><th>COSTE REAL</th><th>BENEFICIO NETO</th><th>COMPRA → VENTA</th><th></th></tr></thead><tbody id="sales-body"></tbody></table></div><div class="sale-cards" id="sales-cards" aria-label="Tus artículos"></div>
             <div id="sales-empty" class="empty-state hidden"><div class="empty-icon">✳</div><b>Tu primer artículo, bien medido.</b><p>Apunta cuánto te costó y mira si el precio estimado merece la pena.</p><button type="button" id="sales-empty-order" class="text-button">＋ Añadir pedido</button> <button type="button" id="sales-empty-add" class="text-button">Añadir artículo</button></div>
             <div class="table-foot"><span id="sales-count">0 artículos</span><span>EN VENTA <b id="sales-open-count">0</b></span></div>
           </article>
@@ -355,6 +384,6 @@
   <div id="toast" class="toast hidden" role="status"></div>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
-<script defer src="./app-v27.js"></script>
+<script defer src="./app-v28.js"></script>
 </body>
 </html>
