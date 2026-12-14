@@ -768,6 +768,22 @@ function renderMonthlyProfitChart() {
       .bf-plot-slot i.negative{background:#a82b27}.bf-plot-slot i.neutral{background:#7d8a82}
       .bf-plot-value{padding:7px 8px;border-top:1px solid #dfe4d8;font-size:.85rem;font-variant-numeric:tabular-nums}
       .bf-plot-value b{text-transform:capitalize}
+      #monthly-profit-chart .bf-year-calendar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+      #monthly-profit-chart .bf-year-month{display:grid;align-content:center;justify-items:center;gap:4px;min-width:0;min-height:60px;padding:7px 3px;border:1px solid #dcded1;border-radius:8px;background:#fcfaf2;color:#25332c;font:inherit;cursor:pointer}
+      #monthly-profit-chart .bf-year-month b{max-width:100%;font-size:clamp(.65rem,3.55cqw,.92rem);line-height:1.2;text-transform:capitalize;overflow-wrap:anywhere}
+      #monthly-profit-chart .bf-year-month small{max-width:100%;font-size:clamp(.62rem,2.95cqw,.81rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+      #monthly-profit-chart .bf-year-month.positive{background:#edf4e9}
+      #monthly-profit-chart .bf-year-month.negative{background:#f9eee8}
+      #monthly-profit-chart .bf-year-month[aria-expanded=true]{border-color:#3e7453;box-shadow:inset 0 0 0 1px #3e7453}
+      #monthly-profit-chart .bf-year-month:focus-visible{outline:2px solid #255e43;outline-offset:2px}
+      #monthly-profit-chart .bf-month-drill[hidden]{display:none}
+      #monthly-profit-chart .bf-month-drill{border-top:1px solid #dedecf;padding:12px 0 6px}
+      #monthly-profit-chart .bf-month-drill h3{margin:0 0 8px}#monthly-profit-chart .bf-month-drill h3::first-letter{text-transform:uppercase}
+      #monthly-profit-chart .bf-year-hint{margin:8px 0;color:#586359;font-size:.81rem}
+      #monthly-profit-chart .bf-plot-disclosure{margin-top:8px;border-top:1px solid #e1e2d7}
+      #monthly-profit-chart .bf-plot-disclosure > summary{min-height:44px;padding:10px 0;color:#275540;font-weight:750;cursor:pointer}
+      @container (min-width:650px){#monthly-profit-chart .bf-year-calendar{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
       .bf-daily-disclosure{margin-top:12px;padding-top:10px;border-top:1px solid #dfded4}
       .bf-daily-disclosure>summary{cursor:pointer;min-height:44px;padding:10px 0;color:#275540;font-weight:750}
       .bf-daily-disclosure .cost-panel{margin:0;padding:9px 0 0}
@@ -776,6 +792,16 @@ function renderMonthlyProfitChart() {
     picker = $('#monthly-profit-year');
     picker.addEventListener('change', renderMonthlyProfitChart);
     host.addEventListener('click', event => {
+      const monthButton = event.target.closest('[data-year-month]');
+      if (monthButton) {
+        const month = monthButton.dataset.yearMonth;
+        host.dataset.openMonth = host.dataset.openMonth === month ? '' : month;
+        const daily = $('#bf-daily-disclosure');
+        if (daily) daily.open = false;
+        renderMonthlyProfitChart();
+        host.querySelector(`[data-year-month="${month}"]`)?.focus({preventScroll:true});
+        return;
+      }
       const bar = event.target.closest('[data-bf-plot-month]');
       if (bar) {
         host.dataset.plotMonth = bar.dataset.bfPlotMonth;
@@ -829,35 +855,28 @@ function renderMonthlyProfitChart() {
     picker.dataset.years = years.join(',');
   }
   const months = [...buckets.values()].filter(item => item.month.startsWith(picker.value + '-')).sort((a,b) => b.month.localeCompare(a.month));
-  const signature = JSON.stringify([today, picker.value, months.map(item => [item.month,item.count,item.bets,item.costs,[...item.days],[...item.dayCounts]])]);
+  if (!host.dataset.openMonth?.startsWith(picker.value + '-')) host.dataset.openMonth = '';
+  const activeMonth = host.dataset.openMonth;
+  const signature = JSON.stringify([today, picker.value, activeMonth, months.map(item => [item.month,item.count,item.bets,item.costs,[...item.days],[...item.dayCounts]])]);
   if (host.dataset.signature === signature) return;
   host.dataset.signature = signature;
-  const openMonths = new Set([...host.querySelectorAll('details[open]')].map(node => node.dataset.balanceMonth));
+  const graphOpen = Boolean(host.querySelector('.bf-plot-disclosure[open]'));
   if (!host.dataset.plotMonth?.startsWith(picker.value + '-')) host.dataset.plotMonth = months[0]?.month || picker.value + '-01';
   const total = months.reduce((sum, item) => sum + item.bets - item.costs, 0);
-  const max = Math.max(1, ...months.map(item => Math.abs(item.bets - item.costs)));
   const monthLabel = key => new Date(key + '-01T12:00:00').toLocaleDateString('es-ES', {month:'long'});
-  host.innerHTML = months.length ? `
+  const selected = activeMonth ? buckets.get(activeMonth) || {month:activeMonth, bets:0, costs:0, count:0, days:new Map(), dayCounts:new Map()} : null;
+  host.innerHTML = `
     <div class="bf-year-total"><b>Neto en ${picker.value}</b><strong style="color:${resultTone(total)}">${signedCents(total)}</strong></div>
-    ${monthlyOverviewMarkup(months,picker.value,monthLabel,host.dataset.plotMonth)}
-    ${months.map(item => {
-      const net = item.bets - item.costs;
-      const width = Math.abs(net) / max * 100;
-      const label = monthLabel(item.month);
-      return `<section class="bf-month" data-month-row="${item.month}">
-        <div class="bf-month-title"><b>${label}</b><strong style="color:${resultTone(net)}">${signedCents(net)}</strong></div>
-        <div class="bf-month-track" aria-hidden="true"><i style="width:${width}%;background:${net < 0 ? '#a82b27' : '#49754f'}"></i></div>
-        <small class="bf-month-meta">${item.count} ${item.count === 1 ? 'apuesta' : 'apuestas'} · Apuestas ${signedCents(item.bets)} · Gastos ${money(item.costs / 100)}</small>
-        <details class="bf-month-details" data-balance-month="${item.month}" ${openMonths.has(item.month) ? 'open' : ''}>
-          <summary class="bf-month-toggle">
-            <span class="bf-month-toggle-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/></svg></span>
-            <span><span class="bf-month-toggle-open">Ver días de ${label}</span><span class="bf-month-toggle-close">Ocultar días de ${label}</span></span>
-            <svg class="bf-month-toggle-chevron" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-          </summary>
-          ${monthlyCalendarMarkup(item, today, label)}
-        </details>
-      </section>`;
-    }).join('')}` : '<p class="cost-status" style="margin-top:12px">No hay apuestas con resultado ni gastos anotados en este año.</p>';
+    <p class="bf-year-hint">Elige un mes para ver su calendario de días.</p>
+    <div class="bf-year-calendar" role="group" aria-label="Calendario de meses de ${picker.value}">${Array.from({length:12}, (_, i) => {
+      const month = picker.value + '-' + String(i+1).padStart(2,'0'), label = monthLabel(month), item = buckets.get(month);
+      const net = item && item.bets - item.costs;
+      return `<button type="button" class="bf-year-month ${net > 0 ? 'positive' : net < 0 ? 'negative' : ''}" data-year-month="${month}" aria-controls="bf-calendar-month-detail" aria-expanded="${month === activeMonth}" aria-label="${label}, ${item ? signedCents(net) : 'sin movimientos'}">
+        <b>${label}</b><small style="color:${resultTone(net)}">${item ? signedCents(net) : 'Sin movimientos'}</small>
+      </button>`;
+    }).join('')}</div>
+    <section class="bf-month-drill" id="bf-calendar-month-detail" ${selected ? '' : 'hidden'}>${selected ? `<h3>${monthLabel(selected.month)} de ${picker.value}</h3>${monthlyCalendarMarkup(selected, today, monthLabel(selected.month))}` : ''}</section>
+    ${months.length ? `<details class="bf-plot-disclosure" ${graphOpen ? 'open' : ''}><summary>Ver gráfica mensual</summary>${monthlyOverviewMarkup(months,picker.value,monthLabel,host.dataset.plotMonth)}</details>` : ''}`;
 
 }
 const expenseBrands = {
