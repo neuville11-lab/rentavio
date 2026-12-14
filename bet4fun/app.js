@@ -780,8 +780,6 @@ function renderMonthlyProfitChart() {
       #monthly-profit-chart .bf-month-drill{border-top:1px solid #dedecf;padding:12px 0 6px}
       #monthly-profit-chart .bf-month-drill h3{margin:0 0 8px}#monthly-profit-chart .bf-month-drill h3::first-letter{text-transform:uppercase}
       #monthly-profit-chart .bf-year-hint{margin:8px 0;color:#586359;font-size:.81rem}
-      #monthly-profit-chart .bf-plot-disclosure{margin-top:8px;border-top:1px solid #e1e2d7}
-      #monthly-profit-chart .bf-plot-disclosure > summary{min-height:44px;padding:10px 0;color:#275540;font-weight:750;cursor:pointer}
       @container (min-width:650px){#monthly-profit-chart .bf-year-calendar{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
       .bf-daily-disclosure{margin-top:12px;padding-top:10px;border-top:1px solid #dfded4}
@@ -860,13 +858,13 @@ function renderMonthlyProfitChart() {
   const signature = JSON.stringify([today, picker.value, activeMonth, months.map(item => [item.month,item.count,item.bets,item.costs,[...item.days],[...item.dayCounts]])]);
   if (host.dataset.signature === signature) return;
   host.dataset.signature = signature;
-  const graphOpen = Boolean(host.querySelector('.bf-plot-disclosure[open]'));
   if (!host.dataset.plotMonth?.startsWith(picker.value + '-')) host.dataset.plotMonth = months[0]?.month || picker.value + '-01';
   const total = months.reduce((sum, item) => sum + item.bets - item.costs, 0);
   const monthLabel = key => new Date(key + '-01T12:00:00').toLocaleDateString('es-ES', {month:'long'});
   const selected = activeMonth ? buckets.get(activeMonth) || {month:activeMonth, bets:0, costs:0, count:0, days:new Map(), dayCounts:new Map()} : null;
   host.innerHTML = `
     <div class="bf-year-total"><b>Neto en ${picker.value}</b><strong style="color:${resultTone(total)}">${signedCents(total)}</strong></div>
+    ${monthlyOverviewMarkup(months,picker.value,monthLabel,host.dataset.plotMonth)}
     <p class="bf-year-hint">Elige un mes para ver su calendario de días.</p>
     <div class="bf-year-calendar" role="group" aria-label="Calendario de meses de ${picker.value}">${Array.from({length:12}, (_, i) => {
       const month = picker.value + '-' + String(i+1).padStart(2,'0'), label = monthLabel(month), item = buckets.get(month);
@@ -875,8 +873,7 @@ function renderMonthlyProfitChart() {
         <b>${label}</b><small style="color:${resultTone(net)}">${item ? signedCents(net) : 'Sin movimientos'}</small>
       </button>`;
     }).join('')}</div>
-    <section class="bf-month-drill" id="bf-calendar-month-detail" ${selected ? '' : 'hidden'}>${selected ? `<h3>${monthLabel(selected.month)} de ${picker.value}</h3>${monthlyCalendarMarkup(selected, today, monthLabel(selected.month))}` : ''}</section>
-    ${months.length ? `<details class="bf-plot-disclosure" ${graphOpen ? 'open' : ''}><summary>Ver gráfica mensual</summary>${monthlyOverviewMarkup(months,picker.value,monthLabel,host.dataset.plotMonth)}</details>` : ''}`;
+    <section class="bf-month-drill" id="bf-calendar-month-detail" ${selected ? '' : 'hidden'}>${selected ? `<h3>${monthLabel(selected.month)} de ${picker.value}</h3>${monthlyCalendarMarkup(selected, today, monthLabel(selected.month))}` : ''}</section>`;
 
 }
 const expenseBrands = {
