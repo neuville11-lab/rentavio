@@ -763,7 +763,7 @@ function renderMonthlyProfitChart() {
       .bf-plot-grid{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1px;margin:12px 0 7px}
       .bf-plot-column{display:grid;grid-template-rows:80px auto;gap:5px;width:100%;min-width:0;padding:0 0 4px;border:0;border-radius:4px;background:transparent;color:#4a574d;font-weight:700;line-height:1.2;font-family:inherit;font-size:clamp(8px,2.8cqw,12px);cursor:pointer}
       .bf-plot-column[aria-pressed=true]{background:#e2ebdf;color:#1f513b}.bf-plot-column:focus-visible{outline:2px solid #256247;outline-offset:1px}
-      .bf-plot-slot{position:relative;display:block}.bf-plot-slot::after{content:'';position:absolute;left:0;right:0;top:var(--zero);border-top:1px solid #aebdae}
+      .bf-plot-slot{position:relative;display:block;height:80px}.bf-plot-slot::after{content:'';position:absolute;left:0;right:0;top:var(--zero);border-top:1px solid #aebdae}
       .bf-plot-slot i{position:absolute;left:22%;right:22%;min-height:2px;border-radius:3px;background:#407d57}
       .bf-plot-slot i.negative{background:#a82b27}.bf-plot-slot i.neutral{background:#7d8a82}
       .bf-plot-value{padding:7px 8px;border-top:1px solid #dfe4d8;font-size:.85rem;font-variant-numeric:tabular-nums}
