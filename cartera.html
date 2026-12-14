@@ -99,8 +99,8 @@ body{margin:0;background:#f2eee3;color:var(--ink);font:500 15px/1.48 'DM Sans',s
 </style>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script defer src="/ganancias/auth-config.js?v=1"></script>
-<link rel="stylesheet" href="/cartera-fondos-v1.css">
-<script defer src="/cartera-fondos-v1.js"></script>
+<link rel="stylesheet" href="/cartera-fondos-v2.css">
+<script defer src="/cartera-fondos-v2.js"></script>
 </head><body data-rv="inversion"><header class="rv-header"><div class="rv-inner"><a class="rv-brand" href="/" aria-label="Rentavio, inicio"><span class="rv-logo" aria-hidden="true">R</span>Rentavio</a><div class="rv-rail-label">Explorar</div><nav class="rv-nav" aria-label="Navegación principal"><a href="/"><span class="rv-index" aria-hidden="true">01</span>Cuentas y depósitos</a><a href="/promociones.html"><span class="rv-index" aria-hidden="true">02</span>Promociones</a><a href="/inversion.html" aria-current="page"><span class="rv-index" aria-hidden="true">03</span>Inversión</a><a href="/bet4fun/"><span class="rv-index" aria-hidden="true">04</span>Bet4fun</a><a href="/ganancias/"><span class="rv-index" aria-hidden="true">05</span>Ganancias</a><a href="/blog.html"><span class="rv-index" aria-hidden="true">06</span>Blog</a></nav></div></header><main class="pc-wrap">
   <header class="pc-top"><div><span class="pc-eyebrow">Inversión · espacio privado</span><h1>Mi cartera</h1><p>Tus inversiones de distintas plataformas, en un solo sitio.</p></div><div class="pc-actions"><a class="pc-button subtle" href="/inversion.html">Ver proyectos</a><button type="button" class="pc-button primary" id="quick-add" hidden>＋ Añadir inversión</button><button type="button" class="pc-button subtle" id="signout" hidden>Salir</button></div></header>
   <section class="pc-box" id="login"><h2>Entra con tu cuenta de Rentavio</h2><p>Usa el mismo Google que en Ganancias y Bet4fun. Si ya tienes sesión, no tienes que volver a entrar.</p><div class="pc-actions" style="margin-top:12px"><button type="button" class="pc-button primary" id="google" disabled>Continuar con Google</button></div><p class="pc-status" id="login-status" role="status">Comprobando tu sesión…</p></section>
@@ -152,7 +152,6 @@ document.addEventListener('DOMContentLoaded',()=>{
 'use strict';
 const byId=id=>document.getElementById(id);
 const services=['MyInvestor','Trade Republic','Equito App','Wecity','Urbanitae','Hausera','Domoblock','8lends','Maclear'];
-const swatches=['#37755a','#a46c2d','#5871a0','#85659b','#427d7b','#9c665a','#63696d'];
 const euro=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'});
 const fmt=n=>euro.format(n/100);
 const signed=n=>(n>0?'+':'')+fmt(n);
@@ -216,27 +215,17 @@ function renderChart(){
   const dates=[...new Set(positions.flatMap(p=>p.snapshots.map(s=>s.date)))].sort().slice(-60);
   if(dates.length<2){host.innerHTML='<p class="pc-note pc-chart-empty">Guarda valoraciones en dos días distintos para ver la evolución.</p>';return;}
   const points=dates.map(date=>({date,value:positions.reduce((total,p)=>total+(p.snapshots.findLast(s=>s.date<=date)?.value??0),0)}));
-  const low=Math.min(...points.map(p=>p.value)), high=Math.max(...points.map(p=>p.value));
-  const pad=low===high?Math.max(100,Math.round(high*.05)):Math.max(100,Math.round((high-low)*.08));
-  const yMin=Math.max(0,low-pad), yMax=high+pad;
-  const time=p=>Date.parse(p.date+'T12:00:00Z'),start=time(points[0]),end=time(points.at(-1));
-  const x=p=>88+(time(p)-start)/(end-start)*496;
-  const y=p=>166-((p.value-yMin)/(yMax-yMin))*142;
-  const path=points.map(p=>x(p).toFixed(2)+','+y(p).toFixed(2)).join(' ');
-  const ticks=[yMax,(yMax+yMin)/2,yMin];
-  const compact=new Intl.NumberFormat('es-ES',{notation:'compact',maximumFractionDigits:2});
-  host.innerHTML=`<svg viewBox="0 0 600 184" role="img" aria-label="Valor registrado desde ${safe(short(points[0].date))}: ${fmt(points[0].value)}. Último: ${fmt(points.at(-1).value)}.">
-  ${ticks.map((v,i)=>`<text x="79" y="${29+i*71}" text-anchor="end" fill="#546259" font-size="16">${compact.format(v/100)} €</text><path d="M88 ${24+i*71}H584" fill="none" stroke="#deded1" stroke-dasharray="5 6"/>`).join('')}
-  <polygon points="88,166 ${path} 584,166" fill="#e1eddf"/><polyline points="${path}" fill="none" stroke="#397359" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-  ${points.map(p=>`<circle cx="${x(p).toFixed(2)}" cy="${y(p).toFixed(2)}" r="3" fill="#397359"><title>${safe(short(p.date))} · ${fmt(p.value)}</title></circle>`).join('')}</svg>
-  <div class="pc-axis"><span>${safe(short(points[0].date))} · ${fmt(points[0].value)}</span><b>${safe(short(points.at(-1).date))} · ${fmt(points.at(-1).value)}</b></div>
-  <p class="pc-note">Usa la última valoración disponible de cada inversión en cada fecha. Las que aún no estaban registradas no entran en ese punto.</p>`;
+  if(!fundApi?.trend){host.textContent='No se ha podido cargar el gráfico.';return;}
+  fundApi.trend(host,points,{fmt,short});
+  const note=document.createElement('p');note.className='pc-note';
+  note.textContent='Usa la última valoración disponible de cada inversión en cada fecha.';
+  host.append(note);
 }
 function renderAllocation(){
   const totals=new Map();
   for(const p of positions)totals.set(p.platform,(totals.get(p.platform)||0)+latest(p).value);
   const items=[...totals].filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]), sum=items.reduce((a,[,n])=>a+n,0);
-  byId('platform-chart').innerHTML=items.map(([name,total],i)=>`<div><div class="pc-barline"><b>${brandMarkup(name)}</b><span>${fmt(total)} · ${formatSize(total,sum)}</span></div><div class="pc-track" aria-hidden="true"><i style="width:${total/sum*100}%;background:${swatches[i%swatches.length]}"></i></div></div>`).join('') || '<p class="pc-note">Las plataformas aparecerán al registrar un valor superior a cero.</p>';
+  byId('platform-chart').innerHTML=items.map(([name,total])=>`<div><div class="pc-barline"><b>${brandMarkup(name)}</b><span>${fmt(total)} · ${formatSize(total,sum)}</span></div><div class="pc-track" aria-hidden="true"><i style="width:${total/sum*100}%"></i></div></div>`).join('') || '<p class="pc-note">Las plataformas aparecerán al registrar un valor superior a cero.</p>';
 }
 function renderPositions(){
   const filter=byId('filter').value;
