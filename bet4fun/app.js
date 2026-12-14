@@ -720,6 +720,29 @@ function selectBalanceCalendarDay(button) {
   const picker = $('#daily-results-date');
   if (picker && day <= picker.max) { picker.value = day; renderDailyResults(); }
 }
+function monthlyOverviewMarkup(months, year, monthLabel, selectedMonth) {
+  const values = new Map(months.map(item => [item.month, item.bets - item.costs]));
+  const amounts = [...values.values()];
+  const high = Math.max(0, ...amounts), low = Math.min(0, ...amounts);
+  const span = (high - low) || 1, zero = high || low ? high / span * 100 : 50;
+  const labels = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  const selectedNet = values.get(selectedMonth);
+  return `<section class="bf-month-overview" aria-label="Gráfica del neto mensual" style="--zero:${zero}%">
+    <div class="bf-plot-heading"><b>Neto por mes</b><span>Después de gastos</span></div>
+    <div class="bf-plot-grid">${labels.map((short, i) => {
+      const month = year + '-' + String(i+1).padStart(2,'0');
+      const net = values.get(month), label = monthLabel(month), active = month === selectedMonth;
+      const top = net > 0 ? zero - net / span * 100 : zero;
+      const length = Math.abs(net || 0) / span * 100;
+      return `<button type="button" class="bf-plot-column" data-bf-plot-month="${month}"
+        data-label="${label}" data-net="${net ?? ''}" aria-pressed="${active}"
+        aria-label="${label}, ${net === undefined ? 'sin movimientos' : signedCents(net)}">
+        <span class="bf-plot-slot" aria-hidden="true">${net === undefined ? '' : `<i class="${net < 0 ? 'negative' : net === 0 ? 'neutral' : ''}" style="top:${top}%;height:${length}%"></i>`}</span>
+        <span aria-hidden="true">${short}</span></button>`;
+    }).join('')}</div>
+    <div class="bf-plot-value" aria-live="polite"><b>${monthLabel(selectedMonth)}</b><strong style="color:${resultTone(selectedNet)}">${selectedNet === undefined ? 'Sin movimientos' : signedCents(selectedNet)}</strong></div>
+  </section>`;
+}
 function renderMonthlyProfitChart() {
   const host = $('#monthly-profit-chart'); if (!host) return;
   const panel = host.closest('.monthly-profit-panel');
@@ -733,16 +756,43 @@ function renderMonthlyProfitChart() {
     host.removeAttribute('aria-label');
     const css = document.createElement('style');
     css.textContent = "\n#daily-results-panel{scroll-margin-top:82px}#monthly-profit-chart{container-type:inline-size}\n#monthly-profit-chart .bf-year-total{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#eaf1e7;border:1px solid #dfe9dc;border-radius:12px;padding:13px 15px;margin:12px 0 4px;font-size:1rem}\n#monthly-profit-chart .bf-year-total strong{font-size:clamp(1.35rem,5cqi,1.9rem)}\n#monthly-profit-chart .bf-month{padding:14px 0;border-bottom:1px solid #e8e3d9}\n#monthly-profit-chart .bf-month:last-child{padding-bottom:0;border-bottom:0}\n#monthly-profit-chart .bf-month-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:1.04rem}\n#monthly-profit-chart .bf-month-title b:first-child::first-letter{text-transform:uppercase}\n#monthly-profit-chart .bf-month-title strong,#monthly-profit-chart .bf-year-total strong{font-variant-numeric:tabular-nums;white-space:nowrap}\n#monthly-profit-chart .bf-month-track{height:5px;border-radius:9px;background:#e6e2d9;margin:6px 0}\n#monthly-profit-chart .bf-month-track i{display:block;height:100%;border-radius:inherit}\n#monthly-profit-chart .bf-month-meta{display:block;color:#546259;line-height:1.5}\n#monthly-profit-chart .bf-month-details{margin-top:10px}\n#monthly-profit-chart .bf-month-toggle{display:flex;align-items:center;gap:9px;min-height:44px;width:fit-content;max-width:100%;box-sizing:border-box;padding:6px 11px 6px 7px;border:1px solid #d5e0d1;border-radius:10px;background:#f1f5ee;color:#28523a;font-size:.85rem;font-weight:700;line-height:1.25;cursor:pointer;list-style:none;transition:background .15s,border-color .15s}\n#monthly-profit-chart .bf-month-toggle::-webkit-details-marker{display:none}\n#monthly-profit-chart .bf-month-toggle::marker{content:''}\n#monthly-profit-chart .bf-month-toggle:hover,#monthly-profit-chart .bf-month-details[open]>.bf-month-toggle{background:#e8f0e5;border-color:#c3d4c0}\n#monthly-profit-chart .bf-month-toggle:focus-visible{outline:2px solid #2c6745;outline-offset:3px}\n#monthly-profit-chart .bf-month-toggle-icon{display:grid;place-items:center;flex:0 0 29px;height:29px;border-radius:7px;background:#dfeadd}\n#monthly-profit-chart .bf-month-toggle-icon svg,#monthly-profit-chart .bf-month-toggle-chevron{flex:none}\n#monthly-profit-chart .bf-month-toggle-chevron{margin-left:auto;color:#456a50;transition:transform .15s}\n#monthly-profit-chart .bf-month-details[open] .bf-month-toggle-chevron{transform:rotate(180deg)}\n#monthly-profit-chart .bf-month-toggle-close,#monthly-profit-chart .bf-month-details[open]>.bf-month-toggle .bf-month-toggle-open{display:none}\n#monthly-profit-chart .bf-month-details[open]>.bf-month-toggle .bf-month-toggle-close{display:inline}\n@container (max-width:539px){#monthly-profit-chart .bf-month-toggle{width:100%}}\n@media (prefers-reduced-motion:reduce){#monthly-profit-chart .bf-month-toggle,#monthly-profit-chart .bf-month-toggle-chevron{transition:none}}\n#monthly-profit-chart .bf-month-content{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:7px 0 0}\n#monthly-profit-chart .bf-calendar{min-width:0}\n#monthly-profit-chart .bf-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}\n#monthly-profit-chart .bf-calendar-dow{text-align:center;color:#515e54;font-size:.71rem;font-weight:700;padding:3px 0 4px}\n#monthly-profit-chart .bf-calendar-day{appearance:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;box-sizing:border-box;min-width:0;min-height:44px;padding:4px 1px;border:1px solid #e1ddd2;border-radius:7px;background:#faf8f3;color:#28352e;font:inherit;line-height:1.1;cursor:pointer}\n#monthly-profit-chart .bf-calendar-day:hover:not(:disabled){border-color:#77957d;background:#f0f3e8}\n#monthly-profit-chart .bf-calendar-day:disabled{opacity:.55;cursor:default}\n#monthly-profit-chart .bf-day-number{font-size:.87rem;font-variant-numeric:tabular-nums;font-weight:700}\n#monthly-profit-chart .bf-day-positive{color:#1f6039;background:#e8f3e7;border-color:#cfdfca}\n#monthly-profit-chart .bf-day-negative{color:#8e2d25;background:#f8eae5;border-color:#ecd2c9}\n#monthly-profit-chart .bf-day-neutral{background:#eeeee9;border-color:#dbddd5}\n#monthly-profit-chart .bf-calendar-day[aria-pressed=true]{border-color:#315c45;box-shadow:inset 0 0 0 1px #315c45}\n#monthly-profit-chart .bf-calendar-day:focus-visible,#monthly-profit-chart .bf-day-open:focus-visible{outline:2px solid #2c6745;outline-offset:1px}\n#monthly-profit-chart .bf-day-amount{display:none;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.7rem;font-weight:700}\n#monthly-profit-chart .bf-day-mobile-amount{display:none;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.67rem;font-weight:700}\n#monthly-profit-chart .bf-day-dot{height:5px;width:5px;border-radius:50%;background:currentColor}\n#monthly-profit-chart .bf-selected-day{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px 8px;padding:10px 11px;margin-top:8px;background:#f2f4eb;border:1px solid #e0e6d9;border-radius:9px}\n#monthly-profit-chart .bf-selected-date{display:block;font-size:.84rem;line-height:1.3}\n#monthly-profit-chart .bf-selected-count{display:block;color:#546259;font-size:.72rem;margin-top:3px}\n#monthly-profit-chart .bf-selected-amount{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:1rem}\n#monthly-profit-chart .bf-day-open{grid-column:1/-1;justify-self:start;min-height:36px;padding:4px 0;border:0;background:none;color:#285b3c;font:inherit;font-size:.82rem;font-weight:700;text-decoration:underline;text-underline-offset:2px;cursor:pointer}\n#monthly-profit-chart .bf-month-summary{padding:12px;border:1px solid #e4dfd4;border-radius:11px;background:#faf8f4;align-self:start}\n#monthly-profit-chart .bf-month-summary h3{margin:0 0 8px;font-size:1rem;text-transform:capitalize}\n#monthly-profit-chart .bf-month-summary dl{margin:0}\n#monthly-profit-chart .bf-month-summary dl div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:7px 0;border-top:1px solid #e9e4da;font-size:.82rem}\n#monthly-profit-chart .bf-month-summary dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}\n#monthly-profit-chart .bf-month-summary dl .bf-month-summary-net{border:0;background:#eaf1e7;border-radius:7px;padding:8px;margin-top:4px;font-weight:700}\n@container (min-width:290px) and (max-width:539px){\n  #monthly-profit-chart .bf-day-mobile-amount:not([data-large]){display:block}\n  #monthly-profit-chart .bf-day-mobile-amount:not([data-large])+.bf-day-dot{display:none}\n}\n@container (min-width:540px){\n  #monthly-profit-chart .bf-calendar-day{min-height:48px}\n  #monthly-profit-chart .bf-day-amount:not([data-large]){display:block}\n  #monthly-profit-chart .bf-day-amount:not([data-large])~.bf-day-dot{display:none}\n}\n@container (min-width:820px){\n  #monthly-profit-chart .bf-month-content{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:16px}\n}\n";
+    css.textContent += `
+      .bf-month-overview{margin:12px 0 16px;padding:12px clamp(6px,2.4cqw,14px);border:1px solid #dfe4d8;border-radius:10px;background:#f6f7ef}
+      .bf-plot-heading,.bf-plot-value{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap}
+      .bf-plot-heading span{font-size:.74rem;color:#596559}
+      .bf-plot-grid{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1px;margin:12px 0 7px}
+      .bf-plot-column{display:grid;grid-template-rows:80px auto;gap:5px;width:100%;min-width:0;padding:0 0 4px;border:0;border-radius:4px;background:transparent;color:#4a574d;font-weight:700;line-height:1.2;font-family:inherit;font-size:clamp(8px,2.8cqw,12px);cursor:pointer}
+      .bf-plot-column[aria-pressed=true]{background:#e2ebdf;color:#1f513b}.bf-plot-column:focus-visible{outline:2px solid #256247;outline-offset:1px}
+      .bf-plot-slot{position:relative;display:block}.bf-plot-slot::after{content:'';position:absolute;left:0;right:0;top:var(--zero);border-top:1px solid #aebdae}
+      .bf-plot-slot i{position:absolute;left:22%;right:22%;min-height:2px;border-radius:3px;background:#407d57}
+      .bf-plot-slot i.negative{background:#a82b27}.bf-plot-slot i.neutral{background:#7d8a82}
+      .bf-plot-value{padding:7px 8px;border-top:1px solid #dfe4d8;font-size:.85rem;font-variant-numeric:tabular-nums}
+      .bf-plot-value b{text-transform:capitalize}
+      .bf-daily-disclosure{margin-top:12px;padding-top:10px;border-top:1px solid #dfded4}
+      .bf-daily-disclosure>summary{cursor:pointer;min-height:44px;padding:10px 0;color:#275540;font-weight:750}
+      .bf-daily-disclosure .cost-panel{margin:0;padding:9px 0 0}
+    `;
     document.head.append(css);
     picker = $('#monthly-profit-year');
     picker.addEventListener('change', renderMonthlyProfitChart);
     host.addEventListener('click', event => {
+      const bar = event.target.closest('[data-bf-plot-month]');
+      if (bar) {
+        host.dataset.plotMonth = bar.dataset.bfPlotMonth;
+        for (const button of host.querySelectorAll('[data-bf-plot-month]')) button.setAttribute('aria-pressed',String(button === bar));
+        const value = host.querySelector('.bf-plot-value'), net = bar.dataset.net;
+        value.querySelector('b').textContent = bar.dataset.label;
+        value.querySelector('strong').textContent = net === '' ? 'Sin movimientos' : signedCents(Number(net));
+        value.querySelector('strong').style.color = resultTone(Number(net));
+        return;
+      }
       const cell = event.target.closest('[data-calendar-day]');
       if (cell) { selectBalanceCalendarDay(cell); return; }
       const day = event.target.closest('[data-show-balance-date]')?.dataset.showBalanceDate;
       const datePicker = $('#daily-results-date');
       if (!dateKey(day) || !datePicker || day > datePicker.max) return;
       datePicker.value = day;
+      $('#bf-daily-disclosure').open = true;
       renderDailyResults();
       datePicker.focus({preventScroll:true});
       $('#daily-results-panel').scrollIntoView({block:'start'});
@@ -783,13 +833,13 @@ function renderMonthlyProfitChart() {
   if (host.dataset.signature === signature) return;
   host.dataset.signature = signature;
   const openMonths = new Set([...host.querySelectorAll('details[open]')].map(node => node.dataset.balanceMonth));
-  if (months.length && (host.dataset.activeYear !== picker.value || !host.querySelector('[data-month-row]'))) openMonths.add(months[0].month);
-  host.dataset.activeYear = picker.value;
+  if (!host.dataset.plotMonth?.startsWith(picker.value + '-')) host.dataset.plotMonth = months[0]?.month || picker.value + '-01';
   const total = months.reduce((sum, item) => sum + item.bets - item.costs, 0);
   const max = Math.max(1, ...months.map(item => Math.abs(item.bets - item.costs)));
   const monthLabel = key => new Date(key + '-01T12:00:00').toLocaleDateString('es-ES', {month:'long'});
   host.innerHTML = months.length ? `
     <div class="bf-year-total"><b>Neto en ${picker.value}</b><strong style="color:${resultTone(total)}">${signedCents(total)}</strong></div>
+    ${monthlyOverviewMarkup(months,picker.value,monthLabel,host.dataset.plotMonth)}
     ${months.map(item => {
       const net = item.bets - item.costs;
       const width = Math.abs(net) / max * 100;
@@ -995,7 +1045,7 @@ function renderDailyResults() {
   const chart = $('.monthly-profit-panel');
   if (!chart) return;
   if (!$('#daily-results-panel')) {
-    chart.insertAdjacentHTML('beforebegin', `<article class="panel cost-panel" id="daily-results-panel" aria-labelledby="daily-results-title">
+    chart.insertAdjacentHTML('beforeend', `<details class="bf-daily-disclosure" id="bf-daily-disclosure"><summary>Consultar un día concreto</summary><section class="cost-panel" id="daily-results-panel" aria-labelledby="daily-results-title">
       <div class="panel-heading bf-daily-heading">
         <div><h2 id="daily-results-title">Balance diario</h2><p>Resultados por fecha de finalización. No incluye suscripciones.</p></div>
         <label class="month-picker bf-daily-field">Elige un día<input id="daily-results-date" type="date"></label>
@@ -1006,7 +1056,7 @@ function renderDailyResults() {
       </div>
       <div class="bf-day-bets" id="daily-results-bets"></div>
       <p class="cost-status" id="daily-results-note" hidden></p>
-    </article>`);
+    </section></details>`);
     const style = document.createElement('style');
     style.textContent = "\n#daily-results-panel .bf-daily-heading{flex-wrap:wrap;gap:12px}\n#daily-results-panel .bf-daily-field{display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:min(100%,13rem);font-size:.77rem}\n#daily-results-panel #daily-results-date{display:block;width:100%;min-width:0;box-sizing:border-box;min-height:44px;padding:8px 11px;background:#faf8f3;border:1px solid #d5d9cd;border-radius:8px;color:#24342d;font:inherit;font-size:16px;font-variant-numeric:tabular-nums}\n#daily-results-panel .bf-day-total{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:11px 0;padding:11px 13px;border:1px solid #dce5d8;border-radius:10px;background:#edf3e9}\n#daily-results-panel .bf-day-total-label{flex:1 1 11rem;min-width:0;line-height:1.35}\n#daily-results-panel .bf-day-total-label small{display:block;font-size:.76rem;color:#546259;margin-top:3px}\n#daily-results-panel #daily-results-net{color:#26352e;font-size:1.35rem;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:auto}\n#daily-results-panel .bf-day-bets{display:grid;gap:8px}\n#daily-results-panel .bf-day-bet-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:8px 11px;border:1px solid #e4e0d5;border-radius:10px;background:#fdfbf6}\n#daily-results-panel .bf-day-bet-event{display:block;color:#222d32;font-size:.91rem;line-height:1.35;overflow-wrap:anywhere}\n#daily-results-panel .bf-day-bet-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;margin-top:5px;color:#526058;font-size:.74rem;line-height:1.35;overflow-wrap:anywhere}\n#daily-results-panel .bf-day-bet-type,#daily-results-panel .bf-day-bet-void{border-radius:5px;padding:2px 6px;background:#efeee8}\n#daily-results-panel .bf-day-bet-end{display:grid;justify-items:end;gap:0;align-items:center}\n#daily-results-panel .bf-day-bet-net{font-size:.96rem;font-variant-numeric:tabular-nums;white-space:nowrap}\n#daily-results-panel .bf-day-bet-edit{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 6px;margin-right:-5px;border:0;border-radius:7px;background:transparent;color:#285b3c;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}\n#daily-results-panel .bf-day-bet-edit:hover{background:#e9f1e6}\n#daily-results-panel .bf-day-bet-edit:focus-visible,#daily-results-panel #daily-results-date:focus-visible{outline:2px solid #2c6745;outline-offset:2px}\n#daily-results-panel #daily-results-note{margin-top:10px;line-height:1.4}\n";
     document.head.append(style);
