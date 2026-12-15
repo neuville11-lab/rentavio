@@ -53,7 +53,9 @@ try{
  await frame.locator("#offers article").waitFor();
  await frame.getByRole("button",{name:"Registrar compra en Ventas online"}).click();
  await page.waitForFunction(()=>window.draft?.sku==="TEST-001");
- await frame.locator("#key-settings").getByText("CompsAPI · Clave guardada",{exact:true}).waitFor({state:"attached"});
+ await frame.locator("#api-settings summary").click();
+ await frame.locator("#refresh-keys").click();
+ try{await frame.locator("#key-settings").getByText("CompsAPI · Clave guardada",{exact:true}).waitFor({timeout:15000});}catch(e){console.log("diagnostics",await page.evaluate(()=>window.calls),errors,await frame.locator("#key-settings").innerText(),await frame.locator("#key-status").innerText());throw e;}
  await frame.locator("#quick-url").fill("https://www.nike.com/es/t/test");
  await frame.getByRole("button",{name:"Analizar rentabilidad"}).click();
  await frame.locator("#quick-result").getByText("Evaluar compra · margen orientativo antes de gastos").waitFor();
