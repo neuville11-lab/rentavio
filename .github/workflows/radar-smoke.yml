@@ -1,0 +1,24 @@
+name: Radar smoke
+on:
+  push:
+    branches: [feature/radar-zapatillas-mvp]
+  pull_request:
+    paths:
+      - 'ganancias/radar-v1.js'
+      - 'ganancias/app-v34.js'
+      - 'ganancias/index.html'
+      - 'tests/radar-smoke.mjs'
+permissions:
+  contents: read
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node --check ganancias/app-v34.js && node tests/radar-smoke.mjs
