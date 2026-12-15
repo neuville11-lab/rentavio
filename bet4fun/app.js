@@ -393,7 +393,7 @@ document.addEventListener('click', event => {
 
 function estimatedLegProfit(bet, legIndex, odds) {
   const leg = bet.legs[legIndex];
-  if (!openBet(bet) || bet.type === 'Freebet' || hasFreebetLeg(bet) || isExchangeLay(leg) || /\b(contra|lay)\b/i.test(leg.selection || '')) return null;
+  if (!openBet(bet) || bet.type === 'Freebet' || bet.type === QUALIFYING_BONUS || hasFreebetLeg(bet) || isExchangeLay(leg) || /\b(contra|lay)\b/i.test(leg.selection || '')) return null;
   return Number((Number(leg.stake) * odds - totalStake(bet)).toFixed(2));
 }
 function editBetOdds(id, legIndex) {
@@ -494,7 +494,7 @@ function calculateActualProfit(bet, outcomes) {
     const exchange = isBetfairExchange(leg);
     const selection = String(leg.selection || '');
     const isLay = isExchangeLay(leg);
-    const commission = exchange ? exchangeCommission(leg) : 0;
+    const commission = exchange ? exchangeCommission(leg) : (Number(leg.backCommissionPct) || 0) / 100;
     const isFreebet = bet.type === 'Freebet' && /\b(?:freebet|apuesta gratuita)\b/i.test(selection);
     if (outcome === 'void') return total;
     const bonus = freebetAmount(leg) || (bet.isFreebetSingle && index === 0 ? (Number(bet.freebetValue) || 0) : 0);
@@ -1172,9 +1172,13 @@ function settleBet(id, result) {
   bet.result = result; bet.actualProfit = actualProfit; bet.verifiedAt = new Date().toISOString(); save();
 }
 const MIXED_FREEBET = 'Surebet con freebet';
+const QUALIFYING_BONUS = 'Apuesta para obtener un bono';
+const twoLegKind = kind => ['Surebet', MIXED_FREEBET, QUALIFYING_BONUS].includes(kind);
 function setupMixedFreebetControls(form) {
   const option = new Option(MIXED_FREEBET, MIXED_FREEBET);
   form.elements.betKind.add(option, 1);
+  form.elements.betKind.add(new Option(QUALIFYING_BONUS, QUALIFYING_BONUS), 2);
+  document.querySelector('#filter-type')?.add(new Option(QUALIFYING_BONUS, QUALIFYING_BONUS));
   const extra = document.createElement('div');
   extra.id = 'surebet-freebet-controls';
   extra.hidden = true;
@@ -1201,11 +1205,14 @@ const BOOKMAKER_CHOICES = ['Betfair Exchange', 'Betfair (casa de apuestas)', 'be
 const CUSTOM_BOOKMAKER = 'custom-bookmaker';
 function syncBookmakerPicker(form, i) {
   const e = form.elements, pick = e['bookmakerChoice'+i], input = e['bookmaker'+i];
-  const single = form.dataset.kind !== 'Surebet' && form.dataset.kind !== MIXED_FREEBET;
+  const single = !twoLegKind(form.dataset.kind);
   const active = i === 1 || !single;
   const custom = pick.value === CUSTOM_BOOKMAKER;
-  pick.disabled = !active;
-  pick.required = active;
+  const fixed = i === 2 && form.dataset.kind === QUALIFYING_BONUS;
+  if (fixed) pick.value = input.value = 'Betfair Exchange';
+  pick.closest('label').firstChild.textContent = i === 1 && form.dataset.kind === QUALIFYING_BONUS ? '¿Qué casa ofrece el bono?' : 'Casa';
+  pick.disabled = !active || fixed;
+  pick.required = active && !fixed;
   input.closest('label').hidden = !custom || !active;
   input.closest('label').style.display = custom && active ? '' : 'none';
   input.required = custom && active;
@@ -1260,6 +1267,10 @@ function setupBetProfitPreview(form) {
     extra.innerHTML = '<div class="form-row"><label>Cómo apostaste en Exchange<select name="exchangeSide'+i+'"><option value="auto">Selecciona A favor o En contra</option><option value="back">A favor</option><option value="lay">En contra</option></select></label><label>Comisión estimada (%)<input type="number" min="0" max="100" step="0.01" value="2" name="exchangeCommission'+i+'"></label></div><p class="form-hint" data-exchange-preview aria-live="polite"></p>';
     editor.append(extra);
   }
+  const qualifying = document.createElement('label');
+  qualifying.hidden = true;
+  qualifying.innerHTML = 'Comisión a favor (%)<input type="number" min="0" max="100" step="0.01" value="0" name="backCommission" disabled>';
+  form.querySelector('.leg-editor').append(qualifying);
   const status = document.createElement('p');
   status.id = 'bet-auto-profit-note'; status.className = 'form-hint'; status.setAttribute('aria-live', 'polite');
   form.querySelector('.form-actions').before(status);
@@ -1270,7 +1281,8 @@ function setupBetProfitPreview(form) {
 function registrationLegs(form) {
   const e = form.elements, kind = form.dataset.kind;
   const mixed = kind === MIXED_FREEBET, singleBonus = kind === 'Freebet simple';
-  const single = kind !== 'Surebet' && !mixed;
+  const single = !twoLegKind(kind);
+  const qualifying = kind === QUALIFYING_BONUS;
   const bonusIndex = mixed ? Number(e.freebetLeg.value) : singleBonus ? 1 : 0;
   if (mixed && ![1, 2].includes(bonusIndex)) throw new Error('Elige en qué apuesta usaste la freebet.');
   const legs = (single ? [1] : [1, 2]).map(i => {
@@ -1278,6 +1290,12 @@ function registrationLegs(form) {
     const odds = e['odds'+i].valueAsNumber, amount = e['stake'+i].valueAsNumber, bonus = i === bonusIndex;
     if (!bookmaker || !Number.isFinite(odds) || odds <= 1 || !Number.isFinite(amount) || amount <= 0) throw new Error('Introduce la casa, una cuota mayor que 1 y el importe de cada apuesta.');
     const leg = {bookmaker, region:'ES', selection, odds, stake:bonus ? 0 : amount, profit:0, humanError:false, errorImpact:0};
+    if (qualifying && i === 1) {
+      if (isBetfairExchange(leg)) throw new Error('Selecciona la casa que ofrece el bono, no Betfair Exchange.');
+      const rate = e.backCommission.valueAsNumber;
+      if (!Number.isFinite(rate) || rate < 0 || rate > 100) throw new Error('Revisa la comisión a favor.');
+      leg.backCommissionPct = rate;
+    }
     if (isBetfairExchange(leg)) {
       const explicitSide = e['exchangeSide'+i].value;
       if (explicitSide === 'auto' && !/\b(?:contra|lay|a favor|back)\b/i.test(selection)) throw new Error('Indica si la apuesta de Betfair Exchange es A favor o En contra.');
@@ -1300,12 +1318,19 @@ function registrationLegs(form) {
 }
 function refreshBetProfit(form) {
   const e = form.elements;
-  const single = form.dataset.kind !== 'Surebet' && form.dataset.kind !== MIXED_FREEBET;
+  const single = !twoLegKind(form.dataset.kind);
+  const qualifying = form.dataset.kind === QUALIFYING_BONUS;
+  const back = e.backCommission;
+  back.closest('label').hidden = !qualifying;
+  back.closest('label').style.display = qualifying ? '' : 'none';
+  back.disabled = !qualifying; back.required = qualifying;
   for (const i of [1, 2]) {
     const wrap = form.querySelector('[data-exchange-editor="'+i+'"]');
     const isExchange = (i === 1 || !single) && isBetfairExchange({bookmaker:e['bookmaker'+i].value});
     const selector = e['exchangeSide'+i], rate = e['exchangeCommission'+i];
-    wrap.hidden = !isExchange; selector.disabled = rate.disabled = !isExchange; rate.required = isExchange;
+    const fixedLay = qualifying && i === 2;
+    if (fixedLay) selector.value = 'lay';
+    wrap.hidden = !isExchange; selector.disabled = !isExchange || fixedLay; rate.disabled = !isExchange; rate.required = isExchange;
     const lay = isExchange && (selector.value === 'lay' || (selector.value === 'auto' && /\b(?:contra|lay)\b/i.test(e['selection'+i].value)));
     let note = '';
     if (lay) {
@@ -1326,6 +1351,7 @@ function refreshBetProfit(form) {
     const bet = registrationLegs(form);
     bet.legs.forEach((leg,i) => { e['profit'+(i+1)].value = leg.profit.toFixed(2); });
     status.textContent = single ? 'Neto estimado si ganas. Si cambia la liquidación oficial, revisa el resultado registrado.' : 'Cada importe es el neto de toda la surebet si gana esa apuesta y pierde la otra. Anulaciones o liquidaciones parciales pueden cambiarlo.';
+    if (qualifying) status.textContent = 'Cada importe es el neto estimado de la operación. El bono aún no está cobrado y no se suma al resultado.';
     if (bet.legs.filter(isBetfairExchange).length > 1) status.textContent += ' Si ambas apuestas de Exchange son del mismo mercado, la comisión real se aplica al saldo neto del mercado.';
   } catch (error) { status.textContent = error.message; }
 }
@@ -1390,8 +1416,9 @@ function openFullBetEditor(id) {
   const legacyBonusIndex = bet.type === 'Freebet' && bet.legs.length === 2 ? bet.legs.findIndex(leg => /\b(?:freebet|apuesta gratuita)\b/i.test(leg.selection || '')) : -1;
   const chosenLeg = bonusIndex >= 0 ? bonusIndex : legacyBonusIndex;
   const singleBonus = bet.legs.length === 1 && (bet.isFreebetSingle || bet.type === 'Freebet' || chosenLeg === 0);
-  const kind = bet.legs.length === 2 ? chosenLeg < 0 ? 'Surebet' : MIXED_FREEBET : singleBonus ? 'Freebet simple' : 'Apuesta simple';
+  const kind = bet.type === QUALIFYING_BONUS ? QUALIFYING_BONUS : bet.legs.length === 2 ? chosenLeg < 0 ? 'Surebet' : MIXED_FREEBET : singleBonus ? 'Freebet simple' : 'Apuesta simple';
   const prefill = {event:bet.event, player:bet.player, sport:bet.sport, date:bet.date, eventAt:localEventTime(bet.eventAt), editResult:['pending','won','lost','void'].includes(bet.result) ? bet.result : 'pending', editActualProfit:bet.actualProfit ?? 0, editEventFinishedDate:reportDay(bet) || '', editNote:bet.note || ''};
+  if (kind === QUALIFYING_BONUS) prefill.backCommission = bet.legs[0].backCommissionPct ?? 0;
   const bonus = singleBonus ? 0 : chosenLeg;
   if (bonus >= 0) {
     prefill.freebetLeg = String(bonus + 1);
@@ -1414,8 +1441,8 @@ function applyBetFormKind(form, selectedKind) {
   const kind = selectedKind === 'Freebet' ? 'Freebet simple' : selectedKind;
   form.dataset.kind = kind;
   form.elements.betKind.value = kind.startsWith('Freebet') ? 'Freebet' : kind;
-  $('#modal-title').textContent = editingBet ? 'Editar apuesta' : kind.startsWith('Freebet') ? 'Registrar freebet' : kind === 'Apuesta simple' ? 'Registrar apuesta simple' : 'Registrar surebet';
-  const single = kind !== 'Surebet' && kind !== MIXED_FREEBET;
+  $('#modal-title').textContent = editingBet ? 'Editar apuesta' : kind.startsWith('Freebet') ? 'Registrar freebet' : kind === 'Apuesta simple' ? 'Registrar apuesta simple' : kind === QUALIFYING_BONUS ? 'Registrar apuesta para obtener un bono' : 'Registrar surebet';
+  const single = !twoLegKind(kind);
   form.classList.toggle('single-mode', single);
   form.classList.toggle('freebet-mode', kind === 'Freebet simple');
   form.elements.result.closest('.single-result-row').hidden = !single || Boolean(editingBet);
@@ -1431,10 +1458,10 @@ function openModal(prefill = {}, kind = 'Surebet', existing = null) {
   editingBet = existing;
   const form = $('#bet-form'); form.reset(); form.elements.date.value = todayKey();
   applyBetFormKind(form, kind);
-  $('#modal-title').textContent = editingBet ? 'Editar apuesta' : kind.startsWith('Freebet') ? 'Registrar freebet' : kind === 'Apuesta simple' ? 'Registrar apuesta simple' : 'Registrar surebet';
+  $('#modal-title').textContent = editingBet ? 'Editar apuesta' : kind.startsWith('Freebet') ? 'Registrar freebet' : kind === 'Apuesta simple' ? 'Registrar apuesta simple' : kind === QUALIFYING_BONUS ? 'Registrar apuesta para obtener un bono' : 'Registrar surebet';
   const soon = new Date(Date.now() + 3600000); soon.setMinutes(0, 0, 0);
   form.elements.eventAt.value = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}T${String(soon.getHours()).padStart(2, '0')}:00`;
-  Object.entries(prefill).forEach(([name, value]) => { if (value !== undefined && (value !== '' || (pendingCaptureId && name === 'eventAt')) && form.elements[name]) form.elements[name].value = value; });
+  Object.entries(prefill).forEach(([name, value]) => { if (value !== undefined && (value !== '' || (pendingCaptureId && (name === 'eventAt' || kind === QUALIFYING_BONUS))) && form.elements[name]) form.elements[name].value = value; });
   restoreBookmakerPickers(form);
   updateFreebetInputs(form);
   updateFullBetEditor(form);
@@ -1530,14 +1557,15 @@ $('#bet-form').addEventListener('submit', async e => {
     const reviewAfter = new Date(eventAt.getTime() + 3 * 60 * 60 * 1000);
     localCaptureId = pendingCaptureId;
     uploadCapture = data.get('uploadCaptureCloud') === 'on' && Boolean(localCaptureId && cloudUser);
-    const kind = form.dataset.kind, mixed = kind === MIXED_FREEBET, single = kind !== 'Surebet' && !mixed, isFreebetSingle = kind === 'Freebet simple';
+    const kind = form.dataset.kind, mixed = kind === MIXED_FREEBET, single = !twoLegKind(kind), isFreebetSingle = kind === 'Freebet simple';
     if (editTarget && !bets.includes(editTarget)) throw new Error('El registro cambió mientras lo editabas. Ciérralo y vuelve a abrirlo.');
     const result = editTarget ? data.get('editResult') : single ? data.get('result') : 'pending';
+    if (kind === QUALIFYING_BONUS && (!String(data.get('event')).trim() || !String(data.get('selection1')).trim() || !String(data.get('selection2')).trim() || !data.get('date') || !Number.isFinite(eventAt.getTime()))) throw new Error('Completa el evento, las selecciones y las fechas.');
     const { legs, freebetValue } = registrationLegs(form);
     let actualProfit = ['pending','void'].includes(result) ? 0 : editTarget ? form.elements.editActualProfit.valueAsNumber : calculateActualProfit({legs, isFreebetSingle, freebetValue}, [result]);
     if (!Number.isFinite(actualProfit)) throw new Error('Indica el neto ya liquidado.');
     actualProfit = Number(actualProfit.toFixed(2));
-    bet = { id: crypto.randomUUID(), date: data.get('date'), eventDate: String(data.get('eventAt')).slice(0, 10), eventAt: eventAt.toISOString(), reviewAfter: reviewAfter.toISOString(), event: data.get('event').trim(), player: data.get('player').trim(), sport: data.get('sport').trim(), type: kind === 'Surebet' || mixed ? 'Surebet' : kind.startsWith('Freebet') ? 'Freebet' : 'Apuesta simple', isFreebetSingle, freebetValue, result, actualProfit, verifiedAt: result === 'pending' ? null : new Date().toISOString(), placed: true, promoEligible: false, promoStatus: 'none', captureId: cloudUser ? null : localCaptureId, capturePath: null, legs };
+    bet = { id: crypto.randomUUID(), date: data.get('date'), eventDate: String(data.get('eventAt')).slice(0, 10), eventAt: eventAt.toISOString(), reviewAfter: reviewAfter.toISOString(), event: data.get('event').trim(), player: data.get('player').trim(), sport: data.get('sport').trim(), type: kind === QUALIFYING_BONUS ? QUALIFYING_BONUS : kind === 'Surebet' || mixed ? 'Surebet' : kind.startsWith('Freebet') ? 'Freebet' : 'Apuesta simple', isFreebetSingle, freebetValue, result, actualProfit, verifiedAt: result === 'pending' ? null : new Date().toISOString(), placed: true, promoEligible: kind === QUALIFYING_BONUS, promoStatus: kind === QUALIFYING_BONUS ? 'pending' : 'none', captureId: cloudUser ? null : localCaptureId, capturePath: null, legs };
     if (!editTarget && isSettledResult(result)) bet.eventFinishedDate = dateKey(data.get('newEventFinishedDate')) || eventDay(bet);
     if (editTarget) {
       previous = editTarget;
@@ -1548,11 +1576,11 @@ $('#bet-form').addEventListener('submit', async e => {
         const old = previous.legs[i] || {};
         const sameSelection = old.selection === leg.selection && old.bookmaker === leg.bookmaker && old.exchangeSide === leg.exchangeSide;
         const revised = {...old, ...leg, region:old.bookmaker === leg.bookmaker ? old.region || 'ES' : 'ES'};
-        for (const k of ['freebetAmount','freebetReturnCash','exchangeSide','exchangeCommissionPct']) if (!Object.hasOwn(leg,k)) delete revised[k];
+        for (const k of ['freebetAmount','freebetReturnCash','exchangeSide','exchangeCommissionPct','backCommissionPct']) if (!Object.hasOwn(leg,k)) delete revised[k];
         if (result === 'pending' || settlementChanged || !sameSelection) delete revised.outcome;
         return revised;
       });
-      bet = {...previous, ...bet, id:previous.id, captureId:previous.captureId, capturePath:previous.capturePath, placed:previous.placed, promoEligible:previous.promoEligible, promoStatus:previous.promoStatus,
+      bet = {...previous, ...bet, id:previous.id, captureId:previous.captureId, capturePath:previous.capturePath, placed:previous.placed, promoEligible:previous.type === QUALIFYING_BONUS || kind !== QUALIFYING_BONUS ? previous.promoEligible : true, promoStatus:previous.type === QUALIFYING_BONUS || kind !== QUALIFYING_BONUS ? previous.promoStatus : 'pending',
         eventAt:scheduledTimeChanged ? bet.eventAt : previous.eventAt, eventDate:scheduledTimeChanged ? bet.eventDate : previous.eventDate,
         reviewAfter:scheduledTimeChanged ? bet.reviewAfter : previous.reviewAfter,
         eventFinishedDate:isSettledResult(result) ? dateKey(data.get('editEventFinishedDate')) : null,
@@ -1852,6 +1880,33 @@ async function prepareCaptureImage(blob) {
   context.putImageData(image, 0, 0);
   return { canvas, originalWidth: canvas.width / scale };
 }
+function parseQualifyingCapture(rawText) {
+  const clean = String(rawText || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\u2212\u2013]/g, '-');
+  if (!(/calculadora\s*normal/.test(clean) || (/resultados\s*de\s*la\s*operacion/.test(clean) && /cuotas?\s*a\s*favor/.test(clean) && /cuotas?\s*en\s*contra/.test(clean)))) return null;
+  const fields = { eventAt:'', bookmaker2:'Betfair Exchange', exchangeSide2:'lay', exchangeCommission2:'', backCommission:'' };
+  const blank = {kind:QUALIFYING_BONUS,fields,verified:false};
+  const read = label => {
+    const m = clean.match(new RegExp(label.source + String.raw`\s*[:=]?\s*[(]?\s*([0-9]{1,6}(?:[.,][0-9]{1,3})?)(?:[o)](?=\s|%))?(?![0-9.,])`));
+    return m ? Number(m[1].replace(',','.')) : NaN;
+  };
+  const stake1 = read(/cantidad\s+(?:de\s+)?apuesta\b/);
+  const odds1 = read(/cuotas?\s*a\s*favor\b/);
+  const backCommission = read(/comisi[o0]n\s*a\s*favor\b/);
+  const odds2 = read(/cuotas?\s*en\s*contra\b/);
+  const stake2 = read(/cantidad\s*a\s*apostar\b/);
+  const exchangeCommission2 = read(/comisi[o0]n\s*en\s*contra\b/);
+  const liability = read(/riesgo\b/);
+  const amount = /([+-]?\s*\d{1,6}[.,]\d{2})\s*€/g;
+  const rows = clean.slice(Math.max(0,clean.search(/resultados\s*de\s*la\s*operacion/))).match(/si\s+casa\s+de\s+apuestas[\s\S]+/);
+  const values = rows ? [...rows[0].matchAll(amount)].map(m=>Number(m[1].replace(/\s/g,'').replace(',','.'))) : [];
+  if (!(stake1 > 0 && stake2 > 0 && odds1 > 1 && odds1 <= 1000 && odds2 > 1 && odds2 <= 1000 && backCommission >= 0 && backCommission <= 100 && exchangeCommission2 >= 0 && exchangeCommission2 <= 100 && liability > 0 && values.length === 6)) return blank;
+  const backProfit = stake1 * (odds1 - 1) * (1 - backCommission / 100);
+  const layProfit = stake2 * (1 - exchangeCommission2 / 100);
+  const layRisk = stake2 * (odds2 - 1);
+  const equalCent = (x,y) => Math.abs(x-y) <= .005001;
+  if (![ [layRisk,liability], [backProfit,values[0]], [-layRisk,values[1]], [backProfit-layRisk,values[2]], [-stake1,values[3]], [layProfit,values[4]], [layProfit-stake1,values[5]] ].every(([x,y])=>equalCent(x,y))) return blank;
+  return {kind:QUALIFYING_BONUS,fields:{...fields,stake1,odds1,backCommission,odds2,stake2,exchangeCommission2},verified:true};
+}
 async function readCapture(file) {
   const tesseract = await loadTesseract();
   let worker;
@@ -1863,9 +1918,13 @@ async function readCapture(file) {
     } });
     await worker.setParameters({ preserve_interword_spaces: '1', user_defined_dpi: '220' });
     const results = [];
+    let qualifying = null;
     for (const mode of ['11', '6']) {
       await worker.setParameters({ tessedit_pageseg_mode: mode });
       const result = await worker.recognize(canvas);
+      const candidate = parseQualifyingCapture(result.data.text);
+      if (candidate?.verified) return {...candidate,text:String(result.data.text || '')};
+      if (candidate) qualifying = {...candidate,text:String(result.data.text || '')};
       const parsed = parseCaptureBet((result.data.words || []).map(({text,bbox})=>({text,bbox})), result.data.text, canvas.width);
       const text = String(result.data.text || '');
       const score = (parsed.legCount <= 2 ? parsed.legCount * 50 : 0) + [1,2].filter(i => parsed.fields[`odds${i}`]).length * 100 + (parsed.fields.event ? 25 : 0) + (parsed.fields.eventAt ? 12 : 0) +
@@ -1875,8 +1934,9 @@ async function readCapture(file) {
         (/\\b(?:apuesta|cuota|beneficio)\\b/i.test(text) ? 3 : 0);
       results.push({ parsed, score });
       const checked = parsed.legCount === 2 && ['event','eventAt','bookmaker1','bookmaker2','selection1','selection2','odds1','odds2','stake1','stake2'].every(key => parsed.fields[key]);
-      if (checked) break;
+      if (checked && !qualifying) break;
     }
+    if (qualifying) return qualifying;
     const parsed = results.sort((a, b) => b.score - a.score)[0].parsed;
     // Re-read each odds cell at higher magnification with a numeric-only
     // whitelist. Small Surebet screenshots often turn 1.680 into 1.08.
@@ -1939,7 +1999,14 @@ async function renderCaptures() {
       try {
         const extracted = await readCapture(file);
         pendingCaptureOcrText = extracted.text;
-        openModal(extracted.fields);
+        openModal(extracted.fields, extracted.kind || 'Surebet');
+        if (extracted.kind === QUALIFYING_BONUS) {
+          $('#capture-link-hint').textContent = extracted.verified
+            ? 'Importes y cuotas comprobados con la captura. ¿Qué casa ofrece el bono? Completa también el evento, sus selecciones y la fecha.'
+            : 'Calculadora de bono detectada, pero no cuadran todos los importes de la captura. Confirma la casa y rellena los datos a mano; no se ha guardado nada.';
+          showCaptureToast('Apuesta para obtener un bono · revisa y completa los datos.');
+          return;
+        }
         const complete = ['event','eventAt',...['bookmaker','selection','odds','stake'].flatMap(field=>[field+'1',field+'2'])].every(name=>extracted.fields[name]);
         if (!complete) $('#capture-link-hint').textContent = 'Lectura parcial. He dejado sin rellenar los campos que no he podido comprobar. Compáralos con la captura antes de guardar.';
         showCaptureToast(complete ? 'Datos leídos. Revísalos antes de guardar.' : 'Lectura parcial: completa o corrige los campos que falten.');
@@ -2018,7 +2085,7 @@ function mergeBet4funBackup(raw, current) {
   const result = current.slice();
   const ids = new Set(current.map(bet => bet.id));
   const fields = ['id','date','event','eventAt','eventDate','reviewAfter','type','sport','player','placed','promoEligible','promoStatus','result','actualProfit','isFreebetSingle','freebetValue','note','noteCreatedAt','noteMonth','verificationMethod','verifiedAt','eventFinishedDate'];
-  const legFields = ['odds','stake','profit','region','outcome','bookmaker','selection','humanError','errorImpact','freebetAmount','freebetReturnCash','exchangeSide','exchangeCommissionPct'];
+  const legFields = ['odds','stake','profit','region','outcome','bookmaker','selection','humanError','errorImpact','freebetAmount','freebetReturnCash','exchangeSide','exchangeCommissionPct','backCommissionPct'];
   const pick = (obj, keys) => Object.fromEntries(keys.filter(k => Object.hasOwn(obj,k) && (obj[k] === null || ['string','number','boolean'].includes(typeof obj[k]))).map(k => [k,obj[k]]));
   let added = 0, skipped = 0;
   for (const data of raw.bets) {
