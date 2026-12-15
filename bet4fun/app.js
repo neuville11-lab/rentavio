@@ -313,12 +313,11 @@ function automaticReviewSelections(bet) {
 }
 function reviewActions(bet) {
   if (bet.result !== 'pending') return '<small class="analysis-summary">Resultado registrado</small>';
-  const available = eventFinished(bet);
   const automatic = Boolean(String(window.BET4FUN_API_URL || '').trim()) && Boolean(automaticReviewSelections(bet));
-  const disabled = available ? '' : 'disabled';
-  const help = available ? '' : '<small class="analysis-locked-hint">Se habilitará tras la hora estimada de finalización.</small>';
-  const button = automatic ? '<button type="button" data-analyze="' + escapeHtml(bet.id) + '" ' + disabled + '>Consulta automática</button>' : '';
-  return '<div class="review-actions">' + button + '<button type="button" class="manual-review-button" data-manual-review="' + escapeHtml(bet.id) + '" ' + disabled + '>Introducir resultado</button>' + help + '</div>';
+  const allowAutomatic = automatic && eventFinished(bet);
+  const button = automatic ? '<button type="button" data-analyze="' + escapeHtml(bet.id) + '" ' + (allowAutomatic ? '' : 'disabled') + '>Consulta automática</button>' : '';
+  const help = automatic && !allowAutomatic ? '<small class="analysis-locked-hint">La consulta automática se habilita tras la hora estimada de finalización.</small>' : '';
+  return '<div class="review-actions">' + button + '<button type="button" class="manual-review-button" data-manual-review="' + escapeHtml(bet.id) + '">Introducir resultado</button>' + help + '</div>';
 }
 function workflowMarkup(_bet) { return ''; }
 
@@ -522,14 +521,14 @@ function calculateActualProfit(bet, outcomes) {
 }
 function openManualReview(id) {
   const bet = bets.find(item => item.id === id);
-  if (!bet || !eventFinished(bet)) return;
+  if (!bet || bet.result !== 'pending') return;
   const backdrop = document.createElement('div');
   backdrop.className = 'analysis-backdrop';
   const legs = bet.legs.map((leg, index) => {
     const outcome = ['won', 'lost', 'void'].includes(leg.outcome) ? leg.outcome : '';
     return '<label class="analysis-leg manual-leg"><span><b>' + escapeHtml(leg.bookmaker) + '</b><small>' + escapeHtml(leg.selection) + '</small></span><select data-manual-outcome="' + index + '" aria-label="Resultado de ' + escapeHtml(leg.bookmaker) + '"><option value="">Selecciona el resultado</option><option value="won" ' + (outcome === 'won' ? 'selected' : '') + '>Ganada</option><option value="lost" ' + (outcome === 'lost' ? 'selected' : '') + '>Perdida</option><option value="void" ' + (outcome === 'void' ? 'selected' : '') + '>Anulada</option></select></label>';
   }).join('');
-  backdrop.innerHTML = '<section class="analysis-modal" role="dialog" aria-modal="true" aria-labelledby="manual-title"><div class="modal-head"><div><div class="eyebrow">VERIFICACIÓN MANUAL</div><h2 id="manual-title">' + escapeHtml(bet.event) + '</h2></div><button type="button" class="close-button" data-manual-close aria-label="Cerrar">×</button></div><p class="analysis-help">Indica el resultado liquidado en cada casa. BET4FUN calculará el beneficio neto estimado. Comprueba siempre la liquidación oficial.</p><form class="analysis-form manual-review-form">' + legs + '<label style="display:grid;gap:5px">Día en que terminó el evento<input data-event-finished-date type="date" required><small>Si acabó otro día, cambia la fecha.</small></label><div class="manual-profit-preview"><span>Beneficio / pérdida neta</span><b data-manual-profit>Elige el resultado de cada apuesta</b></div><p class="analysis-help">' + escapeHtml(commissionNote(bet)) + '</p><div class="form-actions"><button type="button" class="secondary-button" data-manual-close>Cancelar</button><button type="submit" class="primary-button" data-save-manual disabled>Guardar resultado</button></div></form></section>';
+  backdrop.innerHTML = '<section class="analysis-modal" role="dialog" aria-modal="true" aria-labelledby="manual-title"><div class="modal-head"><div><div class="eyebrow">VERIFICACIÓN MANUAL</div><h2 id="manual-title">' + escapeHtml(bet.event) + '</h2></div><button type="button" class="close-button" data-manual-close aria-label="Cerrar">×</button></div><p class="analysis-help">Indica el resultado liquidado en cada casa, aunque el encuentro siga en curso. BET4FUN calculará el beneficio neto. Comprueba siempre la liquidación oficial.</p><form class="analysis-form manual-review-form">' + legs + '<label style="display:grid;gap:5px">Fecha del resultado<input data-event-finished-date type="date" required><small>Si el evento terminó otro día, cambia la fecha.</small></label><div class="manual-profit-preview"><span>Beneficio / pérdida neta</span><b data-manual-profit>Elige el resultado de cada apuesta</b></div><p class="analysis-help">' + escapeHtml(commissionNote(bet)) + '</p><div class="form-actions"><button type="button" class="secondary-button" data-manual-close>Cancelar</button><button type="submit" class="primary-button" data-save-manual disabled>Guardar resultado</button></div></form></section>';
   document.body.append(backdrop);
   const close = () => backdrop.remove();
   backdrop.querySelectorAll('[data-manual-close]').forEach(button => button.addEventListener('click', close));
@@ -539,7 +538,8 @@ function openManualReview(id) {
   const saveButton = backdrop.querySelector('[data-save-manual]');
   const finishDate = backdrop.querySelector('[data-event-finished-date]');
   finishDate.max = madridDay(new Date().toISOString());
-  finishDate.value = reportDay(bet) || '';
+  const suggestedDate = reportDay(bet);
+  finishDate.value = suggestedDate && suggestedDate <= finishDate.max ? suggestedDate : '';
   finishDate.addEventListener('input', () => refreshPreview());
   const refreshPreview = () => {
     const outcomes = selects.map(select => select.value);
