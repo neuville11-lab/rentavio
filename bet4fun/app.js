@@ -1189,7 +1189,7 @@ function updateFreebetInputs(form) {
     form.elements['profit'+i].closest('label').firstChild.textContent = 'Neto si gana (€)';
   }
 }
-const BOOKMAKER_CHOICES = ['Betfair Exchange', 'Betfair (casa de apuestas)', 'bet365', 'Bwin', 'Codere', 'Luckia', 'PokerStars', 'Sportium', 'William Hill', 'Winamax', 'Yaass Casino', 'YoSports'];
+const BOOKMAKER_CHOICES = ['Betfair Exchange', 'Betfair (casa de apuestas)', 'bet365', 'Bwin', 'Codere', 'Jokerbet', 'Luckia', 'OlyBet', 'PokerStars', 'Sportium', 'William Hill', 'Winamax', 'Yaass Casino', 'YoSports'];
 const CUSTOM_BOOKMAKER = 'custom-bookmaker';
 function syncBookmakerPicker(form, i) {
   const e = form.elements, pick = e['bookmakerChoice'+i], input = e['bookmaker'+i];
@@ -1426,7 +1426,7 @@ function openModal(prefill = {}, kind = 'Surebet', existing = null) {
   $('#modal-title').textContent = editingBet ? 'Editar apuesta' : kind.startsWith('Freebet') ? 'Registrar freebet' : kind === 'Apuesta simple' ? 'Registrar apuesta simple' : 'Registrar surebet';
   const soon = new Date(Date.now() + 3600000); soon.setMinutes(0, 0, 0);
   form.elements.eventAt.value = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}T${String(soon.getHours()).padStart(2, '0')}:00`;
-  Object.entries(prefill).forEach(([name, value]) => { if (value !== undefined && value !== '' && form.elements[name]) form.elements[name].value = value; });
+  Object.entries(prefill).forEach(([name, value]) => { if (value !== undefined && (value !== '' || (pendingCaptureId && name === 'eventAt')) && form.elements[name]) form.elements[name].value = value; });
   restoreBookmakerPickers(form);
   updateFreebetInputs(form);
   updateFullBetEditor(form);
@@ -1700,6 +1700,11 @@ function reconcileTotalThresholds(rows) {
   if (!highContext || highContext !== lowContext) return;
   high.selection = high.selection.replace(/\btotal\s*(?:(?:>=|≥|>)\s*)?7\b/i, 'Total ≥7');
 }
+function captureOddsMatch(leg, value) {
+  return Number.isFinite(value) && value > 1 && value <= 1000 &&
+    Number.isFinite(leg.total) && Number.isFinite(leg.profit) && leg.stake > 0 &&
+    Math.abs(value * leg.stake - leg.total - leg.profit) <= .011;
+}
 function parseCaptureBet(words, rawText, imageWidth) {
   const lines = groupOcrLines(words);
   const clean = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -1707,7 +1712,7 @@ function parseCaptureBet(words, rawText, imageWidth) {
   const dateMatch = allText.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\D{0,12}(\d{1,2}):(\d{2})/);
   // Filter mobile status/browser chrome before choosing the event title.
   const mobileChrome = line => /\b(?:lowi|movistar|vodafone|orange|yoigo|o2|5g|4g|wifi|lte)\b|\b\d{1,2}:\d{2}\b|\b\d{1,3}\s*%/i.test(line.text);
-  const eventIndex = lines.findIndex(line => /\s(?:vs\.?|[-–—])\s/i.test(line.text) && line.text.length > 9 && !mobileChrome(line) && !/superior|inferior|over|under|mas de|menos de/i.test(line.text));
+  const eventIndex = lines.findIndex(line => /\s(?:vs\.?|[-–—])\s/i.test(line.text) && line.text.length > 9 && !mobileChrome({text:line.text.replace(/\s+\d+(?:[.,]\d+)?\s*%\s*$/, '')}) && !/superior|inferior|over|under|mas de|menos de/i.test(line.text));
   const event = eventIndex >= 0 ? lines[eventIndex].text.replace(/\s+/g, ' ').replace(/\s+\d+(?:[.,]\d+)?\s*%\s*$/, '').trim() : '';
   const heading = eventIndex > 0 ? lines.slice(0, eventIndex).reverse().find(line => line.text.trim() && !/\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|evento en|cuota|apuesta|roi/i.test(line.text))?.text : '';
   const headingWords = String(heading || '').trim().split(/\s+/).filter(Boolean);
@@ -1721,78 +1726,78 @@ function parseCaptureBet(words, rawText, imageWidth) {
   const date = dateMatch ? `${dateMatch[1]}-${dateMatch[2].padStart(2, '0')}-${dateMatch[3].padStart(2, '0')}` : '';
   const eventAt = dateMatch ? `${date}T${dateMatch[4].padStart(2, '0')}:${dateMatch[5]}` : '';
   const width = Number(imageWidth) || 1;
-  const centerX = word => ((word.bbox.x0 + word.bbox.x1) / 2) / width;
-  const numberValue = word => {
-    const raw = String(word?.text || '').replace(/[^\d.,-]/g, '').replace(',', '.');
-    return /^-?\d+(?:\.\d+)?$/.test(raw) ? Number(raw) : NaN;
+  const left = word => word.bbox.x0 / width, right = word => word.bbox.x1 / width;
+  const cx = word => (left(word) + right(word)) / 2;
+  const label = word => clean(word.text).replace(/[^a-z]/g, '');
+  const header = lines.find(line => ['cuota','apuesta','beneficio'].every(key => line.words.some(word => label(word) === key)));
+  const headerX = key => header ? cx(header.words.find(word => label(word) === key)) : 0;
+  const selectionStart = header ? left(header.words.find(word => label(word) === 'cuota')) : 0.16;
+  const stakeStart = headerX('apuesta'), profitStart = headerX('beneficio');
+  const oddsLeft = selectionStart + (stakeStart - selectionStart) * .49;
+  const oddsRight = stakeStart - .042;
+  const stakeRight = Math.min(stakeStart + .125, (stakeStart + profitStart) / 2);
+  const number = word => {
+    const raw = String(word?.text || '').trim().replace(/[↑↓↗↘%€]+$/u, '').trim();
+    return /^-?\d{1,7}(?:[.,]\d{1,3})?$/.test(raw) ? Number(raw.replace(',', '.')) : NaN;
   };
-  const header = lines.find(line => {
-    const labels = line.words.map(word => clean(word.text).replace(/[^a-z]/g, ''));
-    return labels.includes('cuota') && labels.includes('apuesta') && labels.includes('beneficio');
-  });
-  const headerX = label => {
-    const word = header?.words.find(item => clean(item.text).replace(/[^a-z]/g, '') === label);
-    return word ? centerX(word) : null;
+  // Join adjacent fragments of a single amount (e.g. "5 8" from the stake cell).
+  const readStake = row => {
+    const currency = row.find(w => /^(?:eur|€)$/i.test(w.text) && cx(w) >= stakeStart);
+    const candidates = row.filter(w => cx(w) >= stakeStart - .023 && cx(w) < stakeRight &&
+      (!currency || right(w) <= left(currency)) && number(w) >= 0);
+    const fragments = [];
+    for (const w of candidates) {
+      const last = fragments.at(-1), gap = last ? left(w) - right(last.last) : Infinity;
+      if (last && gap >= -.002 && gap <= .006 && /^\d+$/.test(w.text) && /^\d+$/.test(last.text)) {
+        last.text += w.text; last.last = w;
+      } else fragments.push({text:w.text,last:w});
+    }
+    return fragments.length === 1 ? number(fragments[0]) : NaN;
   };
-  const oddsStart = headerX('cuota');
-  const stakeStart = headerX('apuesta');
-  const profitStart = headerX('beneficio');
-  const bookmakers = ['jokerbet', 'winamax', 'pokerstars', 'ol ybet', 'olybet', 'retabet', 'wplay', 'bet365', 'betfair', 'betway', 'bwin', 'codere', 'luckia', 'marathonbet', '1xbet', 'sportium', 'pinnacle', 'betano', 'novibet', 'suertia', 'casinobarcelona', 'yaasscasino'];
+  const names = ['Jokerbet', 'Winamax', 'PokerStars', 'OlyBet', 'RETAbet', 'Wplay', 'bet365', 'Betfair', 'Betway', 'Bwin', 'Codere', 'Luckia', 'Marathonbet', '1xBet', 'Sportium', 'Pinnacle', 'Betano', 'Novibet', 'Suertia', 'CasinoBarcelona', 'Yaass Casino', 'YoSports', 'William Hill'];
+  const normalizeBrand = value => clean(value).replace(/[^a-z0-9]/g, '');
+  const aligned = header && oddsLeft < oddsRight && stakeStart < profitStart;
   const legRows = [];
-  lines.forEach(line => {
-    const rowWords = line.words.slice().sort((a, b) => centerX(a) - centerX(b));
-    const rowText = clean(rowWords.map(word => word.text).join(' '));
-    if (/apuesta\s+total|evento\s+en|\broi\b|\bsurebet\b/.test(rowText)) return;
-    const numeric = rowWords.map(word => ({ word, x: centerX(word), value: numberValue(word) })).filter(item => Number.isFinite(item.value));
-    if (!numeric.length) return;
-    let oddsWord, stakeWord, profitWord;
-    if (oddsStart != null && stakeStart != null && profitStart != null) {
-      oddsWord = numeric.filter(item => item.x >= oddsStart + 0.025 && item.x < stakeStart - 0.025 && item.value >= 1 && item.value <= 1000).at(-1);
-      stakeWord = numeric.filter(item => item.x >= stakeStart - 0.025 && item.x < profitStart - 0.025 && item.value >= 0 && item.value <= 100000).sort((a, b) => Math.abs(a.x - stakeStart) - Math.abs(b.x - stakeStart))[0];
-      profitWord = numeric.filter(item => item.x >= profitStart - 0.025 && item.value >= 0 && item.value <= 100000).at(-1);
-    }
-    // Some Surebet screen sizes omit the column labels from the OCR result.
-    // In that case, use the rightmost three numeric columns of the row.
-    if (!oddsWord || !stakeWord || !profitWord) {
-      const tail = numeric.filter(item => item.x > 0.18);
-      if (tail.length >= 3) [oddsWord, stakeWord, profitWord] = tail.slice(-3);
-    }
-    if (!oddsWord || !stakeWord || !profitWord || oddsWord.value <= 1 || stakeWord.value < 0) return;
-    const oddsX = oddsWord.x;
-    const leftWords = rowWords.filter(word => centerX(word) < oddsX - 0.025);
-    if (!leftWords.length) return;
-    const normalizedLeft = clean(leftWords.map(word => word.text).join(' ')).replace(/[^a-z0-9]/g, '');
-    const knownBook = bookmakers.find(name => normalizedLeft.includes(name.replace(/[^a-z0-9]/g, '')));
-    // Require a recognizable betting brand. Region labels such as (ES) alone
-    // must never turn phone status text or unrelated numbers into an extra leg.
-    if (!knownBook) return;
-    const quotaBoundary = oddsStart ?? (oddsX * 0.42);
-    let bookmakerWords;
-    if (knownBook) {
-      const tokens = leftWords.filter(word => centerX(word) < quotaBoundary);
-      const wordsText = tokens.map(word => word.text);
-      const brandIndex = wordsText.findIndex(word => clean(word).replace(/[^a-z0-9]/g, '').includes(knownBook.replace(/[^a-z0-9]/g, '')));
-      bookmakerWords = brandIndex >= 0 ? tokens.slice(brandIndex, brandIndex + 2) : tokens;
-    } else bookmakerWords = leftWords.filter(word => centerX(word) < quotaBoundary);
-    const bookmaker = bookmakerWords.map(word => word.text).filter(word => !/^\(?[A-Z]{2,3}\)?$/.test(word.trim())).join(' ').trim();
-    const selectionWords = rowWords.filter(word => centerX(word) >= quotaBoundary - 0.01 && centerX(word) < oddsX - 0.02);
-    const selection = selectionWords.map(word => word.text).join(' ').replace(/\s+/g, ' ').trim();
-    if (!bookmaker || !selection) return;
-    legRows.push({
-      bookmaker, selection, odds: oddsWord.value.toString(), stake: stakeWord.value.toString(), profit: profitWord.value.toString(), y: line.y,
-      oddsBox: { x0: oddsWord.word.bbox.x0, y0: Math.min(...line.words.map(word => word.bbox.y0)), x1: oddsWord.word.bbox.x1, y1: Math.max(...line.words.map(word => word.bbox.y1)) }
-    });
-  });
+  if (aligned) for (const line of lines) {
+    const row = line.words;
+    const bookText = row.filter(w => cx(w) < selectionStart - .012).map(w => w.text).join(' ');
+    const bookmaker = names.find(name => normalizeBrand(bookText).includes(normalizeBrand(name)));
+    if (!bookmaker) continue;
+    const stake = readStake(row);
+    const profits = row.filter(w => cx(w) >= profitStart - .014 && Number.isFinite(number(w)));
+    const profit = profits.length === 1 ? number(profits[0]) : NaN;
+    const oddsWords = row.filter(w => cx(w) >= oddsLeft && cx(w) < oddsRight && number(w) > 1 && number(w) <= 1000);
+    const decimalWord = oddsWords.find(w => /[.,]\d/.test(w.text));
+    const selectionEnd = decimalWord ? left(decimalWord) - .008 : oddsLeft;
+    let selection = row.filter(w => cx(w) >= selectionStart - .014 && cx(w) < selectionEnd)
+      .map(w => w.text).join(' ').replace(/\b1\s*[.º°ª*"']*(?:er|o)?\s+tiempo\b/gi, '1.er tiempo').trim();
+    if (/^(?:superior|inferior)(?: a)?$/i.test(selection)) selection = '';
+    const middle = row.find(w => cx(w) >= selectionStart - .014) || row[0];
+    const y = (middle.bbox.y0 + middle.bbox.y1) / 2;
+    const rowHalf = Math.max(12, (middle.bbox.y1 - middle.bbox.y0) * .67);
+    legRows.push({bookmaker, selection, stake, profit, y, oddsWords: oddsWords.map(number),
+      oddsBox:{x0:oddsLeft*width,y0:y-rowHalf,x1:oddsRight*width,y1:y+rowHalf}});
+  }
+  legRows.sort((a,b)=>a.y-b.y);
+  const totalLine = lines.find(line => /\bapuesta\s+total\b/i.test(line.text));
+  const printedTotal = aligned && totalLine ? readStake(totalLine.words) : NaN;
+  const total = legRows.length === 2 && legRows.every(leg => leg.stake > 0) ? legRows.reduce((n, leg) => n + leg.stake, 0) : NaN;
+  const checkTotal = Number.isFinite(total) && (!Number.isFinite(printedTotal) || Math.abs(printedTotal-total)<.011);
+  for (const leg of legRows) {
+    // Profit validates an observed quote; it is never used to invent one.
+    leg.total = checkTotal ? total : NaN;
+    const matches = [...new Set(leg.oddsWords)].filter(value => captureOddsMatch(leg,value));
+    leg.odds = matches.length === 1 ? matches[0] : null;
+  }
   reconcileTotalThresholds(legRows);
   legRows.sort((a, b) => a.y - b.y);
   const fields = { event, player, sport, eventAt };
-  legRows.slice(0, 2).forEach((leg, index) => {
+  if (legRows.length <= 2) legRows.forEach((leg, index) => {
     const number = index + 1;
     fields[`bookmaker${number}`] = leg.bookmaker;
     fields[`selection${number}`] = leg.selection;
-    fields[`odds${number}`] = leg.odds;
-    fields[`stake${number}`] = leg.stake;
-    fields[`profit${number}`] = leg.profit;
+    fields[`odds${number}`] = leg.odds?.toString() || '';
+    fields[`stake${number}`] = (checkTotal || !Number.isFinite(printedTotal)) && Number.isFinite(leg.stake) ? leg.stake.toString() : '';
   });
   return { fields, legCount: legRows.length, legRows, lines, text: allText };
 }
@@ -1839,7 +1844,7 @@ async function readCapture(file) {
       const result = await worker.recognize(canvas);
       const parsed = parseCaptureBet(result.data.words, result.data.text, canvas.width);
       const text = String(result.data.text || '');
-      const score = parsed.legCount * 100 + (parsed.fields.event ? 25 : 0) +
+      const score = (parsed.legCount <= 2 ? parsed.legCount * 50 : 0) + [1,2].filter(i => parsed.fields[`odds${i}`]).length * 100 + (parsed.fields.event ? 25 : 0) + (parsed.fields.eventAt ? 12 : 0) +
         (parsed.fields.bookmaker1 ? 12 : 0) + (parsed.fields.bookmaker2 ? 12 : 0) +
         (parsed.fields.stake1 ? 6 : 0) + (parsed.fields.stake2 ? 6 : 0) +
         Math.min(20, Math.round(Number(result.data.confidence || 0) / 5)) +
@@ -1851,9 +1856,8 @@ async function readCapture(file) {
     // whitelist. Small Surebet screenshots often turn 1.680 into 1.08.
     for (const [index, leg] of parsed.legRows.entries()) {
       const box = leg.oddsBox;
-      if (!box) continue;
-      const padX = Math.max(18, (box.x1 - box.x0) * 1.25);
-      const padY = Math.max(8, (box.y1 - box.y0) * 0.2);
+      if (!box || leg.odds !== null || !Number.isFinite(leg.total) || !Number.isFinite(leg.profit) || parsed.legCount !== 2) continue;
+      const padX = 0, padY = 0;
       const x0 = Math.max(0, box.x0 - padX), y0 = Math.max(0, box.y0 - padY);
       const x1 = Math.min(canvas.width, box.x1 + padX), y1 = Math.min(canvas.height, box.y1 + padY);
       const crop = document.createElement('canvas');
@@ -1864,7 +1868,7 @@ async function readCapture(file) {
       const oddsResult = await worker.recognize(crop);
       const match = String(oddsResult.data.text || '').replace(/\s/g, '').match(/\d{1,3}[.,]\d{1,3}/);
       const value = match ? Number(match[0].replace(',', '.')) : NaN;
-      if (Number.isFinite(value) && value > 1 && value <= 1000) parsed.fields[`odds${index + 1}`] = value.toString();
+      if (captureOddsMatch(leg, value)) parsed.fields[`odds${index + 1}`] = value.toString();
     }
     return parsed;
   } finally {
@@ -1910,7 +1914,8 @@ async function renderCaptures() {
         const extracted = await readCapture(file);
         pendingCaptureOcrText = extracted.text;
         openModal(extracted.fields);
-        const complete = extracted.fields.event && extracted.fields.bookmaker1 && extracted.fields.bookmaker2;
+        const complete = ['event','eventAt',...['bookmaker','selection','odds','stake'].flatMap(field=>[field+'1',field+'2'])].every(name=>extracted.fields[name]);
+        if (!complete) $('#capture-link-hint').textContent = 'Lectura parcial. He dejado sin rellenar los campos que no he podido comprobar. Compáralos con la captura antes de guardar.';
         showCaptureToast(complete ? 'Datos leídos. Revísalos antes de guardar.' : 'Lectura parcial: completa o corrige los campos que falten.');
       } catch (error) {
         pendingCaptureOcrText = '';
