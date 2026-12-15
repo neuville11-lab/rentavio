@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
-const js=readFileSync("ganancias/radar-v1.js","utf8");
+const js=readFileSync("ganancias/radar-enlace-v4.js","utf8");
 const line=js.split("\n").find(x=>x.trimStart().startsWith("const template = "));
 const template=JSON.parse(line.trim().slice("const template = ".length,-1));
 const script=template.match(/<script>([\s\S]*?)<\/script>/)[1];
