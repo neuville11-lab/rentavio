@@ -31,10 +31,10 @@ function extractProduct(html:string,url:string,shop:string){
  if(!p)throw Error("No se han encontrado datos estructurados de producto. Usa el registro manual.");
  const variants=arr(p.hasVariant).filter(obj);const all=variants.length?variants:[p];
  const brandRaw=str(p.brand?.name||p.brand||all[0]?.brand?.name||all[0]?.brand);
- const brand=/^nike$/i.test(brandRaw)?"Nike":/^adidas$/i.test(brandRaw)?"Adidas":null;
- const sku=str(p.mpn||p.productGroupID||p.sku);
+ const brand=/^nike(?: sportswear| performance| sb)?$/i.test(brandRaw)?"Nike":/^adidas(?: originals| performance| sportswear)?$/i.test(brandRaw)?"Adidas":null;
+ const storeSku=str(p.productGroupID||p.sku);const sku=shop==="Zalando"?str(p.mpn):str(p.mpn||p.productGroupID||p.sku);
  const name=str(p.name||all[0]?.name);
- const variantsOut:any[]=[];const priceSet=new Set<number>();
+ const variantsOut:any[]=[];const priceSet=new Set<number>(),lowSet=new Set<number>();
  function priceOffer(o:any){if(!obj(o)||o.priceCurrency!=="EUR")return null;return money(o.price);}
  for(const v of all){
   const size=str(v.size?.name||v.size?.value||v.size);
@@ -45,11 +45,19 @@ function extractProduct(html:string,url:string,shop:string){
    if(size)variantsOut.push({size:norm(size),price,available:stock==="InStock"||stock==="LimitedAvailability"?true:stock==="OutOfStock"||stock==="SoldOut"||stock==="Discontinued"?false:null});
   }
  }
- for(const o of arr(p.offers)){const price=priceOffer(o);if(price!==null)priceSet.add(price);}
+ for(const o of arr(p.offers)){const price=priceOffer(o);if(price!==null)priceSet.add(price);if(o?.priceCurrency==="EUR"){const low=money(o.lowPrice);if(low!==null)lowSet.add(low);}}
  const unique=[...new Map(variantsOut.map(x=>[JSON.stringify(x),x])).values()];
  const image=arr(p.image||all[0]?.image)[0];let photo=str(image?.url||image);
  if(!/^https:\/\/[^ ]+$/i.test(photo))photo="";
- return {url,shop,brand,sku,name,price:priceSet.size===1?[...priceSet][0]:null,sizes:unique,photo,currency:"EUR",warnings:["Datos declarados por la tienda; confirma precio, referencia y stock antes de comprar.","No se deduce stock si la ficha no declara disponibilidad."]};
+ return {url,shop,brand,sku,storeSku,name,price:priceSet.size===1&&lowSet.size===0?[...priceSet][0]:null,fromPrice:lowSet.size?Math.min(...lowSet):priceSet.size?Math.min(...priceSet):null,sizes:unique,photo,currency:"EUR",warnings:["Datos declarados por la tienda; confirma precio, referencia y stock antes de comprar.","No se deduce stock si la ficha no declara disponibilidad."]};
+}
+function zalandoHint(input:string){
+ const u=shopUrl(input);if(stores[u.hostname]!=="Zalando")return null;
+ const m=u.pathname.match(/^\/((?:nike|adidas)-[a-z0-9-]+)-([a-z0-9]{9}-[a-z0-9]{3})\.html$/i);
+ if(!m)return null;
+ const brand=m[1].startsWith("nike-")?"Nike":"Adidas";
+ const name=m[1].replace(/^(?:nike|adidas)-(?:sportswear-|originals-|performance-)?/,"").replace(/-zapatillas(?:-de-[a-z]+)?-/," ").replace(/-/g," ").replace(/\bwhiteblack\b/gi,"white black");
+ return {url:u.href,shop:"Zalando",brand,name:brand+" "+name,sku:"",storeSku:m[2].toUpperCase(),price:null,fromPrice:null,sizes:[],photo:"",currency:"EUR",partial:true,warnings:["Identificación orientativa a partir del enlace. No se ha leído el precio ni el stock en directo."]};
 }
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin")||"";
@@ -82,7 +90,7 @@ Deno.serve(async(req:Request)=>{
   }
   if(b.action==="product"){
    if(typeof b.url!=="string"||b.url.length>1500)return reply({error:"Enlace no válido"},400);
-   try{const p=await getHtml(b.url);return reply({product:extractProduct(p.html,p.url,p.shop)});}catch(e){return reply({error:e instanceof Error?e.message:"No se pudo leer el producto"},422);}
+   try{const p=await getHtml(b.url);return reply({product:extractProduct(p.html,p.url,p.shop)});}catch(e){let hint=null;try{hint=zalandoHint(b.url)}catch{}if(hint)return reply({product:hint});return reply({error:e instanceof Error?e.message:"No se pudo leer el producto"},422);}
   }
   if(b.action==="lookup"){
    if(!providers.includes(b.provider)||typeof b.q!=="string"||!b.q.trim()||b.q.length>180||typeof b.size!=="string"||b.size.length>20||!["Nike","Adidas"].includes(b.brand))return reply({error:"Faltan datos de la consulta"},400);
