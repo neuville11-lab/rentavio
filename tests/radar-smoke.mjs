@@ -31,6 +31,7 @@ try{
    functions:{invoke:async(name,options)=>{const b=options.body;window.calls.push({name,provider:b.provider,action:b.action,hasKey:!!b.key});
     if(b.action==="status")return {data:{configured:window.configured}};
     if(b.action==="set"){window.configured[b.provider]=true;return {data:{configured:true}}}
+    if(b.action==="product"&&b.url.includes("zalando.es"))return {data:{product:{url:b.url,shop:"Zalando",brand:"Nike",sku:"",storeSku:"NI112O0H3-A11",name:"Nike air force 1 white black",price:null,fromPrice:null,sizes:[],partial:true}}};
     if(b.action==="product")return {data:{product:{url:"https://www.nike.com/es/t/test",shop:"Nike",brand:"Nike",sku:"TEST-001",name:"Pegasus 41",price:40,sizes:[{size:"42",price:40,available:true}]}}};
     if(b.action==="scan")return {data:{rows:[70,75,80,85,90].map(price=>({size:"42",price,exact:true,newItem:true,estimated:false}))}};
     return {data:{count:5,median:80,p25:70,p75:90,days:5,currency:"EUR",items:[]}}}}
@@ -71,6 +72,11 @@ try{
  assert.equal(await page.evaluate(()=>window.calls.filter(x=>x.action==="scan").length),1);
  assert.equal(await frame.locator("#provider-compare .metrics").count(),3);
  assert.equal(await frame.locator("#provider-key").count(),0);
+ await frame.locator("#quick-url").fill("https://www.zalando.es/nike-sportswear-air-force-1-zapatillas-whiteblack-ni112o0h3-a11.html");
+ await frame.getByRole("button",{name:"Analizar rentabilidad"}).click();
+ await frame.getByText("Consulta orientativa de reventa",{exact:true}).waitFor();
+ await frame.getByRole("button",{name:"Consultar precios de reventa"}).click();
+ await frame.locator("#quick-result").getByText("Mediana",{exact:true}).waitFor();
  await page.evaluate(()=>window.RentavioRadar.reset());
  assert.equal(await page.locator("iframe").count(),0);
  assert.deepEqual(errors,[]);
