@@ -309,6 +309,25 @@ function openSaleModal(id=null,duplicate=false){
  $("sale-modal-title").textContent=saleEdit?"Editar artículo":saleCopy?"Duplicar artículo":"Añadir artículo";
  hide("sale-form-error");syncSaleForm();updateSalePreview();show("sale-modal");f.title.focus();
 }
+// A radar opportunity is a draft, never a financial transaction.
+function openRadarDraft(o){
+ if(!user||busy||$("sales-view").classList.contains("hidden")||!$("radar-panel").open||!$("sale-modal").classList.contains("hidden")||!$("order-modal").classList.contains("hidden"))return;
+ const validAmount=n=>Number.isSafeInteger(n)&&n>=0&&n<=10000000;
+ if(!o||!textField(o.title,100)||!textField(o.sku,60)||!textField(o.shop,80)||!validAmount(o.buy)||o.buy===0||!validAmount(o.expenses)||!validAmount(o.cashback)||o.cashback>=o.buy+o.expenses||!(o.expected===null||validAmount(o.expected)))return;
+ openSaleModal();
+ const f=saleFields();
+ f.title.value=o.title;
+ f.category.value="Calzado";
+ f.origin.value="resale";
+ f.status.value="active";
+ f.purchase.value=o.buy/100;
+ f.expected.value=o.expected>0?o.expected/100:"";
+ fillPurchaseSource(f,{shop:o.shop,account:""});
+ if(o.expenses>0)addExpense({type:"other",label:"Gastos del radar (revisar)",amount:o.expenses});
+ f.note.value=("Radar · SKU "+o.sku+". Revisa fecha, precio y gastos reales."+ (o.cashback>0?" Cashback indicado: "+currency(o.cashback)+". Anótalo si ya lo has recibido y confirma plataforma.":"")).slice(0,300);
+ syncSaleForm();updateSalePreview();
+ toast("Borrador del radar: verifica la compra antes de guardar. No se ha registrado todavía.");
+}
 function resetSalePhoto(){
  photoRequestEpoch++;
  if(draftPhotoURL)URL.revokeObjectURL(draftPhotoURL);
@@ -1102,7 +1121,7 @@ $("entry-form").addEventListener("submit", async (event) => {
   finally { busy = false; $("entry-discount-photo").disabled=false; $("entry-discount-photo-clear").disabled=false; $("save-entry").disabled = false; $("save-entry").innerHTML = entryDiscount?'Guardar descuento <span>✳</span>':'Guardar ganancia <span>✳</span>'; }
 });
 
-function gate(message){closeModal(true);closeSaleModal(true);closeOrderModal(true);closeSalePhoto();hide("app");show("g-auth");$("g-auth-status").textContent=message;}
+function gate(message){window.RentavioRadar?.reset();closeModal(true);closeSaleModal(true);closeOrderModal(true);closeSalePhoto();hide("app");show("g-auth");$("g-auth-status").textContent=message;}
 function googleUser(u){const m=u?.app_metadata||{};return m.provider==="google"||(Array.isArray(m.providers)&&m.providers.includes("google"));}
 async function readSession(session){
  if(session?.user && user?.id===session.user.id)return;
@@ -1121,7 +1140,7 @@ async function readSession(session){
   const next=data?.payload||blank();validate(next);revision=Number(data?.revision||0);user=verified.data.user;state=next;
   selectedMonth=monthKey(new Date());activeSource="Todos";activeSalesFilter="all";$("search").value="";$("sales-search").value="";
   $("user-name").textContent="Cuenta de Google";$("avatar").textContent="G";
-  hide("g-auth");show("app");setView(viewFromHash());hydrate();void refreshBet4fun();
+  hide("g-auth");show("app");setView(viewFromHash());hydrate();window.RentavioRadar?.mount(user.id,openRadarDraft);void refreshBet4fun();
  }catch(e){if(generation!==epoch)return;user=null;gate(e.message||"No se pudo comprobar el acceso.");$("g-google").disabled=false;}
 }
 $("g-google").addEventListener("click",async()=>{
