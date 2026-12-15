@@ -1207,9 +1207,9 @@ function syncBookmakerPicker(form, i) {
   const e = form.elements, pick = e['bookmakerChoice'+i], input = e['bookmaker'+i];
   const single = !twoLegKind(form.dataset.kind);
   const active = i === 1 || !single;
-  const custom = pick.value === CUSTOM_BOOKMAKER;
   const fixed = i === 2 && form.dataset.kind === QUALIFYING_BONUS;
   if (fixed) pick.value = input.value = 'Betfair Exchange';
+  const custom = pick.value === CUSTOM_BOOKMAKER;
   pick.closest('label').firstChild.textContent = i === 1 && form.dataset.kind === QUALIFYING_BONUS ? '¿Qué casa ofrece el bono?' : 'Casa';
   pick.disabled = !active || fixed;
   pick.required = active && !fixed;
@@ -1286,7 +1286,7 @@ function registrationLegs(form) {
   const bonusIndex = mixed ? Number(e.freebetLeg.value) : singleBonus ? 1 : 0;
   if (mixed && ![1, 2].includes(bonusIndex)) throw new Error('Elige en qué apuesta usaste la freebet.');
   const legs = (single ? [1] : [1, 2]).map(i => {
-    const bookmaker = e['bookmaker'+i].value.trim(), selection = e['selection'+i].value.trim();
+    const bookmaker = qualifying && i === 2 ? 'Betfair Exchange' : e['bookmaker'+i].value.trim(), selection = e['selection'+i].value.trim();
     const odds = e['odds'+i].valueAsNumber, amount = e['stake'+i].valueAsNumber, bonus = i === bonusIndex;
     if (!bookmaker || !Number.isFinite(odds) || odds <= 1 || !Number.isFinite(amount) || amount <= 0) throw new Error('Introduce la casa, una cuota mayor que 1 y el importe de cada apuesta.');
     const leg = {bookmaker, region:'ES', selection, odds, stake:bonus ? 0 : amount, profit:0, humanError:false, errorImpact:0};
@@ -1297,7 +1297,7 @@ function registrationLegs(form) {
       leg.backCommissionPct = rate;
     }
     if (isBetfairExchange(leg)) {
-      const explicitSide = e['exchangeSide'+i].value;
+      const explicitSide = qualifying && i === 2 ? 'lay' : e['exchangeSide'+i].value;
       if (explicitSide === 'auto' && !/\b(?:contra|lay|a favor|back)\b/i.test(selection)) throw new Error('Indica si la apuesta de Betfair Exchange es A favor o En contra.');
       leg.exchangeSide = explicitSide === 'lay' || (explicitSide === 'auto' && /\b(?:contra|lay)\b/i.test(selection)) ? 'lay' : 'back';
       const rate = e['exchangeCommission'+i].valueAsNumber;
