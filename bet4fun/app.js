@@ -1895,14 +1895,83 @@ function parseCaptureBet(words, rawText, imageWidth) {
   });
   return { fields, legCount: legRows.length, legRows, lines, text: allText };
 }
-async function prepareCaptureImage(blob) {
+function parseWinamaxSupercuota(words, rawText, imageWidth) {
+  const clean = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const raw = String(rawText || '');
+  const lines = groupOcrLines(words);
+  const titlePattern = /\b(?:la\s+gran\s+super\s*cuota|super\s*cuota\s+dorada)\b/i;
+  const amountPattern = /\bimporte\b/i;
+  const returnPattern = /\bganancias?\s+potenciales?\b/i;
+  const rawLines = raw.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const graphicTitle = lines.find(line => titlePattern.test(clean(line.text)));
+  const graphicAmount = lines.find(line => amountPattern.test(clean(line.text)));
+  const graphicReturn = lines.find(line => returnPattern.test(clean(line.text)));
+  const titleIndex = rawLines.findIndex(line => titlePattern.test(clean(line)));
+  const labelCount = rawLines.filter(line => titlePattern.test(clean(line))).length;
+  if ((!graphicTitle && titleIndex < 0) || labelCount > 1 || !(amountPattern.test(clean(raw)) || returnPattern.test(clean(raw)) || (graphicAmount && graphicReturn))) return null;
+  const fields = { event: 'Supercuota Dorada', eventAt: '', bookmaker1: 'Winamax' };
+  const title = graphicTitle?.text || rawLines[titleIndex] || '';
+  const competition = (title.split(/super\s*cuota(?:\s+dorada)?\s*[:·–-]?\s*/i)[1] || '')
+    .replace(/[^\p{L}\d)( .-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 62);
+  if (competition) fields.event += ' · ' + competition;
+  if (/\bcopa\s+del\s+rey\b|\bfutbol\b|\bfootball\b/.test(clean(competition))) fields.sport = 'Fútbol · ' + competition;
+  else if (competition) fields.sport = competition;
+
+  const moneyTokens = text => [...new Set([...text.matchAll(/(?:^|[^\d.,])(\d{1,6}[.,]\d{2})\s*(?:€|EUR)?(?![\d.,])/gi)].map(m=>Number(m[1].replace(',','.'))))];
+  const fromLabel = (pattern, graphic) => {
+    const index = rawLines.findIndex(line => pattern.test(clean(line)));
+    const chunks = [];
+    if (graphic) chunks.push(graphic.text.split(pattern)[1] || '');
+    if (index >= 0) {
+      chunks.push(rawLines[index].split(pattern)[1] || '');
+      if (/^\d{1,6}[.,]\d{2}\s*(?:€|EUR)?\s*$/i.test(rawLines[index+1] || '')) chunks.push(rawLines[index+1]);
+      // Some sparse OCR reads only the line break between the two label words.
+    }
+    const nums = [...new Set(chunks.flatMap(moneyTokens))];
+    return nums.length === 1 && nums[0] > 0 ? nums[0] : NaN;
+  };
+  const stake = fromLabel(amountPattern,graphicAmount), gross = fromLabel(returnPattern,graphicReturn);
+  if (Number.isFinite(stake)) fields.stake1 = stake;
+  const leftLines = graphicTitle && graphicAmount ? lines.filter(line => line.y > graphicTitle.y && line.y < graphicAmount.y) : [];
+  const left = leftLines.map(line=>line.words.filter(w=>w.bbox.x0 < imageWidth * .79).map(w=>w.text).join(' '));
+  const amountIndex = rawLines.findIndex(line => amountPattern.test(clean(line)));
+  const fromRaw = titleIndex >= 0 && amountIndex > titleIndex ? rawLines.slice(titleIndex+1,amountIndex) : [];
+  const tidy = arr => arr.join(' ').replace(/(?:^|\s)\d{1,4}[.,]\d{2,3}(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+  const selection = tidy(left) || tidy(fromRaw);
+  if (/\p{L}/u.test(selection) && selection.length > 10) fields.selection1 = selection;
+  // The ticket's footer is the registration date, not the kick-off. Do not copy its time to eventAt.
+  const months = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const date = clean(raw).match(/\b(?:[01]?\d|2[0-3])[:.][0-5]\d\s*[-–—]\s*(\d{1,2})\s+(?:de\s+)?([a-z]+)\s+(?:de\s+)?(20\d{2})\b/);
+  if (date && months.includes(date[2])) {
+    const y = Number(date[3]), m = months.indexOf(date[2])+1, d = Number(date[1]);
+    const validation = new Date(Date.UTC(y,m-1,d));
+    if (validation.getUTCMonth() === m-1 && validation.getUTCDate() === d) fields.date = date[3]+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+  }
+  // Cropped or dark badges are often missed by OCR. The gross return and the
+  // cash stake independently corroborate the odds. Refuse mismatched badges,
+  // non-cash/freebet tickets and returns that do not round back to exact cents.
+  const badgeWords = leftLines.flatMap(line=>line.words.filter(w=>w.bbox.x0 >= imageWidth * .79).map(w=>w.text));
+  const visibleOdds = [...new Set(badgeWords.map(s=>s.match(/^\D?(\d{1,3}[.,]\d{1,3})\D?$/)?.[1]).filter(Boolean).map(s=>Number(s.replace(',','.'))))];
+  if (stake > 0 && gross > stake && !/\b(?:freebet|apuesta gratuita)\b/i.test(clean(raw))) {
+    const ratio = Math.round(gross / stake * 1000) / 1000;
+    const goodOdds = value => value > 1 && value <= 1000 && Math.round(value * stake * 100) === Math.round(gross * 100);
+    const matching = visibleOdds.filter(goodOdds);
+    const odds = matching.length === 1 ? matching[0] : visibleOdds.length === 0 && goodOdds(ratio) ? ratio : NaN;
+    if (Number.isFinite(odds)) {
+      fields.odds1 = odds;
+      fields.profit1 = Math.round((gross - stake) * 100) / 100;
+    }
+  }
+  return { kind:'Apuesta simple', format:'winamax-supercuota', fields, verified:Boolean(fields.selection1 && fields.stake1 && fields.odds1), text:raw };
+}
+async function prepareCaptureImage(blob, full = false) {
   const bitmap = await createImageBitmap(blob);
   // Phone screenshots contain status and browser bars plus a large blank page.
   // OCR the Surebet viewport at higher effective resolution when the image is portrait.
   const portrait = bitmap.height > bitmap.width * 1.35;
-  const cropY = portrait ? Math.round(bitmap.height * 0.105) : 0;
-  const cropHeight = portrait ? Math.min(bitmap.height - cropY, Math.round(bitmap.height * 0.36)) : bitmap.height;
-  const scale = Math.min(3, Math.max(2, 2200 / bitmap.width));
+  const cropY = portrait && !full ? Math.round(bitmap.height * 0.105) : 0;
+  const cropHeight = portrait && !full ? Math.min(bitmap.height - cropY, Math.round(bitmap.height * 0.36)) : bitmap.height;
+  const scale = full ? Math.min(2.2, 2600 / Math.max(bitmap.width, cropHeight)) : Math.min(3, Math.max(2, 2200 / bitmap.width));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(cropHeight * scale);
@@ -1971,14 +2040,18 @@ async function readCapture(file) {
     } });
     await worker.setParameters({ preserve_interword_spaces: '1', user_defined_dpi: '220' });
     const results = [];
-    let qualifying = null;
+    let qualifying = null, winamax = null;
     for (const mode of ['11', '6']) {
       await worker.setParameters({ tessedit_pageseg_mode: mode });
       const result = await worker.recognize(canvas);
+      const words = (result.data.words || []).map(({text,bbox})=>({text,bbox}));
+      const ticket = parseWinamaxSupercuota(words,result.data.text,canvas.width);
+      if (ticket?.verified && ticket.fields.date) return ticket;
+      if (ticket && (!winamax || Object.keys(ticket.fields).length > Object.keys(winamax.fields).length)) winamax = ticket;
       const candidate = parseQualifyingCapture(result.data.text);
       if (candidate?.verified) return {...candidate,text:String(result.data.text || '')};
       if (candidate) qualifying = {...candidate,text:String(result.data.text || '')};
-      const parsed = parseCaptureBet((result.data.words || []).map(({text,bbox})=>({text,bbox})), result.data.text, canvas.width);
+      const parsed = parseCaptureBet(words, result.data.text, canvas.width);
       const text = String(result.data.text || '');
       const score = (parsed.legCount <= 2 ? parsed.legCount * 50 : 0) + [1,2].filter(i => parsed.fields[`odds${i}`]).length * 100 + (parsed.fields.event ? 25 : 0) + (parsed.fields.eventAt ? 12 : 0) +
         (parsed.fields.bookmaker1 ? 12 : 0) + (parsed.fields.bookmaker2 ? 12 : 0) +
@@ -1987,9 +2060,17 @@ async function readCapture(file) {
         (/\\b(?:apuesta|cuota|beneficio)\\b/i.test(text) ? 3 : 0);
       results.push({ parsed, score });
       const checked = parsed.legCount === 2 && ['event','eventAt','bookmaker1','bookmaker2','selection1','selection2','odds1','odds2','stake1','stake2'].every(key => parsed.fields[key]);
-      if (checked && !qualifying) break;
+      if (checked && !qualifying && !winamax) break;
     }
     if (qualifying) return qualifying;
+    if (winamax || results.every(({parsed})=>parsed.legCount===0) && canvas.height < canvas.width) {
+      const { canvas:fullCanvas } = await prepareCaptureImage(file.blob,true);
+      await worker.setParameters({ tessedit_pageseg_mode: '6' });
+      const result = await worker.recognize(fullCanvas);
+      const fullTicket = parseWinamaxSupercuota(result.data.words || [],result.data.text,fullCanvas.width);
+      if (fullTicket && (!winamax || Object.keys(fullTicket.fields).length > Object.keys(winamax.fields).length)) winamax = fullTicket;
+    }
+    if (winamax) return winamax;
     const parsed = results.sort((a, b) => b.score - a.score)[0].parsed;
     // Re-read each odds cell at higher magnification with a numeric-only
     // whitelist. Small Surebet screenshots often turn 1.680 into 1.08.
@@ -2058,6 +2139,13 @@ async function renderCaptures() {
             ? 'Importes y cuotas comprobados con la captura. ¿Qué casa ofrece el bono? Completa también el evento, sus selecciones y la fecha.'
             : 'Calculadora de bono detectada, pero no cuadran todos los importes de la captura. Confirma la casa y rellena los datos a mano; no se ha guardado nada.';
           showCaptureToast('Apuesta para obtener un bono · revisa y completa los datos.');
+          return;
+        }
+        if (extracted.format === 'winamax-supercuota') {
+          $('#capture-link-hint').textContent = extracted.verified
+            ? 'Supercuota de Winamax · apuesta simple. El cobro potencial incluye el importe apostado. Indica el inicio del evento: la hora del pie del ticket es la de registro.'
+            : 'Supercuota de Winamax · apuesta simple. Revisa los datos y completa los campos en blanco, incluido el inicio del evento.';
+          showCaptureToast('Supercuota de Winamax detectada. Revisa antes de guardar.');
           return;
         }
         const complete = ['event','eventAt',...['bookmaker','selection','odds','stake'].flatMap(field=>[field+'1',field+'2'])].every(name=>extracted.fields[name]);
