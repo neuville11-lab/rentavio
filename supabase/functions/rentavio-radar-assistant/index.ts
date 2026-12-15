@@ -1,5 +1,5 @@
 // Read public structured product metadata only; never fetch arbitrary hosts.
-const origins=new Set(["https://rentavio.xyz","https://www.rentavio.xyz"]);
+const origins=new Set(["https://rentavio.xyz","https://www.rentavio.xyz","https://neuville11-lab.github.io"]);
 const stores:Record<string,string>={"www.nike.com":"Nike","nike.com":"Nike","www.adidas.es":"Adidas","adidas.es":"Adidas","www.footlocker.es":"Foot Locker","footlocker.es":"Foot Locker","www.jdsports.es":"JD Sports","jdsports.es":"JD Sports","www.zalando.es":"Zalando","zalando.es":"Zalando","www.sportsdirect.es":"Sports Direct","sportsdirect.es":"Sports Direct","www.sportsdirect.com":"Sports Direct","es.sportsdirect.com":"Sports Direct"};
 const providers=["compsapi","swanum","resellpro"];
 const obj=(x:any)=>x&&typeof x==="object"&&!Array.isArray(x);
