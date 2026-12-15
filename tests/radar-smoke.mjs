@@ -19,7 +19,7 @@ try{
  await page.route("https://radar.test/**",route=>{
   if(route.request().url().endsWith("/radar.js"))return route.fulfill({contentType:"application/javascript",body:js});
   return route.fulfill({contentType:"text/html",body:`<!doctype html><details id="radar-panel"><summary>Radar</summary><div id="radar-host"></div></details><script src="/radar.js"></script><script>
-  window.saved=null;window.draft=null;
+  window.saved=null;window.draft=null;window.calls=[];
   const client={
    from(){
     let pending=null;
@@ -28,7 +28,7 @@ try{
      async maybeSingle(){if(pending){window.saved=pending;return {data:{revision:pending.revision},error:null}}return {data:window.saved,error:null}}
     };return chain;
    },
-   functions:{invoke:async()=>({data:{count:5,median:80,p25:70,p75:90,days:5,items:[]}})}
+   functions:{invoke:async(name,options)=>{window.calls.push({name,provider:options.body.provider});return {data:{count:5,median:80,p25:70,p75:90,days:5,currency:"EUR",items:[]}}}}
   };
   window.RentavioRadar.mount("test-user",d=>{window.draft=d},client).then(()=>{document.querySelector("details").open=true});
   </script>`});
@@ -52,6 +52,15 @@ try{
  await frame.locator("#provider-key").fill("sc_live_test123456789");
  await frame.getByRole("button",{name:"Consultar ventas"}).click();
  await frame.locator("#provider-result").getByText("Mediana",{exact:true}).waitFor();
+ for(const [provider,key] of [["compsapi","test_comps_key_123"],["resellpro","rp_live_test123456789"]]){
+  await frame.locator("#provider-choice").selectOption(provider);
+  await frame.locator("#provider-key").fill(key);
+  await frame.getByRole("button",{name:"Consultar ventas"}).click();
+  await frame.locator("#provider-result").getByText("Mediana",{exact:true}).waitFor();
+ }
+ assert.deepEqual(await page.evaluate(()=>window.calls),[{name:"rentavio-radar-comps",provider:"swanum"},{name:"rentavio-radar-alt-comps",provider:"compsapi"},{name:"rentavio-radar-alt-comps",provider:"resellpro"}]);
+ assert.equal(await frame.locator("#provider-compare .metrics").count(),3);
+ assert.equal(await frame.locator("#provider-key").inputValue(),"");
  await page.evaluate(()=>window.RentavioRadar.reset());
  assert.equal(await page.locator("iframe").count(),0);
  assert.deepEqual(errors,[]);
