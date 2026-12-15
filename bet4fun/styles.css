@@ -319,3 +319,53 @@ a.sb-bookmaker-link:hover{color:#5d762b;border-color:#8ba244}
   .cloud-gate-card p{font-size:12px;line-height:1.4}
   .cloud-gate-card small{font-size:10px;line-height:1.4}
 }
+
+/* Registro diario: saldo por signo y tarjetas legibles en pantallas estrechas. */
+.leg-field-label{display:none}
+.full-list .bet-net{font:700 14px 'DM Mono',monospace;font-variant-numeric:tabular-nums}
+.leg-profit.is-gain,.full-list .bet-net.is-gain{color:#246447}
+.leg-profit.is-loss,.full-list .bet-net.is-loss{color:#a13430}
+.leg-profit.is-flat,.full-list .bet-net.is-flat{color:#55615b}
+@media(max-width:760px){
+  .full-list .finished-bets-panel table{min-width:0}
+  .full-list .panel-heading{flex-wrap:wrap;gap:8px}
+  .full-list .panel-heading select{max-width:100%}
+  .full-list tbody tr.bet-row{
+    grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+    grid-template-areas:"event event" "type type" "amount profit" "legs legs" "status status";
+  }
+  .full-list tbody tr.bet-row td:nth-child(2){border-bottom:0;padding:10px 12px 2px}
+  .full-list tbody tr.bet-row td:nth-child(2)::before{display:none}
+  .full-list tbody tr.bet-row td:nth-child(4),.full-list tbody tr.bet-row td:nth-child(5){padding:10px 12px 13px;border-bottom:0}
+  .full-list tbody tr.bet-row td:nth-child(5){text-align:right}
+  .full-list td[data-label]::before{
+    font-size:clamp(8px,2.4vw,11px);line-height:1.35;white-space:normal;overflow-wrap:anywhere;letter-spacing:.025em
+  }
+  .full-list .type-chip,.full-list .status-chip,.full-list .amount-note,.full-list .amount small,.full-list .bet-net,.full-list .amount{white-space:normal;overflow-wrap:anywhere}
+  .full-list .amount,.full-list .bet-net{font-size:clamp(12px,3.8vw,16px);line-height:1.32}
+  .full-list .amount-note,.full-list .amount small{font-size:clamp(10px,2.9vw,13px);line-height:1.4}
+  .full-list .bet-row-tools button{min-height:40px;font-size:11px}
+  .full-list .legs-cell{gap:8px}
+  .full-list .leg-line{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas:"book book book" "odds stake net";gap:6px;align-items:start;position:relative;
+    border:1px solid #e3dfd3;border-radius:7px;background:#fffdf8;padding:8px;
+  }
+  .full-list .leg-line .book-logo{position:absolute;top:8px;left:8px;width:25px;height:25px}
+  .full-list .leg-copy{grid-area:book;padding-inline-start:33px;min-height:27px;overflow-wrap:anywhere}
+  .full-list .leg-copy b{font-size:12px;line-height:1.25}
+  .full-list .leg-copy>span{font-size:11px;line-height:1.35}
+  .full-list .leg-field-label{
+    display:block;color:#667069;font:600 clamp(8px,2.4vw,10px)/1.25 'DM Sans',sans-serif;
+    padding-bottom:2px;white-space:normal;overflow-wrap:anywhere;
+  }
+  .full-list .leg-odds-wrap{grid-area:odds;display:block;text-align:left;white-space:normal}
+  .full-list .leg-stake{grid-area:stake;text-align:left}
+  .full-list .leg-profit{grid-area:net;text-align:right}
+  .full-list .leg-stake-prefix{display:none}
+  .full-list .leg-stake.is-freebet .leg-field-label{color:#81621b}
+  .full-list .leg-odds,.full-list .leg-stake,.full-list .leg-profit{
+    font-size:clamp(10px,3.1vw,13px);line-height:1.3;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;
+  }
+  .full-list .odds-edit-button{min-width:24px;min-height:24px}
+}
