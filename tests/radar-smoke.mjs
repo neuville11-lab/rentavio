@@ -17,8 +17,8 @@ try{
  const page=await browser.newPage({viewport:{width:390,height:844}});
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.route("https://radar.test/**",route=>{
-  if(route.request().url().endsWith("/radar.js"))return route.fulfill({contentType:"application/javascript",body:js});
-  return route.fulfill({contentType:"text/html",body:`<!doctype html><details id="radar-panel"><summary>Radar</summary><div id="radar-host"></div></details><script src="/radar.js"></script><script>
+  if(route.request().url().endsWith("/radar.js"))return route.fulfill({contentType:"application/javascript; charset=utf-8",body:js});
+  return route.fulfill({contentType:"text/html; charset=utf-8",body:`<!doctype html><meta charset="utf-8"><details id="radar-panel"><summary>Radar</summary><div id="radar-host"></div></details><script src="/radar.js"></script><script>
   window.saved=null;window.draft=null;window.calls=[];window.configured={compsapi:true,swanum:true,resellpro:true};
   const client={
    from(){
