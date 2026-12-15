@@ -329,10 +329,13 @@ function rowMarkup(bet) {
   const editButton = `<button type="button" class="bet-note-button" data-edit-bet="${escapeHtml(bet.id)}" aria-label="Editar apuesta ${escapeHtml(bet.event)}">✎ Editar apuesta</button>`;
   const deleteButton = `<button type="button" class="bet-delete-button" data-delete-bet="${escapeHtml(bet.id)}" aria-label="Eliminar apuesta ${escapeHtml(bet.event)}">Eliminar</button>`;
   const bonus = bet.freebetValue || bet.legs.reduce((sum, leg) => sum + freebetAmount(leg), 0);
+  const expected = bet.type === QUALIFYING_BONUS ? Number(bet.expectedFreebet) : 0;
+  const expectedMarkup = Number.isFinite(expected) && expected > 0
+    ? `<small class="analysis-summary">Freebet esperada: <strong>${money(expected)}</strong></small>` : '';
   const cash = totalStake(bet);
   const net = openBet(bet) ? potential(bet) : bet.actualProfit;
   const amount = bonus ? `<span class="amount-note">Freebet ${money(bonus)}</span><small>${money(cash)} en efectivo</small>` : money(cash);
-  return `<tr class="bet-row ${isDue ? 'due-row' : ''}"><td data-label="Evento"><div class="bet-title">${escapeHtml(bet.event)}</div><div class="bet-sub">${bet.player ? `${escapeHtml(bet.player)} · ` : ''}<span class="sport-label"><span aria-hidden="true">${sportEmoji(bet.sport)}</span> ${escapeHtml(bet.sport)}</span> · ${shortDate(bet.eventAt)}</div><div class="bet-row-tools">${capture}${editButton}${noteButton}${deleteButton}</div></td><td data-label="Tipo"><span class="type-chip ${bonus ? 'free' : ''}">${escapeHtml(hasFreebetLeg(bet) ? 'Surebet con freebet' : bet.type)}</span></td><td data-label="Casas y selecciones"><div class="legs-cell">${legsMarkup(bet)}</div>${reviewActions(bet)}</td><td class="amount" data-label="Importe jugado">${amount}</td><td class="bet-net ${betProfitTone(net)}" data-label="${openBet(bet) ? 'Beneficio potencial' : 'Resultado neto'}">${net > 0 ? '+' : ''}${money(net)}</td><td data-label="Estado">${statusMarkup(bet)}</td></tr>`;
+  return `<tr class="bet-row ${isDue ? 'due-row' : ''}"><td data-label="Evento"><div class="bet-title">${escapeHtml(bet.event)}</div><div class="bet-sub">${bet.player ? `${escapeHtml(bet.player)} · ` : ''}<span class="sport-label"><span aria-hidden="true">${sportEmoji(bet.sport)}</span> ${escapeHtml(bet.sport)}</span> · ${shortDate(bet.eventAt)}</div><div class="bet-row-tools">${capture}${editButton}${noteButton}${deleteButton}</div></td><td data-label="Tipo"><span class="type-chip ${bonus ? 'free' : ''}">${escapeHtml(hasFreebetLeg(bet) ? 'Surebet con freebet' : bet.type)}</span>${expectedMarkup}</td><td data-label="Casas y selecciones"><div class="legs-cell">${legsMarkup(bet)}</div>${reviewActions(bet)}</td><td class="amount" data-label="Importe jugado">${amount}</td><td class="bet-net ${betProfitTone(net)}" data-label="${openBet(bet) ? 'Beneficio potencial' : 'Resultado neto'}">${net > 0 ? '+' : ''}${money(net)}</td><td data-label="Estado">${statusMarkup(bet)}</td></tr>`;
 }
 function bindBetActions() {
   $$('[data-review]').forEach(button => button.addEventListener('click', () => settleBet(button.dataset.id, button.dataset.review)));
@@ -1183,7 +1186,11 @@ function setupMixedFreebetControls(form) {
   extra.id = 'surebet-freebet-controls';
   extra.hidden = true;
   extra.innerHTML = '<div class="form-row"><label data-freebet-leg-choice>¿En qué apuesta usaste la freebet?<select name="freebetLeg" disabled><option value="1">Apuesta 1</option><option value="2">Apuesta 2</option></select></label><label>Si gana, ¿se abona el valor del bono en efectivo?<select name="freebetReturn" disabled><option value="no">No, solo las ganancias</option><option value="cash">Sí, también el bono en efectivo</option></select></label></div><p class="form-hint">Pon el importe del bono en «Valor freebet» y comprueba si te lo devuelven en efectivo. Bet4fun calcula el resultado neto.</p>';
-  form.querySelector('.leg-editor').before(extra);
+  const expected = document.createElement('div');
+  expected.id = 'expected-freebet-controls';
+  expected.hidden = true;
+  expected.innerHTML = '<div class="form-row"><label>Freebet esperada (€)<input type="number" inputmode="decimal" min="0.01" step="0.01" name="expectedFreebet" placeholder="Opcional" aria-describedby="expected-freebet-hint" disabled></label></div><p class="form-hint" id="expected-freebet-hint">Importe del bono que esperas recibir. No se suma al balance ni al resultado de la apuesta.</p>';
+  form.querySelector('.leg-editor').before(extra, expected);
   form.elements.freebetLeg.addEventListener('change', () => updateFreebetInputs(form));
 }
 function updateFreebetInputs(form) {
@@ -1194,6 +1201,9 @@ function updateFreebetInputs(form) {
   form.querySelector('[data-freebet-leg-choice]').hidden = !mixed;
   form.elements.freebetLeg.disabled = !mixed;
   form.elements.freebetReturn.disabled = !mixed && !singleBonus;
+  const qualifying = form.dataset.kind === QUALIFYING_BONUS;
+  form.querySelector('#expected-freebet-controls').hidden = !qualifying;
+  form.elements.expectedFreebet.disabled = !qualifying;
   for (const i of [1, 2]) {
     const stake = form.elements['stake'+i];
     stake.closest('label').firstChild.textContent = bonusLeg === i ? 'Valor freebet (€)' : mixed ? 'Importe en efectivo (€)' : 'Apuesta (€)';
@@ -1418,7 +1428,10 @@ function openFullBetEditor(id) {
   const singleBonus = bet.legs.length === 1 && (bet.isFreebetSingle || bet.type === 'Freebet' || chosenLeg === 0);
   const kind = bet.type === QUALIFYING_BONUS ? QUALIFYING_BONUS : bet.legs.length === 2 ? chosenLeg < 0 ? 'Surebet' : MIXED_FREEBET : singleBonus ? 'Freebet simple' : 'Apuesta simple';
   const prefill = {event:bet.event, player:bet.player, sport:bet.sport, date:bet.date, eventAt:localEventTime(bet.eventAt), editResult:['pending','won','lost','void'].includes(bet.result) ? bet.result : 'pending', editActualProfit:bet.actualProfit ?? 0, editEventFinishedDate:reportDay(bet) || '', editNote:bet.note || ''};
-  if (kind === QUALIFYING_BONUS) prefill.backCommission = bet.legs[0].backCommissionPct ?? 0;
+  if (kind === QUALIFYING_BONUS) {
+    prefill.backCommission = bet.legs[0].backCommissionPct ?? 0;
+    prefill.expectedFreebet = bet.expectedFreebet ?? '';
+  }
   const bonus = singleBonus ? 0 : chosenLeg;
   if (bonus >= 0) {
     prefill.freebetLeg = String(bonus + 1);
@@ -1561,11 +1574,16 @@ $('#bet-form').addEventListener('submit', async e => {
     if (editTarget && !bets.includes(editTarget)) throw new Error('El registro cambió mientras lo editabas. Ciérralo y vuelve a abrirlo.');
     const result = editTarget ? data.get('editResult') : single ? data.get('result') : 'pending';
     if (kind === QUALIFYING_BONUS && (!String(data.get('event')).trim() || !String(data.get('selection1')).trim() || !String(data.get('selection2')).trim() || !data.get('date') || !Number.isFinite(eventAt.getTime()))) throw new Error('Completa el evento, las selecciones y las fechas.');
+    const expectedInput = form.elements.expectedFreebet;
+    const expectedFreebet = kind === QUALIFYING_BONUS && expectedInput.value !== '' ? expectedInput.valueAsNumber : null;
+    if (expectedFreebet !== null && (!Number.isFinite(expectedFreebet) || expectedFreebet <= 0 || !expectedInput.validity.valid)) {
+      throw new Error('Introduce un importe válido para la freebet esperada.');
+    }
     const { legs, freebetValue } = registrationLegs(form);
     let actualProfit = ['pending','void'].includes(result) ? 0 : editTarget ? form.elements.editActualProfit.valueAsNumber : calculateActualProfit({legs, isFreebetSingle, freebetValue}, [result]);
     if (!Number.isFinite(actualProfit)) throw new Error('Indica el neto ya liquidado.');
     actualProfit = Number(actualProfit.toFixed(2));
-    bet = { id: crypto.randomUUID(), date: data.get('date'), eventDate: String(data.get('eventAt')).slice(0, 10), eventAt: eventAt.toISOString(), reviewAfter: reviewAfter.toISOString(), event: data.get('event').trim(), player: data.get('player').trim(), sport: data.get('sport').trim(), type: kind === QUALIFYING_BONUS ? QUALIFYING_BONUS : kind === 'Surebet' || mixed ? 'Surebet' : kind.startsWith('Freebet') ? 'Freebet' : 'Apuesta simple', isFreebetSingle, freebetValue, result, actualProfit, verifiedAt: result === 'pending' ? null : new Date().toISOString(), placed: true, promoEligible: kind === QUALIFYING_BONUS, promoStatus: kind === QUALIFYING_BONUS ? 'pending' : 'none', captureId: cloudUser ? null : localCaptureId, capturePath: null, legs };
+    bet = { id: crypto.randomUUID(), date: data.get('date'), eventDate: String(data.get('eventAt')).slice(0, 10), eventAt: eventAt.toISOString(), reviewAfter: reviewAfter.toISOString(), event: data.get('event').trim(), player: data.get('player').trim(), sport: data.get('sport').trim(), type: kind === QUALIFYING_BONUS ? QUALIFYING_BONUS : kind === 'Surebet' || mixed ? 'Surebet' : kind.startsWith('Freebet') ? 'Freebet' : 'Apuesta simple', isFreebetSingle, freebetValue, expectedFreebet, result, actualProfit, verifiedAt: result === 'pending' ? null : new Date().toISOString(), placed: true, promoEligible: kind === QUALIFYING_BONUS, promoStatus: kind === QUALIFYING_BONUS ? 'pending' : 'none', captureId: cloudUser ? null : localCaptureId, capturePath: null, legs };
     if (!editTarget && isSettledResult(result)) bet.eventFinishedDate = dateKey(data.get('newEventFinishedDate')) || eventDay(bet);
     if (editTarget) {
       previous = editTarget;
@@ -2095,7 +2113,7 @@ function mergeBet4funBackup(raw, current) {
   if (raw?.format !== 'bet4fun-bets-v1' || !Array.isArray(raw.bets) || raw.bets.length > 20000 || !Array.isArray(current)) throw new Error('Elige una copia válida de Bet4fun.');
   const result = current.slice();
   const ids = new Set(current.map(bet => bet.id));
-  const fields = ['id','date','event','eventAt','eventDate','reviewAfter','type','sport','player','placed','promoEligible','promoStatus','result','actualProfit','isFreebetSingle','freebetValue','note','noteCreatedAt','noteMonth','verificationMethod','verifiedAt','eventFinishedDate'];
+  const fields = ['id','date','event','eventAt','eventDate','reviewAfter','type','sport','player','placed','promoEligible','promoStatus','result','actualProfit','isFreebetSingle','freebetValue','expectedFreebet','note','noteCreatedAt','noteMonth','verificationMethod','verifiedAt','eventFinishedDate'];
   const legFields = ['odds','stake','profit','region','outcome','bookmaker','selection','humanError','errorImpact','freebetAmount','freebetReturnCash','exchangeSide','exchangeCommissionPct','backCommissionPct'];
   const pick = (obj, keys) => Object.fromEntries(keys.filter(k => Object.hasOwn(obj,k) && (obj[k] === null || ['string','number','boolean'].includes(typeof obj[k]))).map(k => [k,obj[k]]));
   let added = 0, skipped = 0;
