@@ -1900,12 +1900,23 @@ function parseQualifyingCapture(rawText) {
   const rows = clean.slice(Math.max(0,clean.search(/resultados\s*de\s*la\s*operacion/))).match(/si\s+casa\s+de\s+apuestas[\s\S]+/);
   const values = rows ? [...rows[0].matchAll(amount)].map(m=>Number(m[1].replace(/\s/g,'').replace(',','.'))) : [];
   if (!(stake1 > 0 && stake2 > 0 && odds1 > 1 && odds1 <= 1000 && odds2 > 1 && odds2 <= 1000 && backCommission >= 0 && backCommission <= 100 && exchangeCommission2 >= 0 && exchangeCommission2 <= 100 && liability > 0 && values.length === 6)) return blank;
-  const backProfit = stake1 * (odds1 - 1) * (1 - backCommission / 100);
-  const layProfit = stake2 * (1 - exchangeCommission2 / 100);
-  const layRisk = stake2 * (odds2 - 1);
+  // OCR can prepend the input's vertical edge as a digit. Only accept an
+  // alternative when there is exactly one match against both outcome rows.
+  const possible = n => {
+    const value = String(n);
+    return [...new Set([n, /^\d{2,}\./.test(value) ? Number(value.slice(1)) : n])];
+  };
+  const supported = [];
   const equalCent = (x,y) => Math.abs(x-y) <= .005001;
-  if (![ [layRisk,liability], [backProfit,values[0]], [-layRisk,values[1]], [backProfit-layRisk,values[2]], [-stake1,values[3]], [layProfit,values[4]], [layProfit-stake1,values[5]] ].every(([x,y])=>equalCent(x,y))) return blank;
-  return {kind:QUALIFYING_BONUS,fields:{...fields,stake1,odds1,backCommission,odds2,stake2,exchangeCommission2},verified:true};
+  for (const back of possible(odds1)) for (const layStake of possible(stake2)) {
+    if (!(back > 1 && layStake > 0)) continue;
+    const backProfit = stake1 * (back - 1) * (1 - backCommission / 100);
+    const layProfit = layStake * (1 - exchangeCommission2 / 100);
+    const layRisk = layStake * (odds2 - 1);
+    if ([ [layRisk,liability], [backProfit,values[0]], [-layRisk,values[1]], [backProfit-layRisk,values[2]], [-stake1,values[3]], [layProfit,values[4]], [layProfit-stake1,values[5]] ].every(([x,y])=>equalCent(x,y))) supported.push({odds1:back,stake2:layStake});
+  }
+  if (supported.length !== 1) return blank;
+  return {kind:QUALIFYING_BONUS,fields:{...fields,stake1,backCommission,odds2,exchangeCommission2,...supported[0]},verified:true};
 }
 async function readCapture(file) {
   const tesseract = await loadTesseract();
