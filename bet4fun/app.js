@@ -1679,7 +1679,7 @@ function groupOcrLines(words) {
   });
   return lines.sort((a, b) => a.y - b.y).map(line => {
     const sorted = line.words.sort((a, b) => a.bbox.x0 - b.bbox.x0);
-    return { words: sorted, text: sorted.map(word => word.text).join(' ') };
+    return { y: line.y, words: sorted, text: sorted.map(word => word.text).join(' ') };
   });
 }
 function titleCaseName(value) {
@@ -1754,6 +1754,22 @@ function parseCaptureBet(words, rawText, imageWidth) {
     }
     return fragments.length === 1 ? number(fragments[0]) : NaN;
   };
+  // Surebet displays three decimal places. Its arrow may touch the last
+  // digit in OCR, and the decimal point may disappear. Keep each reading as
+  // a candidate only; the captured stake, total and profit must validate it.
+  const oddsCandidates = word => {
+    const raw = String(word?.text || '').trim().replace(/[↑↓↗↘%€]+$/u, '').trim();
+    const candidates = [number(word)];
+    const decimal = raw.match(/^(\d{1,3}[.,]\d{3})\d{1,2}$/);
+    if (decimal) candidates.push(Number(decimal[1].replace(',', '.')));
+    if (/^\d{4,7}$/.test(raw)) {
+      for (let i=1;i<=3;i++) {
+        const trailing = raw.length - i - 3;
+        if (trailing >= 0 && trailing <= 2) candidates.push(Number(raw.slice(0,i)+'.'+raw.slice(i,i+3)));
+      }
+    }
+    return candidates.filter(n => n > 1 && n <= 1000);
+  };
   const names = ['Jokerbet', 'Winamax', 'PokerStars', 'OlyBet', 'RETAbet', 'Wplay', 'bet365', 'Betfair', 'Betway', 'Bwin', 'Codere', 'Luckia', 'Marathonbet', '1xBet', 'Sportium', 'Pinnacle', 'Betano', 'Novibet', 'Suertia', 'CasinoBarcelona', 'Yaass Casino', 'YoSports', 'William Hill'];
   const normalizeBrand = value => clean(value).replace(/[^a-z0-9]/g, '');
   const aligned = header && oddsLeft < oddsRight && stakeStart < profitStart;
@@ -1766,16 +1782,16 @@ function parseCaptureBet(words, rawText, imageWidth) {
     const stake = readStake(row);
     const profits = row.filter(w => cx(w) >= profitStart - .014 && Number.isFinite(number(w)));
     const profit = profits.length === 1 ? number(profits[0]) : NaN;
-    const oddsWords = row.filter(w => cx(w) >= oddsLeft && cx(w) < oddsRight && number(w) > 1 && number(w) <= 1000);
-    const decimalWord = oddsWords.find(w => /[.,]\d/.test(w.text));
+    const oddsWords = row.filter(w => cx(w) >= oddsLeft && cx(w) < oddsRight && oddsCandidates(w).length);
+    const decimalWord = oddsWords.find(w => /[.,]\d|^\d{4,7}$/.test(w.text));
     const selectionEnd = decimalWord ? left(decimalWord) - .008 : oddsLeft;
     let selection = row.filter(w => cx(w) >= selectionStart - .014 && cx(w) < selectionEnd)
-      .map(w => w.text).join(' ').replace(/\b1\s*[.º°ª*"']*(?:er|o)?\s+tiempo\b/gi, '1.er tiempo').trim();
+      .map(w => w.text).join(' ').replace(/\b1\s*[.º°ª*"'‘’“”]*(?:er|o)?\s+(?:tiempo|tiemp|tiem|tie)\b/gi, '1.er tiempo').trim();
     if (/^(?:superior|inferior)(?: a)?$/i.test(selection)) selection = '';
     const middle = row.find(w => cx(w) >= selectionStart - .014) || row[0];
     const y = (middle.bbox.y0 + middle.bbox.y1) / 2;
     const rowHalf = Math.max(12, (middle.bbox.y1 - middle.bbox.y0) * .67);
-    legRows.push({bookmaker, selection, stake, profit, y, oddsWords: oddsWords.map(number),
+    legRows.push({bookmaker, selection, stake, profit, y, oddsWords: oddsWords.flatMap(oddsCandidates),
       oddsBox:{x0:oddsLeft*width,y0:y-rowHalf,x1:oddsRight*width,y1:y+rowHalf}});
   }
   legRows.sort((a,b)=>a.y-b.y);
@@ -1842,7 +1858,7 @@ async function readCapture(file) {
     for (const mode of ['11', '6']) {
       await worker.setParameters({ tessedit_pageseg_mode: mode });
       const result = await worker.recognize(canvas);
-      const parsed = parseCaptureBet(result.data.words, result.data.text, canvas.width);
+      const parsed = parseCaptureBet((result.data.words || []).map(({text,bbox})=>({text,bbox})), result.data.text, canvas.width);
       const text = String(result.data.text || '');
       const score = (parsed.legCount <= 2 ? parsed.legCount * 50 : 0) + [1,2].filter(i => parsed.fields[`odds${i}`]).length * 100 + (parsed.fields.event ? 25 : 0) + (parsed.fields.eventAt ? 12 : 0) +
         (parsed.fields.bookmaker1 ? 12 : 0) + (parsed.fields.bookmaker2 ? 12 : 0) +
@@ -1850,6 +1866,8 @@ async function readCapture(file) {
         Math.min(20, Math.round(Number(result.data.confidence || 0) / 5)) +
         (/\\b(?:apuesta|cuota|beneficio)\\b/i.test(text) ? 3 : 0);
       results.push({ parsed, score });
+      const checked = parsed.legCount === 2 && ['event','eventAt','bookmaker1','bookmaker2','selection1','selection2','odds1','odds2','stake1','stake2'].every(key => parsed.fields[key]);
+      if (checked) break;
     }
     const parsed = results.sort((a, b) => b.score - a.score)[0].parsed;
     // Re-read each odds cell at higher magnification with a numeric-only
