@@ -20,7 +20,16 @@ try{
   if(route.request().url().endsWith("/radar.js"))return route.fulfill({contentType:"application/javascript",body:js});
   return route.fulfill({contentType:"text/html",body:`<!doctype html><details id="radar-panel"><summary>Radar</summary><div id="radar-host"></div></details><script src="/radar.js"></script><script>
   window.saved=null;window.draft=null;
-  const client={from(){return {select(){return {eq(){return {maybeSingle:async()=>({data:window.saved,error:null})}}}},insert(row){return {select(){return {single:async()=>{window.saved=row;return {data:{revision:row.revision},error:null}}}}}},update(row){return {eq(){return {eq(){return {select(){return {maybeSingle:async()=>{window.saved=row;return {data:{revision:row.revision},error:null}}}}}}}}}}},functions:{invoke:async()=>({data:{count:5,median:80,p25:70,p75:90,days:5,items:[]}})}};
+  const client={
+   from(){
+    let pending=null;
+    const chain={select(){return chain},eq(){return chain},insert(row){pending=row;return chain},update(row){pending=row;return chain},
+     async single(){window.saved=pending;return {data:{revision:pending.revision},error:null}},
+     async maybeSingle(){if(pending){window.saved=pending;return {data:{revision:pending.revision},error:null}}return {data:window.saved,error:null}}
+    };return chain;
+   },
+   functions:{invoke:async()=>({data:{count:5,median:80,p25:70,p75:90,days:5,items:[]}})}
+  };
   window.RentavioRadar.mount("test-user",d=>{window.draft=d},client).then(()=>{document.querySelector("details").open=true});
   </script>`});
  });
