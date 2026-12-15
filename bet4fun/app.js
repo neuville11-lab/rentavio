@@ -1764,19 +1764,29 @@ function parseCaptureBet(words, rawText, imageWidth) {
   const clean = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const allText = String(rawText || lines.map(line => line.text).join('\n'));
   const dateMatch = allText.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\D{0,12}(\d{1,2}):(\d{2})/);
-  // Filter mobile status/browser chrome before choosing the event title.
-  const mobileChrome = line => /\b(?:lowi|movistar|vodafone|orange|yoigo|o2|5g|4g|wifi|lte)\b|\b\d{1,2}:\d{2}\b|\b\d{1,3}\s*%/i.test(line.text);
-  const eventIndex = lines.findIndex(line => /\s(?:vs\.?|[-–—])\s/i.test(line.text) && line.text.length > 9 && !mobileChrome({text:line.text.replace(/\s+\d+(?:[.,]\d+)?\s*%\s*$/, '')}) && !/superior|inferior|over|under|mas de|menos de/i.test(line.text));
-  const event = eventIndex >= 0 ? lines[eventIndex].text.replace(/\s+/g, ' ').replace(/\s+\d+(?:[.,]\d+)?\s*%\s*$/, '').trim() : '';
-  const heading = eventIndex > 0 ? lines.slice(0, eventIndex).reverse().find(line => line.text.trim() && !/\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|evento en|cuota|apuesta|roi/i.test(line.text))?.text : '';
+  const sportPattern = /baloncesto|basketball|basket|futbol|football|soccer|hockey|floorball|tenis|tennis|beisbol|baseball|rugby|voleibol|volleyball|balonmano|handball|golf|boxeo|boxing|mma|ufc|dardos|darts|formula\s*1|\bf1\b|ciclismo|cycling|natacion|swimming|atletismo|\bnba\b|\bnfl\b|\bmlb\b|\bnhl\b|laliga|premier\s+league|champions\s+league/i;
+  // Keep the percentage/ROI column out of event lines. A large percentage
+  // on the same baseline can otherwise split the names or hide the title.
+  const croppedHeader = groupOcrLines(words.filter(word => word.bbox.x0 < (Number(imageWidth) || 1) * .86));
+  const tableY = lines.find(line => ['cuota','apuesta','beneficio'].every(key => line.words.some(word => clean(word.text).replace(/[^a-z]/g, '') === key)))?.y ?? Infinity;
+  const headerLines = croppedHeader.filter(line => line.y < tableY);
+  const competition = line => sportPattern.test(clean(line.text.split(/\s*[/|]\s*/)[0])) && /[/|]/.test(line.text);
+  const mobileChrome = value => /\b(?:lowi|movistar|vodafone|orange|yoigo|o2|5g|4g|wifi|lte)\b|\b\d{1,2}:\d{2}\b/i.test(value);
+  const titleText = line => line.text.replace(/\s+/g, ' ').replace(/\s+\d+(?:[.,]\d+)?\s*%.*$/, '').trim();
+  const eventIndex = headerLines.findIndex(line => {
+    const title = titleText(line);
+    return /\p{L}.*\s(?:vs\.?|[-–—])\s.*\p{L}/iu.test(title) && title.length > 9 &&
+      !competition(line) && !mobileChrome(title) && !/\b(?:superior|inferior|over|under|m[aá]s de|menos de)\s+(?:a\s+)?\d/i.test(title);
+  });
+  const event = eventIndex >= 0 ? titleText(headerLines[eventIndex]) : '';
+  const heading = eventIndex > 0 ? headerLines.slice(0, eventIndex).reverse().find(line => line.text.trim() && !/\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|evento en|cuota|apuesta|roi/i.test(line.text) && !mobileChrome(line.text))?.text : '';
   const headingWords = String(heading || '').trim().split(/\s+/).filter(Boolean);
   const plausiblePlayer = headingWords.length >= 2 && headingWords.length <= 3 &&
     headingWords.every(word => /^[\p{L}][\p{L}'’.-]*$/u.test(word)) &&
     !/baloncesto|basket|futbol|football|tenis|tennis|nba|liga|champions|league|total|superior|inferior|servette|barcelona/i.test(heading);
   const player = plausiblePlayer ? titleCaseName(heading) : '';
-  const sportPattern = /baloncesto|basketball|basket|futbol|football|soccer|hockey|floorball|tenis|tennis|beisbol|baseball|rugby|voleibol|volleyball|balonmano|handball|golf|boxeo|boxing|mma|ufc|dardos|darts|formula\s*1|\bf1\b|ciclismo|cycling|natacion|swimming|atletismo|\bnba\b|\bnfl\b|\bmlb\b|\bnhl\b|laliga|premier\s+league|champions\s+league/i;
-  const sportLine = lines.findIndex((line, index) => index !== eventIndex && sportPattern.test(clean(line.text)));
-  const sport = sportLine >= 0 ? lines[sportLine].text.replace(/\s+/g, ' ').trim() : '';
+  const sportLine = headerLines.find(competition) || headerLines.find((line, index) => index !== eventIndex && sportPattern.test(clean(line.text)));
+  const sport = sportLine ? titleText(sportLine).replace(/^Futbol\b/i, 'Fútbol') : '';
   const date = dateMatch ? `${dateMatch[1]}-${dateMatch[2].padStart(2, '0')}-${dateMatch[3].padStart(2, '0')}` : '';
   const eventAt = dateMatch ? `${date}T${dateMatch[4].padStart(2, '0')}:${dateMatch[5]}` : '';
   const width = Number(imageWidth) || 1;
@@ -1842,6 +1852,7 @@ function parseCaptureBet(words, rawText, imageWidth) {
     let selection = row.filter(w => cx(w) >= selectionStart - .014 && cx(w) < selectionEnd)
       .map(w => w.text).join(' ').replace(/\b1\s*[.º°ª*"'‘’“”]*(?:er|o)?\s+(?:tiempo|tiemp|tiem|tie)\b/gi, '1.er tiempo').trim();
     if (/^(?:superior|inferior)(?: a)?$/i.test(selection)) selection = '';
+    if (/:\s*si$/i.test(selection)) selection = selection.replace(/\bsi$/i, 'Sí');
     const middle = row.find(w => cx(w) >= selectionStart - .014) || row[0];
     const y = (middle.bbox.y0 + middle.bbox.y1) / 2;
     const rowHalf = Math.max(12, (middle.bbox.y1 - middle.bbox.y0) * .67);
@@ -1851,11 +1862,24 @@ function parseCaptureBet(words, rawText, imageWidth) {
   legRows.sort((a,b)=>a.y-b.y);
   const totalLine = lines.find(line => /\bapuesta\s+total\b/i.test(line.text));
   const printedTotal = aligned && totalLine ? readStake(totalLine.words) : NaN;
+  // A focused stake input can turn one number into a letter (e.g. 9 -> q).
+  // Restore one unreadable number only if the printed total, the other
+  // stake and BOTH visible odds/profits independently agree to the cent.
+  if (Number.isFinite(printedTotal) && legRows.length === 2) {
+    const missing = legRows.filter(leg => !Number.isFinite(leg.stake));
+    if (missing.length === 1) {
+      const known = legRows.find(leg => leg !== missing[0]);
+      const remainder = Math.round((printedTotal - known.stake) * 100) / 100;
+      if (known.stake > 0 && remainder > 0 && legRows.every(leg =>
+        [...new Set(leg.oddsWords)].filter(odds => captureOddsMatch({...leg, stake:leg === known ? known.stake : remainder, total:printedTotal}, odds)).length === 1
+      )) missing[0].stake = remainder;
+    }
+  }
   const total = legRows.length === 2 && legRows.every(leg => leg.stake > 0) ? legRows.reduce((n, leg) => n + leg.stake, 0) : NaN;
   const checkTotal = Number.isFinite(total) && (!Number.isFinite(printedTotal) || Math.abs(printedTotal-total)<.011);
   for (const leg of legRows) {
     // Profit validates an observed quote; it is never used to invent one.
-    leg.total = checkTotal ? total : NaN;
+    leg.total = checkTotal ? total : !Number.isFinite(total) && leg.stake < printedTotal ? printedTotal : NaN;
     const matches = [...new Set(leg.oddsWords)].filter(value => captureOddsMatch(leg,value));
     leg.odds = matches.length === 1 ? matches[0] : null;
   }
@@ -1867,7 +1891,7 @@ function parseCaptureBet(words, rawText, imageWidth) {
     fields[`bookmaker${number}`] = leg.bookmaker;
     fields[`selection${number}`] = leg.selection;
     fields[`odds${number}`] = leg.odds?.toString() || '';
-    fields[`stake${number}`] = (checkTotal || !Number.isFinite(printedTotal)) && Number.isFinite(leg.stake) ? leg.stake.toString() : '';
+    fields[`stake${number}`] = (checkTotal || !Number.isFinite(printedTotal) || leg.odds !== null) && Number.isFinite(leg.stake) ? leg.stake.toString() : '';
   });
   return { fields, legCount: legRows.length, legRows, lines, text: allText };
 }
