@@ -17,9 +17,9 @@ try{
  const page=await browser.newPage({viewport:{width:390,height:844}});
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.route("https://radar.test/**",route=>{
-  if(route.request().url().endsWith("/radar.js"))return route.fulfill({contentType:"application/javascript",body:js});
-  return route.fulfill({contentType:"text/html",body:`<!doctype html><details id="radar-panel"><summary>Radar</summary><div id="radar-host"></div></details><script src="/radar.js"></script><script>
-  window.saved=null;window.draft=null;window.calls=[];
+  if(route.request().url().endsWith("/radar.js"))return route.fulfill({contentType:"application/javascript; charset=utf-8",body:js});
+  return route.fulfill({contentType:"text/html; charset=utf-8",body:`<!doctype html><meta charset="utf-8"><details id="radar-panel"><summary>Radar</summary><div id="radar-host"></div></details><script src="/radar.js"></script><script>
+  window.saved=null;window.draft=null;window.calls=[];window.configured={compsapi:true,swanum:true,resellpro:true};
   const client={
    from(){
     let pending=null;
@@ -28,7 +28,12 @@ try{
      async maybeSingle(){if(pending){window.saved=pending;return {data:{revision:pending.revision},error:null}}return {data:window.saved,error:null}}
     };return chain;
    },
-   functions:{invoke:async(name,options)=>{window.calls.push({name,provider:options.body.provider});return {data:{count:5,median:80,p25:70,p75:90,days:5,currency:"EUR",items:[]}}}}
+   functions:{invoke:async(name,options)=>{const b=options.body;window.calls.push({name,provider:b.provider,action:b.action,hasKey:!!b.key});
+    if(b.action==="status")return {data:{configured:window.configured}};
+    if(b.action==="set"){window.configured[b.provider]=true;return {data:{configured:true}}}
+    if(b.action==="product")return {data:{product:{url:"https://www.nike.com/es/t/test",shop:"Nike",brand:"Nike",sku:"TEST-001",name:"Pegasus 41",price:40,sizes:[{size:"42",price:40,available:true}]}}};
+    if(b.action==="scan")return {data:{rows:[70,75,80,85,90].map(price=>({size:"42",price,exact:true,newItem:true,estimated:false}))}};
+    return {data:{count:5,median:80,p25:70,p75:90,days:5,currency:"EUR",items:[]}}}}
   };
   window.RentavioRadar.mount("test-user",d=>{window.draft=d},client).then(()=>{document.querySelector("details").open=true});
   </script>`});
@@ -48,19 +53,24 @@ try{
  await frame.locator("#offers article").waitFor();
  await frame.getByRole("button",{name:"Registrar compra en Ventas online"}).click();
  await page.waitForFunction(()=>window.draft?.sku==="TEST-001");
+ await frame.locator("#api-settings summary").click();
+ await frame.locator("#refresh-keys").click();
+ try{await frame.locator("#key-settings").getByText("CompsAPI · Clave guardada",{exact:true}).waitFor({timeout:15000});}catch(e){console.log("diagnostics",await page.evaluate(()=>window.calls),errors,await frame.locator("#key-settings").innerText(),await frame.locator("#key-status").innerText());throw e;}
+ await frame.locator("#quick-url").fill("https://www.nike.com/es/t/test");
+ await frame.getByRole("button",{name:"Analizar rentabilidad"}).click();
+ await frame.locator("#quick-result").getByText("Evaluar compra · margen orientativo antes de gastos").waitFor();
  await frame.locator("#provider-offer").selectOption({index:1});
- await frame.locator("#provider-key").fill("sc_live_test123456789");
  await frame.getByRole("button",{name:"Consultar ventas"}).click();
  await frame.locator("#provider-result").getByText("Mediana",{exact:true}).waitFor();
- for(const [provider,key] of [["compsapi","test_comps_key_123"],["resellpro","rp_live_test123456789"]]){
+ for(const provider of ["compsapi","resellpro"]){
   await frame.locator("#provider-choice").selectOption(provider);
-  await frame.locator("#provider-key").fill(key);
   await frame.getByRole("button",{name:"Consultar ventas"}).click();
   await frame.locator("#provider-result").getByText("Mediana",{exact:true}).waitFor();
  }
- assert.deepEqual(await page.evaluate(()=>window.calls),[{name:"rentavio-radar-comps",provider:"swanum"},{name:"rentavio-radar-alt-comps",provider:"compsapi"},{name:"rentavio-radar-alt-comps",provider:"resellpro"}]);
+ assert.deepEqual(await page.evaluate(()=>window.calls.filter(x=>x.action==="lookup").map(x=>[x.name,x.provider,x.hasKey])),["swanum","compsapi","resellpro"].map(p=>["rentavio-radar-assistant",p,false]));
+ assert.equal(await page.evaluate(()=>window.calls.filter(x=>x.action==="scan").length),1);
  assert.equal(await frame.locator("#provider-compare .metrics").count(),3);
- assert.equal(await frame.locator("#provider-key").inputValue(),"");
+ assert.equal(await frame.locator("#provider-key").count(),0);
  await page.evaluate(()=>window.RentavioRadar.reset());
  assert.equal(await page.locator("iframe").count(),0);
  assert.deepEqual(errors,[]);
