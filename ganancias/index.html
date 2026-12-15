@@ -215,10 +215,10 @@
         </section>
         </div>
         <section id="surebets-view" class="g-category-view g-category-surebets hidden" aria-labelledby="surebets-heading">
-          <div class="sales-heading"><div><span class="eyebrow dark-eyebrow">REGISTRO DE RESULTADOS <span class="eyebrow-stars" aria-hidden="true">✳</span></span><h1 id="surebets-heading">Surebets</h1><p>Apunta el resultado neto y, si quieres, añade una nota.</p></div><button id="surebets-add" type="button" class="add-button"><span aria-hidden="true">＋</span> Anotar surebet</button></div>
+          <div class="sales-heading"><div><span class="eyebrow dark-eyebrow">REGISTRO DE RESULTADOS <span class="eyebrow-stars" aria-hidden="true">✳</span></span><h1 id="surebets-heading">Surebets</h1><p>Consulta las ganancias de Bet4fun por día o añade un apunte manual.</p></div><button id="surebets-add" type="button" class="add-button"><span aria-hidden="true">＋</span> Anotar surebet</button></div>
           <div class="month-bar"><div class="month-controls"><button type="button" data-g-month="-1" aria-label="Mes anterior">←</button><h2 id="surebets-month"></h2><button type="button" data-g-month="1" aria-label="Mes siguiente">→</button></div><span class="month-caption">VISTA MENSUAL</span></div>
-          <div class="sales-metrics g-category-metrics"><article class="sales-metric metric-stock"><span>RESULTADO NETO DEL MES</span><strong id="surebets-confirmed">—</strong><small>neto anotado en el mes</small><i aria-hidden="true">↗</i></article></div>
-          <article class="panel sales-board"><div class="sales-board-head"><div><h2>Tus surebets</h2><p id="surebets-empty" class="hidden">Todavía no hay registros en este mes.</p></div></div>
+          <div class="sales-metrics g-category-metrics"><article class="sales-metric metric-stock"><span>TOTAL REGISTRADO DEL MES</span><strong id="surebets-confirmed">—</strong><small>apuntes manuales y ganancias de Bet4fun</small><i aria-hidden="true">↗</i></article></div>
+          <article class="panel sales-board"><div class="sales-board-head"><div><h2>Tus surebets</h2><p id="surebets-sync-status" role="status"></p><button type="button" id="surebets-sync-refresh" class="g-edit">Actualizar Bet4fun</button><p id="surebets-empty" class="hidden">Todavía no hay registros en este mes.</p></div></div>
             <div class="table-wrap"><table aria-label="Tus surebets"><thead><tr><th>FECHA</th><th>NOTA</th><th>IMPORTE NETO</th><th></th></tr></thead><tbody id="surebets-rows"></tbody></table></div>
           </article>
         </section>
@@ -442,6 +442,6 @@
   <div id="toast" class="toast hidden" role="status"></div>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
-<script defer src="./app-v32.js"></script>
+<script defer src="./app-v33.js"></script>
 </body>
 </html>
