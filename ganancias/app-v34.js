@@ -1140,7 +1140,7 @@ async function readSession(session){
   const next=data?.payload||blank();validate(next);revision=Number(data?.revision||0);user=verified.data.user;state=next;
   selectedMonth=monthKey(new Date());activeSource="Todos";activeSalesFilter="all";$("search").value="";$("sales-search").value="";
   $("user-name").textContent="Cuenta de Google";$("avatar").textContent="G";
-  hide("g-auth");show("app");setView(viewFromHash());hydrate();window.RentavioRadar?.mount(user.id,openRadarDraft);void refreshBet4fun();
+  hide("g-auth");show("app");setView(viewFromHash());hydrate();window.RentavioRadar?.mount(user.id,openRadarDraft,client);void refreshBet4fun();
  }catch(e){if(generation!==epoch)return;user=null;gate(e.message||"No se pudo comprobar el acceso.");$("g-google").disabled=false;}
 }
 $("g-google").addEventListener("click",async()=>{
