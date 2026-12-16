@@ -189,6 +189,19 @@
 .g-daily-readout{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;padding:9px 12px;background:#f0f3eb;border:1px solid #dde4d8;border-radius:8px;color:#28463a}
 .g-daily-readout small{display:block;color:#506054}.g-daily-readout strong{font-size:clamp(1.05rem,4vw,1.55rem);color:#245e45}.g-daily-readout strong.loss{color:#a13430}
 .g-daily-note{color:#52605a;font-size:.84rem;margin:9px 0 0}
+.g-breakdown[hidden]{display:none!important}.g-breakdown{margin-top:16px;scroll-margin-block:104px 14px}
+.g-breakdown>h4{margin:0 0 8px;color:#294a3b;font-size:1rem}
+.g-breakdown-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;color:#536258;font-size:.86rem}
+.g-breakdown-col{min-width:0;padding:10px 12px;border:1px solid #e1e4da;border-radius:8px;background:#fffdf8}
+.g-breakdown-top,.g-breakdown-col li{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.g-breakdown-top h4,.g-breakdown-col p{margin:0;color:#354b40}.g-breakdown-col p{margin-top:7px}
+.g-breakdown-top strong,.g-breakdown-col li>span{font-variant-numeric:tabular-nums;white-space:nowrap;color:#246246}
+.g-breakdown-col.is-loss :is(.g-breakdown-top strong,li>span){color:#9e3d34}
+.g-breakdown-col ul{list-style:none;padding:0;margin:6px 0 0}
+.g-breakdown-col li{padding:7px 0;border-top:1px solid #ebeae2}
+.g-breakdown-col li div{overflow-wrap:anywhere;min-width:0}
+.g-breakdown-col li b{font-weight:620;color:#28392f}.g-breakdown-col li small{display:block;color:#546459}
+@media(max-width:620px){.g-breakdown-body{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body data-rv="ganancias">
@@ -233,6 +246,10 @@
             <strong id="today-net-value">0,00 €</strong>
           </div>
           <p id="daily-balance-note" class="g-daily-note" hidden></p>
+          <section id="daily-breakdown" class="g-breakdown" aria-labelledby="daily-breakdown-title" hidden>
+            <h4 id="daily-breakdown-title">Desglose del día</h4>
+            <div class="g-breakdown-body" id="daily-breakdown-body"></div>
+          </section>
         </section>
         <section class="visual-grid">
           <article class="panel trend-panel"><div class="panel-head"><div><h3>Tu balance, mes a mes</h3><p>Seis meses de progreso</p></div><span class="panel-badge">EVOLUCIÓN</span></div><p id="pending-amount" class="gain-pending" aria-live="polite"></p><div id="chart" class="chart"></div><div class="chart-bottom"><span><i class="legend-dot"></i> Ganancias registradas</span><span id="chart-total">—</span></div></article>
@@ -475,6 +492,6 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
 
-<script defer src="./app-v34.js?v=resumen-grafica-diaria-1"></script>
+<script defer src="./app-v34.js?v=resumen-desglose-dia-1"></script>
 </body>
 </html>

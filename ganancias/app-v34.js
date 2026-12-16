@@ -192,8 +192,10 @@ function groupBet4funNet(rows){
   const date=validDate(x.finished)?x.finished:Number.isFinite(start)?madridDayFmt.format(start):x.day;
   if(!validDate(date))continue;
   seen.add(x.id);
-  const old=grouped.get(date)||{date,count:0,amountCents:0};
-  old.count++;old.amountCents+=amount;grouped.set(date,old);
+  const old=grouped.get(date)||{date,count:0,amountCents:0,components:[]};
+  old.count++;old.amountCents+=amount;
+  if(amount)old.components.push({title:typeof x.event==="string"&&x.event.trim()?x.event.trim().slice(0,100):"Apuesta liquidada",amountCents:amount});
+  grouped.set(date,old);
  }
  return [...grouped.values()];
 }
@@ -233,7 +235,7 @@ async function refreshBet4fun(force=false){
   const rows=[],size=250;
   for(let offset=0;;offset+=size){
    const {data,error}=await client.from("bets")
-    .select("id,result:payload->>result,profit:payload->actualProfit,finished:payload->>eventFinishedDate,start:payload->>eventAt,day:payload->>eventDate,placed:payload->placed")
+    .select("id,event:payload->>event,result:payload->>result,profit:payload->actualProfit,finished:payload->>eventFinishedDate,start:payload->>eventAt,day:payload->>eventDate,placed:payload->placed")
     .eq("user_id",uid).in("payload->>result",["won","lost"]).order("id").range(offset,offset+size-1);
    if(!current())return;
    if(error||!Array.isArray(data))throw Error("Bet4fun");
@@ -597,6 +599,33 @@ $("sales-book-month").addEventListener("click",async()=>{
  }catch(e){toast(e.message||"No se pudo actualizar el resumen.");}
  finally{button.disabled=false;}
 });
+function dailyBreakdownItems(rows){
+ return rows.flatMap(entry=>{
+  const label=entry.source==="Ventas"?"Ventas online":entry.source;
+  if(entry.fromBet4funCost)return [{title:entry.title,source:"Gasto de Bet4fun",amountCents:entry.amountCents}];
+  if(entry.fromBet4fun&&Array.isArray(entry.components)&&entry.components.length)return entry.components.map(item=>({...item,source:"Surebets · Bet4fun"}));
+  if(entry.cashExpense)return [
+   {title:entry.title,source:"Cashback bruto",amountCents:entry.grossCents},
+   {title:"Gasto para conseguir "+entry.title,source:"Cashback",amountCents:-entry.cashExpense.euroCents}
+  ];
+  return [{title:entry.title,source:label,amountCents:entry.amountCents}];
+ });
+}
+function renderDayBreakdown(day, rows){
+ const panel=$("daily-breakdown"), body=$("daily-breakdown-body");
+ panel.hidden=!day;
+ if(!day){body.replaceChildren();return;}
+ $("daily-breakdown-title").textContent="Desglose del "+formatDate(day);
+ const items=dailyBreakdownItems(rows);
+ const gains=items.filter(x=>x.amountCents>0).sort((a,b)=>b.amountCents-a.amountCents);
+ const costs=items.filter(x=>x.amountCents<0).sort((a,b)=>a.amountCents-b.amountCents);
+ if(!gains.length&&!costs.length){
+  body.textContent=rows.length?"Los movimientos confirmados de este día no cambiaron el balance.":"No hay ganancias ni pérdidas confirmadas este día.";
+  return;
+ }
+ const col=(label,items,tone)=>`<section class="g-breakdown-col ${tone}"><div class="g-breakdown-top"><h4>${label}</h4><strong>${signedCurrency(items.reduce((sum,item)=>sum+item.amountCents,0))}</strong></div>${items.length?`<ul>${items.map(item=>`<li><div><b>${escapeHtml(item.title)}</b><small>${escapeHtml(item.source)}</small></div><span>${signedCurrency(item.amountCents)}</span></li>`).join("")}</ul>`:'<p>Sin movimientos de este tipo.</p>'}</section>`;
+ body.innerHTML=col("Ganancias",gains,"is-gain")+col("Pérdidas y gastos",costs,"is-loss");
+}
 let shownMadridDay = "";
 const chosenDailyDates=new Map();
 function renderTodayNet(now=new Date()){
@@ -610,8 +639,8 @@ function renderTodayNet(now=new Date()){
  const matching=confirmed(entries.filter(entry=>entry.date.startsWith(month)));
  for(const entry of matching){
   if(entry.monthOnly)continue;
-  const item=dayMap.get(entry.date)||{net:0,count:0};
-  item.net+=entry.amountCents;item.count++;
+  const item=dayMap.get(entry.date)||{net:0,count:0,entries:[]};
+  item.net+=entry.amountCents;item.count++;item.entries.push(entry);
   dayMap.set(entry.date,item);
  }
  const last=days.filter(day=>day<=today||dayMap.has(day)).at(-1);
@@ -644,10 +673,13 @@ function renderTodayNet(now=new Date()){
   picker.value=day;
   plot.querySelectorAll("[data-plot-day]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.plotDay===day)));
   updateReadout(day,dayMap.get(day)?.net||0,dayMap.get(day)?.count||0);
+  renderDayBreakdown(day,dayMap.get(day)?.entries||[]);
+  $("daily-breakdown").scrollIntoView({block:"nearest",behavior:"instant"});
  };
  picker.onchange=()=>adjust(picker.value);
  plot.onclick=e=>adjust(e.target.closest("[data-plot-day]")?.dataset.plotDay);
  updateReadout(selected,net,count);
+ renderDayBreakdown(selected,dayMap.get(selected)?.entries||[]);
  const leftovers=matching.filter(x=>x.monthOnly);
  const note=$("daily-balance-note");
  note.hidden=!leftovers.length;
