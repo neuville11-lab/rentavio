@@ -645,7 +645,17 @@ function renderTodayNet(now=new Date()){
  }
  const last=days.filter(day=>day<=today||dayMap.has(day)).at(-1);
  const selected=chosenDailyDates.get(month)||(today.startsWith(month)?today:days.filter(day=>dayMap.has(day)).at(-1)||last);
- const scale=Math.max(100,...Array.from(dayMap.values(),x=>Math.abs(x.net)));
+ const values=Array.from(dayMap.values(),x=>x.net);
+ const limit=n=>{
+  if(n<=0)return 0;
+  const unit=Math.pow(10,Math.floor(Math.log10(n)));
+  const rounded=[1,2,5,10].find(k=>k>=n/unit);
+  return rounded*unit;
+ };
+ const ceiling=limit(Math.max(0,...values)), floor=limit(-Math.min(0,...values));
+ const upper=ceiling||(!floor?100:0), lower=floor;
+ const y=amount=>6+(upper-amount)/(upper+lower)*88;
+ const zero=y(0);
  const ready=day=>day<=today||dayMap.has(day);
  const net=dayMap.get(selected)?.net||0, count=dayMap.get(selected)?.count||0;
  $("daily-balance-month").textContent=formatMonth(month)+" · Ganancias y pérdidas confirmadas";
@@ -658,11 +668,18 @@ function renderTodayNet(now=new Date()){
  }
  const plot=$("daily-balance-plot");
  plot.style.setProperty("--days",dayCount);
- plot.innerHTML=days.map((day,i)=>{
+ // The line stops at the last available day; future days have no value.
+ const points=days.flatMap((day,i)=>ready(day)?[[(i+.5)/dayCount*1000,y(dayMap.get(day)?.net||0)]]:[]);
+ const path=points.map(([x,yy],i)=>`${i===0?"M":"L"} ${x.toFixed(2)} ${yy.toFixed(2)}`).join(" ");
+ const area=points.length>1?`${path} L ${points.at(-1)[0].toFixed(2)} ${zero} L ${points[0][0].toFixed(2)} ${zero} Z`:"";
+ const axisLabel=value=>new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR",minimumFractionDigits:0,maximumFractionDigits:2,notation:Math.abs(value)>=1000000?"compact":"standard"}).format(value/100);
+ const ticks=[...(ceiling?[ceiling]:[]),0,...(floor?[-floor]:[])];
+ const graphic=`<div class="g-line-surface" aria-hidden="true">${ticks.map(value=>`<span class="g-line-grid ${value===0?"g-zero-line":""}" style="top:${y(value)}%"><span>${axisLabel(value)}</span></span>`).join("")}<svg class="g-line-svg" viewBox="0 0 1000 100" preserveAspectRatio="none" focusable="false"><defs><clipPath id="daily-above-zero"><rect width="1000" height="${zero}"/></clipPath><clipPath id="daily-below-zero"><rect y="${zero}" width="1000" height="${100-zero}"/></clipPath></defs>${path?`<path class="g-line-fill is-gain" d="${area}" clip-path="url(#daily-above-zero)"/><path class="g-line-fill is-loss" d="${area}" clip-path="url(#daily-below-zero)"/><path class="g-line-path is-gain" d="${path}" clip-path="url(#daily-above-zero)"/><path class="g-line-path is-loss" d="${path}" clip-path="url(#daily-below-zero)"/>`:""}</svg></div>`;
+ plot.innerHTML=graphic+days.map((day,i)=>{
   const stat=dayMap.get(day), amount=stat?.net||0, available=ready(day);
   const label=formatDate(day)+": "+(available?signedCurrency(amount):"día futuro");
   const tick=i===0||(i+1)%5===0||(i===dayCount-1&&dayCount%5>2);
-  return `<button class="g-daily-bin ${available?(amount<0?"is-loss":amount>0?"is-gain":"is-flat"):"is-future"}" type="button" data-plot-day="${day}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}" aria-pressed="${selected===day}" ${available?"":"disabled"}><span class="g-daily-track"><i class="g-daily-column" style="--magnitude:${Math.abs(amount)/scale*49}%"></i></span><span class="g-daily-tick" aria-hidden="true">${tick?i+1:""}</span></button>`;
+  return `<button class="g-daily-bin ${available?(amount<0?"is-loss":amount>0?"is-gain":"is-flat"):"is-future"}" type="button" data-plot-day="${day}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}" aria-pressed="${selected===day}" ${available?"":"disabled"}><span class="g-daily-line-hit" aria-hidden="true"><i class="g-daily-point ${stat?.count?"has-movement":""}" style="top:${y(amount)}%"></i></span><span class="g-daily-tick" aria-hidden="true">${tick?i+1:""}</span></button>`;
  }).join("");
  picker.innerHTML=days.filter(ready).map(day=>`<option value="${day}">${escapeHtml(day===today?"Hoy ("+day.slice(-2)+")":day.slice(-2))}</option>`).join("");
  if(selected)picker.value=selected;

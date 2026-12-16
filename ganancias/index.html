@@ -174,18 +174,25 @@
 .g-daily-balance .panel-head{flex-wrap:wrap;gap:8px 16px}
 .g-daily-picker{display:flex;align-items:center;gap:6px;color:#4f6257;font-size:.84rem;white-space:nowrap}
 .g-daily-picker select{min-height:40px;padding:4px 8px;max-width:100%;border:1px solid #d5dacd;border-radius:6px;background:#fffdf8;color:#25332a;font:inherit}
-.g-daily-plot{--days:31;display:grid;grid-template-columns:repeat(var(--days),minmax(0,1fr));min-width:0;padding:8px 0;margin-top:8px}
-.g-daily-bin{min-width:0;padding:0;border:0;border-radius:3px;background:none;color:#516156;cursor:pointer}
+.g-daily-plot{--days:31;--plot-height:clamp(128px,18vw,180px);--axis-width:clamp(45px,9vw,66px);position:relative;display:grid;grid-template-columns:repeat(var(--days),minmax(0,1fr));min-width:0;margin:13px 0 4px var(--axis-width);padding:0}
+.g-line-surface{position:absolute;inset:0 0 auto;height:var(--plot-height);pointer-events:none}
+.g-line-grid{position:absolute;left:0;right:0;border-top:1px solid #e4e9e1}
+.g-line-grid span{position:absolute;right:calc(100% + 6px);top:0;transform:translateY(-54%);white-space:nowrap;color:#526357;font:600 clamp(9px,2.4vw,11px)/1.1 'DM Sans',sans-serif}
+.g-line-grid.g-zero-line{border-top:1px dashed #748278}
+.g-line-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.g-line-fill{fill:#4d8c6c;fill-opacity:.09}.g-line-fill.is-loss{fill:#b85a4e}
+.g-line-path{fill:none;stroke:#387252;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}.g-line-path.is-loss{stroke:#a5463c}
+.g-daily-bin{position:relative;min-width:0;padding:0;border:0;border-radius:4px;background:none;color:#516156;cursor:pointer}
 .g-daily-bin:disabled{opacity:.42;cursor:default}
-.g-daily-bin[aria-pressed=true]{background:#e8efe2;color:#234d3a}
+.g-daily-bin[aria-pressed=true]{color:#234d3a}
+.g-daily-bin[aria-pressed=true] .g-daily-line-hit::before{content:"";position:absolute;inset:0 auto 0 50%;border-left:1px solid #98a99a}
 .g-daily-bin:focus-visible,.g-daily-picker select:focus-visible{outline:2px solid #2c5e47;outline-offset:1px}
-.g-daily-track{position:relative;display:block;height:clamp(128px,18vw,180px)}
-.g-daily-track::before{content:"";position:absolute;inset:50% 0 auto;border-top:1px solid #c5ccbe}
-.g-daily-column{position:absolute;left:20%;right:20%;height:var(--magnitude);min-height:2px;bottom:50%;border-radius:4px 4px 0 0;background:#3c745a}
-.g-daily-bin.is-loss .g-daily-column{bottom:auto;top:50%;border-radius:0 0 4px 4px;background:#aa4b44}
-.g-daily-bin.is-flat .g-daily-column{background:#a2ab9e;border-radius:2px}
-.g-daily-bin.is-future .g-daily-column{display:none}
-.g-daily-tick{display:block;height:20px;line-height:20px;font-size:clamp(8px,2.4vw,12px);font-variant-numeric:tabular-nums}
+.g-daily-line-hit{position:relative;display:block;height:var(--plot-height)}
+.g-daily-point{position:absolute;visibility:hidden;left:50%;width:5px;height:5px;border-radius:50%;background:#387252;transform:translate(-50%,-50%)}
+.g-daily-bin.is-loss .g-daily-point{background:#a5463c}.g-daily-bin.is-flat .g-daily-point{background:#637469}
+.g-daily-point.has-movement,.g-daily-bin[aria-pressed=true] .g-daily-point{visibility:visible}
+.g-daily-bin[aria-pressed=true] .g-daily-point{box-shadow:0 0 0 3px #fffdf8,0 0 0 4px #a5b6a7}
+.g-daily-tick{display:block;height:23px;line-height:23px;font-size:clamp(8px,2.4vw,12px);font-variant-numeric:tabular-nums}
 .g-daily-readout{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;padding:9px 12px;background:#f0f3eb;border:1px solid #dde4d8;border-radius:8px;color:#28463a}
 .g-daily-readout small{display:block;color:#506054}.g-daily-readout strong{font-size:clamp(1.05rem,4vw,1.55rem);color:#245e45}.g-daily-readout strong.loss{color:#a13430}
 .g-daily-note{color:#52605a;font-size:.84rem;margin:9px 0 0}
@@ -492,6 +499,6 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
 
-<script defer src="./app-v34.js?v=resumen-desglose-dia-1"></script>
+<script defer src="./app-v34.js?v=resumen-linea-diaria-1"></script>
 </body>
 </html>
