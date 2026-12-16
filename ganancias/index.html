@@ -167,9 +167,28 @@
  #movimientos .table-foot strong{font-size:16px}
 }
 
-.g-today-net{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 18px;padding:14px 18px;margin:0 0 16px;background:#edf3e9;border:1px solid #d5e0d1;border-radius:10px;color:#213e33}
-.g-today-net h2,.g-today-net p{margin:0}.g-today-net h2{font-size:clamp(1rem,3.8vw,1.3rem)}.g-today-net p,.g-today-net small{font-size:.84rem;color:#526357}.g-today-net div:last-child{text-align:right;margin-left:auto}
-.g-today-net strong{display:block;color:#245e45;font-size:clamp(1.35rem,5vw,2rem);line-height:1.16;font-variant-numeric:tabular-nums}.g-today-net strong.loss{color:#a13430}
+.stats-grid-net-only{grid-template-columns:1fr!important}
+.stats-grid-net-only [hidden],#overview-view>.g-sales-balance[hidden],#movimientos[hidden],.g-daily-note[hidden]{display:none!important}
+.stats-grid-net-only .hero-stat{min-height:0}
+.g-daily-balance{min-width:0;margin:16px 0;padding:clamp(12px,2.4vw,24px)}
+.g-daily-balance .panel-head{flex-wrap:wrap;gap:8px 16px}
+.g-daily-picker{display:flex;align-items:center;gap:6px;color:#4f6257;font-size:.84rem;white-space:nowrap}
+.g-daily-picker select{min-height:40px;padding:4px 8px;max-width:100%;border:1px solid #d5dacd;border-radius:6px;background:#fffdf8;color:#25332a;font:inherit}
+.g-daily-plot{--days:31;display:grid;grid-template-columns:repeat(var(--days),minmax(0,1fr));min-width:0;padding:8px 0;margin-top:8px}
+.g-daily-bin{min-width:0;padding:0;border:0;border-radius:3px;background:none;color:#516156;cursor:pointer}
+.g-daily-bin:disabled{opacity:.42;cursor:default}
+.g-daily-bin[aria-pressed=true]{background:#e8efe2;color:#234d3a}
+.g-daily-bin:focus-visible,.g-daily-picker select:focus-visible{outline:2px solid #2c5e47;outline-offset:1px}
+.g-daily-track{position:relative;display:block;height:clamp(128px,18vw,180px)}
+.g-daily-track::before{content:"";position:absolute;inset:50% 0 auto;border-top:1px solid #c5ccbe}
+.g-daily-column{position:absolute;left:20%;right:20%;height:var(--magnitude);min-height:2px;bottom:50%;border-radius:4px 4px 0 0;background:#3c745a}
+.g-daily-bin.is-loss .g-daily-column{bottom:auto;top:50%;border-radius:0 0 4px 4px;background:#aa4b44}
+.g-daily-bin.is-flat .g-daily-column{background:#a2ab9e;border-radius:2px}
+.g-daily-bin.is-future .g-daily-column{display:none}
+.g-daily-tick{display:block;height:20px;line-height:20px;font-size:clamp(8px,2.4vw,12px);font-variant-numeric:tabular-nums}
+.g-daily-readout{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;padding:9px 12px;background:#f0f3eb;border:1px solid #dde4d8;border-radius:8px;color:#28463a}
+.g-daily-readout small{display:block;color:#506054}.g-daily-readout strong{font-size:clamp(1.05rem,4vw,1.55rem);color:#245e45}.g-daily-readout strong.loss{color:#a13430}
+.g-daily-note{color:#52605a;font-size:.84rem;margin:9px 0 0}
 </style>
 </head>
 <body data-rv="ganancias">
@@ -191,17 +210,13 @@
         <div class="gain-tools"><span>Registro privado de tu cuenta <b id="gain-today"></b></span></div>
         <div id="overview-view">
         <section id="resumen" class="welcome-row"><div><span class="eyebrow dark-eyebrow">PANEL DE CONTROL <span class="eyebrow-stars">✳</span></span><h1>Ganancias</h1><p>Tu esfuerzo, convertido en una imagen clara.</p></div></section>
-        <article class="g-today-net" aria-labelledby="today-net-title">
-          <div><h2 id="today-net-title">Ganado hoy</h2><p id="today-net-day"></p></div>
-          <div><strong id="today-net-value">0,00 €</strong><small id="today-net-count"></small></div>
-        </article>
         <section class="month-bar"><div class="month-controls"><button id="month-prev" aria-label="Mes anterior">←</button><h2 id="month-label">Este mes</h2><button id="month-next" aria-label="Mes siguiente">→</button></div><span class="month-caption">VISTA MENSUAL</span></section>
-        <section class="stats-grid">
-          <article class="hero-stat"><div class="stat-head"><span>BALANCE NETO DEL MES</span><span class="stat-spark">✳</span></div><div id="total-value" class="total-value">0,00 €</div><div class="stat-foot"><span id="change-chip" class="change-chip">—</span><span>vs. mes anterior</span></div><div class="hero-doodle">€</div><div class="hero-lines"></div><span class="float-token token-a">＋</span><span class="float-token token-b">✳</span></article>
-          <article class="small-stat"><div class="small-stat-head"><span>MOVIMIENTOS ANOTADOS</span><span class="stat-symbol symbol-lilac">↗</span></div><div id="count-value" class="small-value">0</div><div id="count-caption" class="small-caption">movimientos este mes</div><div id="count-dots" class="count-dots"></div></article>
-          <article class="small-stat average-card"><div class="small-stat-head"><span>MEDIA POR MOVIMIENTO</span><span class="stat-symbol symbol-peach">◌</span></div><div id="average-value" class="small-value">0,00 €</div><div class="small-caption">por cada movimiento</div><div class="average-mark">≈</div></article>
+        <section class="stats-grid stats-grid-net-only">
+          <article class="hero-stat"><div class="stat-head"><span>BALANCE NETO DEL MES</span><span class="stat-spark">✳</span></div><div id="total-value" class="total-value">0,00 €</div><div class="stat-foot" hidden><span id="change-chip" class="change-chip">—</span><span>vs. mes anterior</span></div><div class="hero-doodle">€</div><div class="hero-lines"></div><span class="float-token token-a">＋</span><span class="float-token token-b">✳</span></article>
+          <article class="small-stat" hidden><div class="small-stat-head"><span>MOVIMIENTOS ANOTADOS</span><span class="stat-symbol symbol-lilac">↗</span></div><div id="count-value" class="small-value">0</div><div id="count-caption" class="small-caption">movimientos este mes</div><div id="count-dots" class="count-dots"></div></article>
+          <article class="small-stat average-card" hidden><div class="small-stat-head"><span>MEDIA POR MOVIMIENTO</span><span class="stat-symbol symbol-peach">◌</span></div><div id="average-value" class="small-value">0,00 €</div><div class="small-caption">por cada movimiento</div><div class="average-mark">≈</div></article>
         </section>
-        <section class="panel g-sales-balance" aria-labelledby="sales-summary-heading">
+        <section class="panel g-sales-balance" hidden aria-labelledby="sales-summary-heading">
           <div class="panel-head"><div><h3 id="sales-summary-heading">Ventas online</h3><p>Beneficio neto de los artículos vendidos</p></div><a class="g-edit" data-g-view="sales" href="#ventas">Ver ventas</a></div>
           <div class="g-sales-balance-grid">
             <div><span id="sales-month-name">Este mes</span><strong id="sales-month-net">0,00 €</strong><small>Ya sumado al balance mensual</small></div>
@@ -210,11 +225,20 @@
           </div>
           <div id="sales-unbooked" class="g-sales-unbooked hidden"><p id="sales-undated"></p><button id="sales-book-month" class="g-edit" type="button"></button></div>
         </section>
+        <section class="panel g-daily-balance" aria-labelledby="daily-balance-title">
+          <div class="panel-head"><div><h3 id="daily-balance-title">Balance día a día</h3><p id="daily-balance-month"></p></div><label class="g-daily-picker">Ver día <select id="daily-balance-picker"></select></label></div>
+          <div class="g-daily-plot" id="daily-balance-plot" role="group" aria-label="Balance neto por día"></div>
+          <div class="g-daily-readout" aria-live="polite">
+            <div><b id="today-net-day"></b><small id="today-net-count"></small></div>
+            <strong id="today-net-value">0,00 €</strong>
+          </div>
+          <p id="daily-balance-note" class="g-daily-note" hidden></p>
+        </section>
         <section class="visual-grid">
           <article class="panel trend-panel"><div class="panel-head"><div><h3>Tu balance, mes a mes</h3><p>Seis meses de progreso</p></div><span class="panel-badge">EVOLUCIÓN</span></div><p id="pending-amount" class="gain-pending" aria-live="polite"></p><div id="chart" class="chart"></div><div class="chart-bottom"><span><i class="legend-dot"></i> Ganancias registradas</span><span id="chart-total">—</span></div></article>
           <article class="panel source-panel"><div class="panel-head"><div><h3>De dónde viene</h3><p>Reparto de tus ingresos</p></div><span class="ring-symbol">◌</span></div><div id="source-list" class="source-list"></div><div id="source-empty" class="source-empty hidden">Aquí aparecerán tus fuentes<br>cuando anotes una ganancia.</div></article>
         </section>
-        <section id="movimientos" class="panel records-panel"><div class="records-head"><div><h3>Tus movimientos</h3><p id="records-subtitle">Un vistazo a lo que has sumado.</p></div><div class="record-actions"><label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Buscar…" aria-label="Buscar movimientos"></label><button id="export" type="button" class="export-button" title="Exportar CSV" aria-label="Exportar movimientos a CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>CSV</span></button></div></div>
+        <section id="movimientos" class="panel records-panel" hidden><div class="records-head"><div><h3>Tus movimientos</h3><p id="records-subtitle">Un vistazo a lo que has sumado.</p></div><div class="record-actions"><label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Buscar…" aria-label="Buscar movimientos"></label><button id="export" type="button" class="export-button" title="Exportar CSV" aria-label="Exportar movimientos a CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>CSV</span></button></div></div>
           <div id="filter-pills" class="filter-pills" aria-label="Filtrar por origen"></div>
           <div class="table-wrap movement-table-wrap"><table class="movement-table" role="table" aria-label="Tus movimientos"><thead role="rowgroup"><tr role="row"><th scope="col">Fecha</th><th scope="col">Origen</th><th scope="col">Concepto</th><th scope="col">Nota</th><th scope="col" class="align-right">Importe</th><th scope="col">Acciones</th></tr></thead><tbody id="entries-body" role="rowgroup"></tbody></table></div>
           <div id="empty-state" class="empty-state hidden"><div class="empty-icon">✳</div><b>La primera siempre se recuerda.</b><p>Los movimientos aparecerán aquí. Para anotar uno nuevo, ve a Surebets, Promociones, Cashback o Ventas online.</p></div>
@@ -451,6 +475,6 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
 
-<script defer src="./app-v34.js?v=resumen-gastos-1"></script>
+<script defer src="./app-v34.js?v=resumen-grafica-diaria-1"></script>
 </body>
 </html>

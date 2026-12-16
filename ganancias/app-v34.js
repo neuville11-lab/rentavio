@@ -598,15 +598,60 @@ $("sales-book-month").addEventListener("click",async()=>{
  finally{button.disabled=false;}
 });
 let shownMadridDay = "";
+const chosenDailyDates=new Map();
 function renderTodayNet(now=new Date()){
- const day=madridDayFmt.format(now);
- shownMadridDay=day;
- const rows=confirmed(entries.filter(entry=>entry.date===day&&!entry.monthOnly));
- const net=sum(rows);
- $("today-net-day").textContent=formatDate(day)+" · Hora peninsular";
- $("today-net-value").textContent=signedCurrency(net);
- $("today-net-value").classList.toggle("loss",net<0);
- $("today-net-count").textContent=rows.length===0?"Sin movimientos confirmados":rows.length===1?"1 movimiento confirmado":rows.length+" movimientos confirmados";
+ const today=madridDayFmt.format(now);
+ shownMadridDay=today;
+ const month=selectedMonth;
+ const [year,num]=month.split("-").map(Number);
+ const dayCount=new Date(Date.UTC(year,num,0)).getUTCDate();
+ const days=Array.from({length:dayCount},(_,i)=>month+"-"+String(i+1).padStart(2,"0"));
+ const dayMap=new Map();
+ const matching=confirmed(entries.filter(entry=>entry.date.startsWith(month)));
+ for(const entry of matching){
+  if(entry.monthOnly)continue;
+  const item=dayMap.get(entry.date)||{net:0,count:0};
+  item.net+=entry.amountCents;item.count++;
+  dayMap.set(entry.date,item);
+ }
+ const last=days.filter(day=>day<=today||dayMap.has(day)).at(-1);
+ const selected=chosenDailyDates.get(month)||(today.startsWith(month)?today:days.filter(day=>dayMap.has(day)).at(-1)||last);
+ const scale=Math.max(100,...Array.from(dayMap.values(),x=>Math.abs(x.net)));
+ const ready=day=>day<=today||dayMap.has(day);
+ const net=dayMap.get(selected)?.net||0, count=dayMap.get(selected)?.count||0;
+ $("daily-balance-month").textContent=formatMonth(month)+" · Ganancias y pérdidas confirmadas";
+ const picker=$("daily-balance-picker");
+ function updateReadout(day, amount, total){
+  $("today-net-day").textContent=day?(day===today?"Ganado hoy · ":"")+formatDate(day):"Este mes aún no ha empezado";
+  $("today-net-value").textContent=day?signedCurrency(amount):"—";
+  $("today-net-value").classList.toggle("loss",amount<0);
+  $("today-net-count").textContent=day?(total===0?"Sin movimientos confirmados":total===1?"1 movimiento confirmado":total+" movimientos confirmados"):"";
+ }
+ const plot=$("daily-balance-plot");
+ plot.style.setProperty("--days",dayCount);
+ plot.innerHTML=days.map((day,i)=>{
+  const stat=dayMap.get(day), amount=stat?.net||0, available=ready(day);
+  const label=formatDate(day)+": "+(available?signedCurrency(amount):"día futuro");
+  const tick=i===0||(i+1)%5===0||(i===dayCount-1&&dayCount%5>2);
+  return `<button class="g-daily-bin ${available?(amount<0?"is-loss":amount>0?"is-gain":"is-flat"):"is-future"}" type="button" data-plot-day="${day}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}" aria-pressed="${selected===day}" ${available?"":"disabled"}><span class="g-daily-track"><i class="g-daily-column" style="--magnitude:${Math.abs(amount)/scale*49}%"></i></span><span class="g-daily-tick" aria-hidden="true">${tick?i+1:""}</span></button>`;
+ }).join("");
+ picker.innerHTML=days.filter(ready).map(day=>`<option value="${day}">${escapeHtml(day===today?"Hoy ("+day.slice(-2)+")":day.slice(-2))}</option>`).join("");
+ if(selected)picker.value=selected;
+ picker.disabled=!last;
+ const adjust=day=>{
+  if(!day||!days.includes(day)||!ready(day))return;
+  chosenDailyDates.set(month,day);
+  picker.value=day;
+  plot.querySelectorAll("[data-plot-day]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.plotDay===day)));
+  updateReadout(day,dayMap.get(day)?.net||0,dayMap.get(day)?.count||0);
+ };
+ picker.onchange=()=>adjust(picker.value);
+ plot.onclick=e=>adjust(e.target.closest("[data-plot-day]")?.dataset.plotDay);
+ updateReadout(selected,net,count);
+ const leftovers=matching.filter(x=>x.monthOnly);
+ const note=$("daily-balance-note");
+ note.hidden=!leftovers.length;
+ note.textContent=leftovers.length?"Incluido solo en el balance mensual, por no tener día exacto: "+signedCurrency(sum(leftovers))+".":"";
 }
 setInterval(()=>{
  if (!document.hidden && user && shownMadridDay!==madridDayFmt.format(new Date()))renderTodayNet();
@@ -650,9 +695,8 @@ function renderSources(rows) {
   const total = active.reduce((n,k)=>n+Math.abs(amounts[k]),0);
   $("source-list").innerHTML = active.map((source) => {
     const percent = total ? Math.round(Math.abs(amounts[source]) / total * 100) : 0;
-    return `<button type="button" class="source-row source-filter-row ${activeSource === source ? "source-selected" : ""}" data-source-filter="${escapeHtml(source)}" aria-pressed="${activeSource === source}"><span class="source-name"><i style="background:${colors[source]}"></i>${escapeHtml(source === "Ventas" ? "Ventas online" : source)}</span><span class="source-track"><span class="source-fill" style="display:block;width:${percent}%;background:${colors[source]}"></span></span><span class="source-amount">${escapeHtml(currency(amounts[source]))}</span></button>`;
+    return `<div class="source-row"><span class="source-name"><i style="background:${colors[source]}"></i>${escapeHtml(source === "Ventas" ? "Ventas online" : source)}</span><span class="source-track"><span class="source-fill" style="display:block;width:${percent}%;background:${colors[source]}"></span></span><span class="source-amount">${escapeHtml(currency(amounts[source]))}</span></div>`;
   }).join("");
-  document.querySelectorAll("[data-source-filter]").forEach((sourceButton) => sourceButton.addEventListener("click", () => { activeSource = activeSource === sourceButton.dataset.sourceFilter ? "Todos" : sourceButton.dataset.sourceFilter; render(); document.getElementById("movimientos").scrollIntoView({ behavior: "smooth", block: "start" }); }));
   if (active.length) { show("source-list"); hide("source-empty"); } else { hide("source-list"); show("source-empty"); }
 }
 
