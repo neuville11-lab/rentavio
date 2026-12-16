@@ -28,6 +28,7 @@ let captureDbPromise;
 let captureObjectUrls = [];
 let editingBet = null;
 let pendingCaptureId = null;
+let captureReadInProgress = false;
 let pendingCaptureName = '';
 let pendingCaptureOcrText = '';
 
@@ -2116,8 +2117,9 @@ async function readCapture(file) {
       return result.data.text.trim();
     };
     if (parsed.legCount === 2 && /surebet/i.test(parsed.text)) {
-      const dateWords=results.flatMap(({parsed:pass})=>pass.lines.flatMap(line=>line.words)
-        .filter(word=>/20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}/.test(word.text)));
+      const dateWords=results.flatMap(({parsed:pass})=>pass.lines
+        .filter(line=>line.y<parsed.legRows[0].y && /\b\d{1,2}:\d{2}\b/.test(line.text))
+        .flatMap(line=>line.words.filter(word=>/\d{4}[-/.]\d{1,2}[-/.]\d{1,2}/.test(word.text))));
       const yearWord=dateWords[0];
       if(yearWord && yearWord.bbox.y0 < parsed.legRows[0].y){
         const dates = new Set(results.map(r=>r.parsed.fields.eventAt).filter(Boolean));
@@ -2130,13 +2132,20 @@ async function readCapture(file) {
           const {x0,y0,y1}=yearWord.bbox, h=y1-y0;
           const recovered=new Map();
           try {
-            for(const [channel,threshold,mode] of [[0,155,'7'],[1,0,'13'],[-1,0,'13']]){
-              const dateText=await cropRead((x0-canvas.width*.018)*ratio,(y0-h*.73)*ratio+offset,
-                (x0+canvas.width*.128)*ratio,(y1+h*.80)*ratio+offset,
+            const profiles = [
+              [0,155,'7',.018,.128,.73,.80],[1,0,'13',.018,.128,.73,.80],[-1,0,'13',.018,.128,.73,.80],
+              [0,0,'13',.018,.128,.73,.80],[2,155,'13',.018,.128,.73,.80],
+              [2,155,'7',.105,.162,.60,.55],[0,0,'13',.105,.162,.60,.55],
+              [-1,0,'13',.036,.135,.53,.52],[1,145,'7',.036,.135,.73,.80]
+            ];
+            for(const [channel,threshold,mode,left,right,top,bottom] of profiles){
+              const dateText=await cropRead((x0-canvas.width*left)*ratio,(y0-h*top)*ratio+offset,
+                (x0+canvas.width*right)*ratio,(y1+h*bottom)*ratio+offset,
                 {source:bitmap,scale:6,mode,invert:true,channel,threshold,whitelist:'0123456789-: +()'});
               const match=dateText.replace(/\s*([-:])\s*/g,'$1').match(/\b(20\d{2}-\d{2}-\d{2})\s+([0-2]\d:[0-5]\d)\b/);
               const iso=match ? match[1]+'T'+match[2] : '';
               if (validDate(iso)) recovered.set(iso,(recovered.get(iso)||0)+1);
+              if (recovered.size===1 && [...recovered.values()][0]>=2) break;
             }
           } finally { bitmap.close?.(); }
           const confirmed=[...recovered].filter(([iso,count])=>count>=2 || dates.has(iso));
@@ -2162,18 +2171,23 @@ async function readCapture(file) {
         });
         markets.push({index,prior,confirmations});
       }
-      const clearPeriod = /pr[oó]rroga\s+y\s+penalti(?:s)?\b/i;
-      const clippedPeriod = /pr[oó]r[a-zó]{2,6}\s+y\s+penal[ts][a-z]*\b/i;
+      const normalizePeriod = value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+      const clearPeriod = /^prorroga\s+y\s+penalti(?:s)?\b/;
+      const fuzzyPeriod = /^(?:[=.:]\s*)?(?:pr[oa][rnm][a-z]{2,6}\s+[yv]\s+pen[a-z]{2,6}|prorr[a-z]{2,6}\s+[yv]\s+pe[a-z]{3,7})\b/;
+      const suffixes = ({prior,confirmations}) => confirmations.map(value=>normalizePeriod(value.replace(handicap,'')));
       const sameMarket=markets.length===2 && markets[0].prior[1]!==markets[1].prior[1] &&
         markets[0].prior[2].replace('−','-')!==markets[1].prior[2].replace('−','-') &&
         Number(markets[0].prior[3].replace(',','.'))===Number(markets[1].prior[3].replace(',','.'));
-      const confirmedPair=sameMarket && markets.some(market=>market.confirmations.some(value=>clearPeriod.test(value)));
-      for(const {index,prior,confirmations} of markets){
+      const confirmedPair=sameMarket && markets.some(market=>suffixes(market).some(value=>clearPeriod.test(value)));
+      for(const market of markets){
+        const {index,prior}=market;
         const field='selection'+(index+1);
-        if(confirmations.some(value=>clearPeriod.test(value)) ||
-          confirmedPair && confirmations.some(value=>clippedPeriod.test(value))) {
+        const context=suffixes(market);
+        const differentScope = context.some(value=>/\b(?:sin|no incluye|reglamentario|per[ií]odo)\b/.test(value));
+        if(!differentScope && (context.some(value=>clearPeriod.test(value)) ||
+          confirmedPair && context.some(value=>fuzzyPeriod.test(value)))) {
           parsed.fields[field]=prior[0]+' Prórroga y penaltis';
-        } else if(confirmedPair) {
+        } else if(confirmedPair && !differentScope) {
           parsed.fields[field]='';
         }
       }
@@ -2232,12 +2246,16 @@ async function renderCaptures() {
     }).join('');
     grid.innerHTML = localCards + cloudCards;
     $$('[data-incorporate-capture]').forEach(button => button.addEventListener('click', async () => {
-      const file = await captureRequest('readonly', store => store.get(button.dataset.incorporateCapture));
-      if (!file) return;
-      pendingCaptureId = file.id; pendingCaptureName = file.name;
-      showCaptureToast('Analizando la captura…');
+      if (captureReadInProgress) return;
+      captureReadInProgress = true;
+      let file;
+      $$('[data-incorporate-capture]').forEach(control=>{ control.disabled = true; });
       try {
+        file = await captureRequest('readonly', store => store.get(button.dataset.incorporateCapture));
+        if (!file) return;
+        showCaptureToast('Analizando la captura…');
         const extracted = await readCapture(file);
+        pendingCaptureId = file.id; pendingCaptureName = file.name;
         pendingCaptureOcrText = extracted.text;
         openModal(extracted.fields, extracted.kind || 'Surebet');
         if (extracted.kind === QUALIFYING_BONUS) {
@@ -2258,9 +2276,13 @@ async function renderCaptures() {
         if (!complete) $('#capture-link-hint').textContent = 'Lectura parcial. He dejado sin rellenar los campos que no he podido comprobar. Compáralos con la captura antes de guardar.';
         showCaptureToast(complete ? 'Datos leídos. Revísalos antes de guardar.' : 'Lectura parcial: completa o corrige los campos que falten.');
       } catch (error) {
+        pendingCaptureId = file?.id ?? null; pendingCaptureName = file?.name ?? '';
         pendingCaptureOcrText = '';
-        openModal();
+        openModal(file ? {eventAt:''} : {});
         showCaptureToast('No se pudo leer la imagen. Puedes rellenar la apuesta manualmente.');
+      } finally {
+        captureReadInProgress = false;
+        $$('[data-incorporate-capture]').forEach(control=>{ control.disabled = false; });
       }
     }));
     $$('[data-open-bet-capture]').forEach(button => button.addEventListener('click', () => openLinkedCapture(button.dataset.openBetCapture)));
