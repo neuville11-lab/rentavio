@@ -2,6 +2,22 @@
 const registerCardStyles = document.createElement('style');
 registerCardStyles.id = 'bet4fun-register-card-styles';
 registerCardStyles.textContent = "/* Registro diario: saldo por signo y tarjetas legibles en pantallas estrechas. */\n.leg-field-label{display:none}\n.full-list .bet-net{font:700 14px 'DM Mono',monospace;font-variant-numeric:tabular-nums}\n.leg-profit.is-gain,.full-list .bet-net.is-gain{color:#246447}\n.leg-profit.is-loss,.full-list .bet-net.is-loss{color:#a13430}\n.leg-profit.is-flat,.full-list .bet-net.is-flat{color:#55615b}\n@media(max-width:760px){\n  .full-list .finished-bets-panel table{min-width:0}\n  .full-list .panel-heading{flex-wrap:wrap;gap:8px}\n  .full-list .panel-heading select{max-width:100%}\n  .full-list tbody tr.bet-row{\n    grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);\n    grid-template-areas:\"event event\" \"type type\" \"amount profit\" \"legs legs\" \"status status\";\n  }\n  .full-list tbody tr.bet-row td:nth-child(2){border-bottom:0;padding:10px 12px 2px}\n  .full-list tbody tr.bet-row td:nth-child(2)::before{display:none}\n  .full-list tbody tr.bet-row td:nth-child(4),.full-list tbody tr.bet-row td:nth-child(5){padding:10px 12px 13px;border-bottom:0}\n  .full-list tbody tr.bet-row td:nth-child(5){text-align:right}\n  .full-list td[data-label]::before{\n    font-size:clamp(8px,2.4vw,11px);line-height:1.35;white-space:normal;overflow-wrap:anywhere;letter-spacing:.025em\n  }\n  .full-list .type-chip,.full-list .status-chip,.full-list .amount-note,.full-list .amount small,.full-list .bet-net,.full-list .amount{white-space:normal;overflow-wrap:anywhere}\n  .full-list .amount,.full-list .bet-net{font-size:clamp(12px,3.8vw,16px);line-height:1.32}\n  .full-list .amount-note,.full-list .amount small{font-size:clamp(10px,2.9vw,13px);line-height:1.4}\n  .full-list .bet-row-tools button{min-height:40px;font-size:11px}\n  .full-list .legs-cell{gap:8px}\n  .full-list .leg-line{\n    grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);\n    grid-template-areas:\"book book book\" \"odds stake net\";gap:6px;align-items:start;position:relative;\n    border:1px solid #e3dfd3;border-radius:7px;background:#fffdf8;padding:8px;\n  }\n  .full-list .leg-line .book-logo{position:absolute;top:8px;left:8px;width:25px;height:25px}\n  .full-list .leg-copy{grid-area:book;padding-inline-start:33px;min-height:27px;overflow-wrap:anywhere}\n  .full-list .leg-copy b{font-size:12px;line-height:1.25}\n  .full-list .leg-copy>span{font-size:11px;line-height:1.35}\n  .full-list .leg-field-label{\n    display:block;color:#667069;font:600 clamp(8px,2.4vw,10px)/1.25 'DM Sans',sans-serif;\n    padding-bottom:2px;white-space:normal;overflow-wrap:anywhere;\n  }\n  .full-list .leg-odds-wrap{grid-area:odds;display:block;text-align:left;white-space:normal}\n  .full-list .leg-stake{grid-area:stake;text-align:left}\n  .full-list .leg-profit{grid-area:net;text-align:right}\n  .full-list .leg-stake-prefix{display:none}\n  .full-list .leg-stake.is-freebet .leg-field-label{color:#81621b}\n  .full-list .leg-odds,.full-list .leg-stake,.full-list .leg-profit{\n    font-size:clamp(10px,3.1vw,13px);line-height:1.3;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;\n  }\n  .full-list .odds-edit-button{min-width:24px;min-height:24px}\n}\n\n@media(max-width:760px){\n  .full-list .finished-bets-panel>summary{gap:7px;line-height:1.13}\n  .full-list .finished-bets-panel>summary span:first-child{min-width:0}\n  .full-list .finished-bets-panel>summary b{flex:none;white-space:nowrap;letter-spacing:0;padding:4px 5px}\n  .full-list .finished-bets-panel>summary:after{flex:none}\n  .full-list .bet-title{overflow-wrap:anywhere}\n  .full-list .leg-field-label{min-height:1em}\n}\n";
+registerCardStyles.textContent += `
+.quick-result-buttons{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%;margin-block:2px 3px;min-width:0}
+.quick-result-buttons button{width:100%;min-height:36px;border:1px solid #d5d9d3;border-radius:6px;padding:4px 2px;background:#fffdf8;color:#35443c;font:700 11px/1.2 'DM Sans',sans-serif;cursor:pointer}
+.quick-result-buttons button:hover{border-color:#5b7061;background:#f0f3ed}
+.quick-result-buttons button:focus-visible,.quick-result-date input:focus-visible{outline:2px solid #315d49;outline-offset:2px}
+.quick-result-buttons button[aria-pressed=true][data-quick-outcome=won]{background:#e2f1e7;border-color:#487455;color:#245436}
+.quick-result-buttons button[aria-pressed=true][data-quick-outcome=lost]{background:#fce7e5;border-color:#9c4a43;color:#852d25}
+.quick-result-buttons button[aria-pressed=true][data-quick-outcome=void]{background:#eaece8;border-color:#617168;color:#38463e}
+.quick-result-buttons button:disabled{cursor:wait;opacity:.7}
+.quick-result-meta{display:grid;gap:4px;margin:9px 0 6px;padding:7px 8px;border:1px solid #e3dfd3;border-radius:6px;background:#faf9f2;color:#435249;font:600 11px/1.35 'DM Sans',sans-serif;min-width:0}
+.quick-result-date{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.quick-result-date input{width:auto;max-width:100%;min-width:0;min-height:31px;border:1px solid #d5d9d3;border-radius:5px;padding:3px 4px;color:#25332a;background:#fffdf8;font:inherit}
+.quick-result-feedback{overflow-wrap:anywhere}
+.quick-result-feedback[data-error]{color:#8f2f25}
+@media(max-width:760px){.full-list .leg-line .quick-result-buttons{grid-row:3;grid-column:1/-1}.quick-result-buttons button{min-height:44px}.quick-result-date input{min-height:40px}}
+`;
 document.head.append(registerCardStyles);
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -50,10 +66,13 @@ const totalStake = bet => bet.isFreebetSingle ? 0 : bet.legs.reduce((sum, leg) =
   sum + (freebetAmount(leg) ? 0 : isExchangeLay(leg) && (leg.exchangeSide === 'lay' || hasFreebetLeg(bet)) ? exchangeLiability(leg) : Number(leg.stake || 0)), 0);
 const potential = bet => Math.min(...bet.legs.map(leg => Number(leg.profit || 0)));
 const betProfitTone = value => Number(value) > 0 ? 'is-gain' : Number(value) < 0 ? 'is-loss' : 'is-flat';
-const legsMarkup = bet => bet.legs.map((leg, index) => {
+const quickDrafts = new WeakMap();
+const quickLabels = { won:'Ganada', lost:'Perdida', void:'Anulada' };
+const validQuickOutcome = value => Object.hasOwn(quickLabels, value);
+const legsMarkup = (bet, quick = false) => bet.legs.map((leg, index) => {
   const code = leg.bookmaker.toLowerCase() === 'pokerstars' ? 'ps' : leg.bookmaker.toLowerCase() === 'winamax' ? 'wx' : 'bk';
   const mark = code === 'ps' ? 'PS' : code === 'wx' ? 'W' : escapeHtml(leg.bookmaker.slice(0, 2).toUpperCase());
-  return `<div class="leg-line"><span class="book-logo ${code}">${mark}</span><div class="leg-copy"><b>${escapeHtml(leg.bookmaker)} <small>(${escapeHtml(leg.region || 'ES')})</small></b><span>${escapeHtml(leg.selection)}</span></div><span class="leg-odds-wrap"><span class="leg-field-label">Cuota</span><span class="leg-odds">${Number(leg.odds).toFixed(3)}</span><button type="button" class="odds-edit-button" data-edit-odds="${escapeHtml(bet.id)}" data-leg-index="${index}" aria-label="Cambiar cuota de ${escapeHtml(leg.bookmaker)}" title="Cambiar cuota">✎</button></span><span class="leg-stake ${freebetAmount(leg) ? 'is-freebet' : ''}"><span class="leg-field-label">${freebetAmount(leg) ? 'Freebet' : isExchangeLay(leg) ? 'Importe lay' : 'Importe'}</span><span class="leg-stake-prefix">${freebetAmount(leg) ? 'Freebet ' : ''}</span>${money(freebetAmount(leg) || leg.stake)}</span><span class="leg-profit ${betProfitTone(leg.profit)}"><span class="leg-field-label">${openBet(bet) ? 'Neto posible' : 'Neto teórico'}</span>${Number(leg.profit) > 0 ? '+' : ''}${money(leg.profit)}</span></div>`;
+  return `<div class="leg-line"><span class="book-logo ${code}">${mark}</span><div class="leg-copy"><b>${escapeHtml(leg.bookmaker)} <small>(${escapeHtml(leg.region || 'ES')})</small></b><span>${escapeHtml(leg.selection)}</span></div><span class="leg-odds-wrap"><span class="leg-field-label">Cuota</span><span class="leg-odds">${Number(leg.odds).toFixed(3)}</span><button type="button" class="odds-edit-button" data-edit-odds="${escapeHtml(bet.id)}" data-leg-index="${index}" aria-label="Cambiar cuota de ${escapeHtml(leg.bookmaker)}" title="Cambiar cuota">✎</button></span><span class="leg-stake ${freebetAmount(leg) ? 'is-freebet' : ''}"><span class="leg-field-label">${freebetAmount(leg) ? 'Freebet' : isExchangeLay(leg) ? 'Importe lay' : 'Importe'}</span><span class="leg-stake-prefix">${freebetAmount(leg) ? 'Freebet ' : ''}</span>${money(freebetAmount(leg) || leg.stake)}</span><span class="leg-profit ${betProfitTone(leg.profit)}"><span class="leg-field-label">${openBet(bet) ? 'Neto posible' : 'Neto teórico'}</span>${Number(leg.profit) > 0 ? '+' : ''}${money(leg.profit)}</span>${quick ? quickButtons(bet, leg, index) : ''}</div>`;
 }).join('');
 const dayLabel = key => new Date(`${key}T12:00:00`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const shortDate = value => new Date(value).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -322,7 +341,113 @@ function reviewActions(bet) {
 }
 function workflowMarkup(_bet) { return ''; }
 
-function rowMarkup(bet) {
+function quickDate(bet) {
+  const today = madridDay(new Date().toISOString());
+  const day = reportDay(bet);
+  const estimatedEnd = estimatedEventEnd(bet);
+  const estimatedDay = Number.isFinite(estimatedEnd) ? madridDay(new Date(estimatedEnd).toISOString()) : null;
+  // Don't assume the start day for an event that could finish after midnight.
+  const suggested = dateKey(bet.eventFinishedDate) || (day && day === estimatedDay ? day : '');
+  return suggested && suggested <= today ? suggested : '';
+}
+function getQuickDraft(bet) {
+  let draft = quickDrafts.get(bet);
+  if (!draft) {
+    draft = {outcomes:bet.legs.map(() => ''), date:quickDate(bet), saving:false};
+    quickDrafts.set(bet, draft);
+  }
+  return draft;
+}
+function quickButtons(bet, leg, index) {
+  const draft = getQuickDraft(bet);
+  return `<div class="quick-result-buttons" role="group" aria-label="Resultado de ${escapeHtml(leg.bookmaker)}, selección ${index + 1}">${Object.entries(quickLabels).map(([outcome, label]) => `<button type="button" data-quick-outcome="${outcome}" data-quick-leg="${index}" aria-pressed="${draft.outcomes[index] === outcome}" aria-label="${label}: ${escapeHtml(leg.bookmaker)}, selección ${index + 1}">${label}</button>`).join('')}</div>`;
+}
+function quickFeedback(draft) {
+  const marked = draft.outcomes.filter(validQuickOutcome).length;
+  if (draft.error) return draft.error;
+  if (draft.saving) return 'Guardando resultado…';
+  if (!marked) return 'Marca el resultado en cada casa. Se guarda al completar todas.';
+  if (marked < draft.outcomes.length) return `${marked} de ${draft.outcomes.length} marcadas. Aún no se ha guardado.`;
+  return dateKey(draft.date) ? 'Pulsa una selección para volver a intentar guardar.' : 'Indica la fecha de finalización para guardar.';
+}
+function quickMeta(bet) {
+  const draft = getQuickDraft(bet);
+  return `<div class="quick-result-meta"><label class="quick-result-date">Fecha de finalización<input type="date" data-quick-date max="${madridDay(new Date().toISOString())}" value="${draft.date}"></label><span class="quick-result-feedback" role="status"${draft.error ? ' data-error' : ''}>${escapeHtml(quickFeedback(draft))}</span></div>`;
+}
+function paintQuickResult(row, draft) {
+  row.querySelectorAll('[data-quick-outcome]').forEach(button => {
+    button.setAttribute('aria-pressed', String(draft.outcomes[Number(button.dataset.quickLeg)] === button.dataset.quickOutcome));
+    button.disabled = draft.saving;
+  });
+  const date = row.querySelector('[data-quick-date]');
+  if (date) date.disabled = draft.saving;
+  const feedback = row.querySelector('.quick-result-feedback');
+  if (feedback) {
+    feedback.textContent = quickFeedback(draft);
+    feedback.toggleAttribute('data-error', Boolean(draft.error));
+  }
+}
+function updateQuickResult(event) {
+  const target = event.type === 'change' ? event.target.closest('[data-quick-date]') : event.target.closest('[data-quick-outcome]');
+  const row = target?.closest('[data-quick-bet]');
+  if (!row) return;
+  const bet = bets.find(item => String(item.id) === row.dataset.quickBet);
+  if (!bet || !openBet(bet)) return;
+  const draft = getQuickDraft(bet);
+  if (draft.saving) return;
+  draft.error = '';
+  if (event.type === 'change') {
+    draft.date = dateKey(target.value) || '';
+  } else {
+    const index = Number(target.dataset.quickLeg);
+    if (!Number.isInteger(index) || index < 0 || index >= draft.outcomes.length || !validQuickOutcome(target.dataset.quickOutcome)) return;
+    draft.outcomes[index] = target.dataset.quickOutcome;
+    draft.date = dateKey(row.querySelector('[data-quick-date]')?.value) || '';
+  }
+  paintQuickResult(row, draft);
+  if (!draft.outcomes.every(validQuickOutcome)) return;
+  const dateInput = row.querySelector('[data-quick-date]');
+  if (!draft.date || !dateInput?.validity.valid || draft.date > madridDay(new Date().toISOString())) {
+    if (draft.date) { draft.error = 'La fecha de finalización no puede ser futura.'; paintQuickResult(row, draft); }
+    if (event.type === 'click') dateInput?.focus();
+    return;
+  }
+  void saveQuickResult(bet, draft, row);
+}
+async function saveQuickResult(bet, draft, row) {
+  const index = bets.indexOf(bet);
+  if (index < 0 || draft.saving || !openBet(bet)) return;
+  draft.saving = true;
+  paintQuickResult(row, draft);
+  const outcomes = draft.outcomes.slice();
+  const actualProfit = calculateActualProfit(bet, outcomes);
+  const updated = {...bet, legs:bet.legs.map((leg,i) => ({...leg, outcome:outcomes[i]})),
+    eventFinishedDate:draft.date, actualProfit, result:outcomes.every(outcome=>outcome==='void') ? 'void' : actualProfit >= 0 ? 'won' : 'lost',
+    verifiedAt:new Date().toISOString(), verificationMethod:'manual'};
+  const owner = cloudUser?.id || null;
+  bets[index] = updated;
+  try {
+    await save();
+    if ((cloudUser?.id || null) !== owner) return;
+    quickDrafts.delete(bet);
+    const toast = $('#toast');
+    toast.textContent = 'Resultado registrado · ' + signedCents(Math.round(actualProfit * 100));
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3200);
+  } catch (error) {
+    if ((cloudUser?.id || null) !== owner) return;
+    const updatedIndex = bets.indexOf(updated);
+    if (updatedIndex >= 0) {
+      bets[updatedIndex] = bet;
+      draft.saving = false;
+      draft.error = 'No se pudo guardar. Pulsa de nuevo un resultado para reintentar.';
+      localStorage.setItem(owner ? `${STORAGE_KEY}:${owner}` : STORAGE_KEY, JSON.stringify(bets));
+      updateDashboard();
+    }
+  }
+}
+
+function rowMarkup(bet, quick = false) {
   const isDue = needsReview(bet);
   const capture = bet.capturePath ? `<button class="capture-link" data-open-cloud-capture="${escapeHtml(bet.capturePath)}">Ver captura adjunta</button>` : bet.captureId ? `<button class="capture-link" data-open-capture="${escapeHtml(bet.captureId)}">Ver captura adjunta (solo este dispositivo)</button>` : '';
   const noteButton = `<button class="bet-note-button" data-edit-note="${escapeHtml(bet.id)}">${bet.note ? 'Editar nota' : '＋ Añadir nota'}${bet.note ? '<span class="note-saved-mark" aria-label="Tiene una nota">●</span>' : ''}</button>`;
@@ -335,7 +460,7 @@ function rowMarkup(bet) {
   const cash = totalStake(bet);
   const net = openBet(bet) ? potential(bet) : bet.actualProfit;
   const amount = bonus ? `<span class="amount-note">Freebet ${money(bonus)}</span><small>${money(cash)} en efectivo</small>` : money(cash);
-  return `<tr class="bet-row ${isDue ? 'due-row' : ''}"><td data-label="Evento"><div class="bet-title">${escapeHtml(bet.event)}</div><div class="bet-sub">${bet.player ? `${escapeHtml(bet.player)} · ` : ''}<span class="sport-label"><span aria-hidden="true">${sportEmoji(bet.sport)}</span> ${escapeHtml(bet.sport)}</span> · ${shortDate(bet.eventAt)}</div><div class="bet-row-tools">${capture}${editButton}${noteButton}${deleteButton}</div></td><td data-label="Tipo"><span class="type-chip ${bonus ? 'free' : ''}">${escapeHtml(hasFreebetLeg(bet) ? 'Surebet con freebet' : bet.type)}</span>${expectedMarkup}</td><td data-label="Casas y selecciones"><div class="legs-cell">${legsMarkup(bet)}</div>${reviewActions(bet)}</td><td class="amount" data-label="Importe jugado">${amount}</td><td class="bet-net ${betProfitTone(net)}" data-label="${openBet(bet) ? 'Beneficio potencial' : 'Resultado neto'}">${net > 0 ? '+' : ''}${money(net)}</td><td data-label="Estado">${statusMarkup(bet)}</td></tr>`;
+  return `<tr${quick ? ` data-quick-bet="${escapeHtml(bet.id)}"` : ''} class="bet-row ${isDue ? 'due-row' : ''}"><td data-label="Evento"><div class="bet-title">${escapeHtml(bet.event)}</div><div class="bet-sub">${bet.player ? `${escapeHtml(bet.player)} · ` : ''}<span class="sport-label"><span aria-hidden="true">${sportEmoji(bet.sport)}</span> ${escapeHtml(bet.sport)}</span> · ${shortDate(bet.eventAt)}</div><div class="bet-row-tools">${capture}${editButton}${noteButton}${deleteButton}</div></td><td data-label="Tipo"><span class="type-chip ${bonus ? 'free' : ''}">${escapeHtml(hasFreebetLeg(bet) ? 'Surebet con freebet' : bet.type)}</span>${expectedMarkup}</td><td data-label="Casas y selecciones"><div class="legs-cell">${legsMarkup(bet, quick)}</div>${quick ? quickMeta(bet) : ''}${reviewActions(bet)}</td><td class="amount" data-label="Importe jugado">${amount}</td><td class="bet-net ${betProfitTone(net)}" data-label="${openBet(bet) ? 'Beneficio potencial' : 'Resultado neto'}">${net > 0 ? '+' : ''}${money(net)}</td><td data-label="Estado">${statusMarkup(bet)}</td></tr>`;
 }
 function bindBetActions() {
   $$('[data-review]').forEach(button => button.addEventListener('click', () => settleBet(button.dataset.id, button.dataset.review)));
@@ -647,9 +772,9 @@ function renderRows() {
     .map(({ bet }) => bet);
   const finalized = visible.filter(isFinalized);
   const recentRows = $('#recent-rows');
-  if (recentRows) recentRows.innerHTML = sorted.slice(0, 5).map(rowMarkup).join('');
-  $('#all-rows').innerHTML = pending.map(rowMarkup).join('');
-  $('#finished-rows').innerHTML = finalized.map(rowMarkup).join('');
+  if (recentRows) recentRows.innerHTML = sorted.slice(0, 5).map(bet => rowMarkup(bet)).join('');
+  $('#all-rows').innerHTML = pending.map(bet => rowMarkup(bet, Boolean(bet.legs?.length) && openBet(bet))).join('');
+  $('#finished-rows').innerHTML = finalized.map(bet => rowMarkup(bet)).join('');
   const emptyNote = $('#empty-note');
   if (emptyNote) emptyNote.classList.toggle('visible', !sorted.length);
   const listEmpty = $('#list-empty');
@@ -1641,6 +1766,8 @@ $('#bet-form').addEventListener('submit', async e => {
 });
 
 $('#filter-type').addEventListener('change', renderRows);
+$('#all-rows').addEventListener('click', updateQuickResult);
+$('#all-rows').addEventListener('change', updateQuickResult);
 setupExpensePanel();
 $('#cost-form').addEventListener('submit', async event => {
   event.preventDefault();
@@ -2424,4 +2551,5 @@ function mergeBet4funBackup(raw, current) {
     }
   });
 })();
+
 
