@@ -634,7 +634,17 @@ function renderRows() {
   const filtered = $('#filter-type')?.value || 'Todas';
   const visible = sorted.filter(b => filtered === 'Todas' || b.type === filtered);
   const isFinalized = bet => (bet.result && bet.result !== 'pending') || bet.legs?.some(leg => leg.outcome);
-  const pending = visible.filter(bet => !isFinalized(bet));
+  const eventStart = bet => {
+    const exact = Date.parse(bet.eventAt || '');
+    if (Number.isFinite(exact)) return exact;
+    // Older entries can have an event day without a start time.
+    const day = Date.parse(bet.eventDate ? `${bet.eventDate}T23:59:59` : '');
+    return Number.isFinite(day) ? day : Infinity;
+  };
+  const pending = visible.filter(bet => !isFinalized(bet))
+    .map(bet => ({ bet, start:eventStart(bet) }))
+    .sort((a, b) => a.start === b.start ? 0 : a.start - b.start)
+    .map(({ bet }) => bet);
   const finalized = visible.filter(isFinalized);
   const recentRows = $('#recent-rows');
   if (recentRows) recentRows.innerHTML = sorted.slice(0, 5).map(rowMarkup).join('');
