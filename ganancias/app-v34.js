@@ -574,7 +574,22 @@ $("sales-book-month").addEventListener("click",async()=>{
  }catch(e){toast(e.message||"No se pudo actualizar el resumen.");}
  finally{button.disabled=false;}
 });
+let shownMadridDay = "";
+function renderTodayNet(now=new Date()){
+ const day=madridDayFmt.format(now);
+ shownMadridDay=day;
+ const rows=confirmed(entries.filter(entry=>entry.date===day&&!entry.monthOnly));
+ const net=sum(rows);
+ $("today-net-day").textContent=formatDate(day)+" · Hora peninsular";
+ $("today-net-value").textContent=signedCurrency(net);
+ $("today-net-value").classList.toggle("loss",net<0);
+ $("today-net-count").textContent=rows.length===0?"Sin movimientos confirmados":rows.length===1?"1 movimiento confirmado":rows.length+" movimientos confirmados";
+}
+setInterval(()=>{
+ if (!document.hidden && user && shownMadridDay!==madridDayFmt.format(new Date()))renderTodayNet();
+},30000);
 function render() {
+ renderTodayNet();
   const thisMonth = entries.filter((entry) => entry.date.startsWith(selectedMonth));
   const total = sum(thisMonth);
   renderSalesAccounting();

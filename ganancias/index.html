@@ -167,6 +167,9 @@
  #movimientos .table-foot strong{font-size:16px}
 }
 
+.g-today-net{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 18px;padding:14px 18px;margin:0 0 16px;background:#edf3e9;border:1px solid #d5e0d1;border-radius:10px;color:#213e33}
+.g-today-net h2,.g-today-net p{margin:0}.g-today-net h2{font-size:clamp(1rem,3.8vw,1.3rem)}.g-today-net p,.g-today-net small{font-size:.84rem;color:#526357}.g-today-net div:last-child{text-align:right;margin-left:auto}
+.g-today-net strong{display:block;color:#245e45;font-size:clamp(1.35rem,5vw,2rem);line-height:1.16;font-variant-numeric:tabular-nums}.g-today-net strong.loss{color:#a13430}
 </style>
 </head>
 <body data-rv="ganancias">
@@ -188,6 +191,10 @@
         <div class="gain-tools"><span>Registro privado de tu cuenta <b id="gain-today"></b></span></div>
         <div id="overview-view">
         <section id="resumen" class="welcome-row"><div><span class="eyebrow dark-eyebrow">PANEL DE CONTROL <span class="eyebrow-stars">✳</span></span><h1>Ganancias</h1><p>Tu esfuerzo, convertido en una imagen clara.</p></div></section>
+        <article class="g-today-net" aria-labelledby="today-net-title">
+          <div><h2 id="today-net-title">Ganado hoy</h2><p id="today-net-day"></p></div>
+          <div><strong id="today-net-value">0,00 €</strong><small id="today-net-count"></small></div>
+        </article>
         <section class="month-bar"><div class="month-controls"><button id="month-prev" aria-label="Mes anterior">←</button><h2 id="month-label">Este mes</h2><button id="month-next" aria-label="Mes siguiente">→</button></div><span class="month-caption">VISTA MENSUAL</span></section>
         <section class="stats-grid">
           <article class="hero-stat"><div class="stat-head"><span>BALANCE NETO DEL MES</span><span class="stat-spark">✳</span></div><div id="total-value" class="total-value">0,00 €</div><div class="stat-foot"><span id="change-chip" class="change-chip">—</span><span>vs. mes anterior</span></div><div class="hero-doodle">€</div><div class="hero-lines"></div><span class="float-token token-a">＋</span><span class="float-token token-b">✳</span></article>
@@ -444,6 +451,6 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
 
-<script defer src="./app-v34.js?v=cashback-monedas-2"></script>
+<script defer src="./app-v34.js?v=resumen-hoy-1"></script>
 </body>
 </html>
