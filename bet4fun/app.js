@@ -1857,6 +1857,7 @@ function parseCaptureBet(words, rawText, imageWidth) {
     const y = (middle.bbox.y0 + middle.bbox.y1) / 2;
     const rowHalf = Math.max(12, (middle.bbox.y1 - middle.bbox.y0) * .67);
     legRows.push({bookmaker, selection, stake, profit, y, oddsWords: oddsWords.flatMap(oddsCandidates),
+      marketBox:{x0:(selectionStart-.014)*width,y0:y-rowHalf*1.25,x1:selectionEnd*width,y1:y+rowHalf*1.3},
       oddsBox:{x0:oddsLeft*width,y0:y-rowHalf,x1:oddsRight*width,y1:y+rowHalf}});
   }
   legRows.sort((a,b)=>a.y-b.y);
@@ -1874,6 +1875,21 @@ function parseCaptureBet(words, rawText, imageWidth) {
         [...new Set(leg.oddsWords)].filter(odds => captureOddsMatch({...leg, stake:leg === known ? known.stake : remainder, total:printedTotal}, odds)).length === 1
       )) missing[0].stake = remainder;
     }
+  }
+  // The stake input can clip its decimals. Repair only a literal
+  // leading fragment and only when both visible outcomes corroborate it.
+  if (Number.isFinite(printedTotal) && legRows.length === 2 &&
+      legRows.every(leg => leg.stake > 0) &&
+      Math.abs(legRows[0].stake + legRows[1].stake - printedTotal) > .011) {
+    const repairs = legRows.map((leg, index) => {
+      const other = legRows[1-index];
+      const amount = Math.round((printedTotal - other.stake) * 100) / 100;
+      const supported = (row, stake) => [...new Set(row.oddsWords)]
+        .filter(odds => captureOddsMatch({...row, stake, total:printedTotal}, odds)).length === 1;
+      return amount > 0 && amount.toFixed(2).startsWith(String(leg.stake)) &&
+        supported(leg, amount) && supported(other,other.stake) ? {leg,amount} : null;
+    }).filter(Boolean);
+    if (repairs.length === 1) repairs[0].leg.stake = repairs[0].amount;
   }
   const total = legRows.length === 2 && legRows.every(leg => leg.stake > 0) ? legRows.reduce((n, leg) => n + leg.stake, 0) : NaN;
   const checkTotal = Number.isFinite(total) && (!Number.isFinite(printedTotal) || Math.abs(printedTotal-total)<.011);
@@ -2059,7 +2075,7 @@ async function readCapture(file) {
         Math.min(20, Math.round(Number(result.data.confidence || 0) / 5)) +
         (/\\b(?:apuesta|cuota|beneficio)\\b/i.test(text) ? 3 : 0);
       results.push({ parsed, score });
-      const checked = parsed.legCount === 2 && ['event','eventAt','bookmaker1','bookmaker2','selection1','selection2','odds1','odds2','stake1','stake2'].every(key => parsed.fields[key]);
+      const checked = (mode === '6' || !parsed.legRows.some(leg=>/^H[12]\s*\(/i.test(leg.selection))) && parsed.legCount === 2 && ['event','eventAt','bookmaker1','bookmaker2','selection1','selection2','odds1','odds2','stake1','stake2'].every(key => parsed.fields[key]);
       if (checked && !qualifying && !winamax) break;
     }
     if (qualifying) return qualifying;
@@ -2072,6 +2088,96 @@ async function readCapture(file) {
     }
     if (winamax) return winamax;
     const parsed = results.sort((a, b) => b.score - a.score)[0].parsed;
+    const cropRead = async (x0,y0,x1,y1,{mode='7',whitelist='',invert=false,source=canvas,scale=2.5,channel=-1,threshold=0}={}) => {
+      x0=Math.max(0,x0); y0=Math.max(0,y0);
+      x1=Math.min(source.width,x1); y1=Math.min(source.height,y1);
+      const crop=document.createElement('canvas');
+      crop.width=Math.ceil((x1-x0)*scale)+24; crop.height=Math.ceil((y1-y0)*scale)+24;
+      const context=crop.getContext('2d',{willReadFrequently:invert});
+      context.fillStyle='#fff'; context.fillRect(0,0,crop.width,crop.height);
+      context.drawImage(source,x0,y0,x1-x0,y1-y0,12,12,crop.width-24,crop.height-24);
+      if(invert){
+        const pixels=context.getImageData(12,12,crop.width-24,crop.height-24);
+        let darkest=255, brightest=0;
+        const gray=i=>channel>=0 ? pixels.data[i+channel] :
+          pixels.data[i]*.299+pixels.data[i+1]*.587+pixels.data[i+2]*.114;
+        for(let i=0;i<pixels.data.length;i+=4){
+          const value=gray(i);
+          darkest=Math.min(darkest,value); brightest=Math.max(brightest,value);
+        }
+        for(let i=0;i<pixels.data.length;i+=4){
+          const value=255*(brightest-gray(i))/Math.max(1,brightest-darkest);
+          pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=threshold ? (value>=threshold ? 255 : 0) : value;
+        }
+        context.putImageData(pixels,12,12);
+      }
+      await worker.setParameters({tessedit_pageseg_mode:mode,tessedit_char_whitelist:whitelist});
+      const result=await worker.recognize(crop);
+      return result.data.text.trim();
+    };
+    if (parsed.legCount === 2 && /surebet/i.test(parsed.text)) {
+      const dateWords=results.flatMap(({parsed:pass})=>pass.lines.flatMap(line=>line.words)
+        .filter(word=>/20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}/.test(word.text)));
+      const yearWord=dateWords[0];
+      if(yearWord && yearWord.bbox.y0 < parsed.legRows[0].y){
+        const dates = new Set(results.map(r=>r.parsed.fields.eventAt).filter(Boolean));
+        const validDate=iso=>Boolean(iso && Number(iso.slice(0,4)) <= new Date().getFullYear()+1 &&
+          !Number.isNaN(Date.parse(iso+'Z')) && new Date(iso+'Z').toISOString().slice(0,16) === iso);
+        if(dates.size !== 1 || !validDate(parsed.fields.eventAt)) {
+          const bitmap=await createImageBitmap(file.blob);
+          const portrait=bitmap.height > bitmap.width*1.35;
+          const ratio=bitmap.width/canvas.width, offset=portrait ? Math.round(bitmap.height*.105) : 0;
+          const {x0,y0,y1}=yearWord.bbox, h=y1-y0;
+          const recovered=new Map();
+          try {
+            for(const [channel,threshold,mode] of [[0,155,'7'],[1,0,'13'],[-1,0,'13']]){
+              const dateText=await cropRead((x0-canvas.width*.018)*ratio,(y0-h*.73)*ratio+offset,
+                (x0+canvas.width*.128)*ratio,(y1+h*.80)*ratio+offset,
+                {source:bitmap,scale:6,mode,invert:true,channel,threshold,whitelist:'0123456789-: +()'});
+              const match=dateText.replace(/\s*([-:])\s*/g,'$1').match(/\b(20\d{2}-\d{2}-\d{2})\s+([0-2]\d:[0-5]\d)\b/);
+              const iso=match ? match[1]+'T'+match[2] : '';
+              if (validDate(iso)) recovered.set(iso,(recovered.get(iso)||0)+1);
+            }
+          } finally { bitmap.close?.(); }
+          const confirmed=[...recovered].filter(([iso,count])=>count>=2 || dates.has(iso));
+          parsed.fields.eventAt=confirmed.length===1 ? confirmed[0][0] : '';
+        }
+      }
+      const handicap = /^H([12])\s*\(\s*([+−-])\s*(\d+(?:[.,]\d+)?)\s*\)/i;
+      const markets=[];
+      for(const [index,leg] of parsed.legRows.entries()){
+        const alternate=results.flatMap(({parsed:pass})=>pass.legRows).filter(row=>
+          row.bookmaker === leg.bookmaker && Math.abs(row.y-leg.y)<12);
+        // Reuse a quote read in another pass only if this row's amounts check it.
+        const odds=[...new Set(alternate.flatMap(row=>row.oddsWords))].filter(value=>captureOddsMatch(leg,value));
+        if(odds.length===1 && !parsed.fields['odds'+(index+1)]) parsed.fields['odds'+(index+1)]=String(odds[0]);
+        if(!handicap.test(leg.selection) || !leg.marketBox) continue;
+        const b=leg.marketBox;
+        const reread=await cropRead(b.x0,b.y0,b.x1,b.y1);
+        const prior=leg.selection.match(handicap);
+        const confirmations=[reread,...alternate.map(row=>row.selection)].filter(value=>{
+          const next=value.match(handicap);
+          return next && next[1]===prior[1] && next[2].replace('−','-')===prior[2].replace('−','-') &&
+            Number(next[3].replace(',','.'))===Number(prior[3].replace(',','.'));
+        });
+        markets.push({index,prior,confirmations});
+      }
+      const clearPeriod = /pr[oó]rroga\s+y\s+penalti(?:s)?\b/i;
+      const clippedPeriod = /pr[oó]r[a-zó]{2,6}\s+y\s+penal[ts][a-z]*\b/i;
+      const sameMarket=markets.length===2 && markets[0].prior[1]!==markets[1].prior[1] &&
+        markets[0].prior[2].replace('−','-')!==markets[1].prior[2].replace('−','-') &&
+        Number(markets[0].prior[3].replace(',','.'))===Number(markets[1].prior[3].replace(',','.'));
+      const confirmedPair=sameMarket && markets.some(market=>market.confirmations.some(value=>clearPeriod.test(value)));
+      for(const {index,prior,confirmations} of markets){
+        const field='selection'+(index+1);
+        if(confirmations.some(value=>clearPeriod.test(value)) ||
+          confirmedPair && confirmations.some(value=>clippedPeriod.test(value))) {
+          parsed.fields[field]=prior[0]+' Prórroga y penaltis';
+        } else if(confirmedPair) {
+          parsed.fields[field]='';
+        }
+      }
+    }
     // Re-read each odds cell at higher magnification with a numeric-only
     // whitelist. Small Surebet screenshots often turn 1.680 into 1.08.
     for (const [index, leg] of parsed.legRows.entries()) {
@@ -2286,3 +2392,4 @@ function mergeBet4funBackup(raw, current) {
     }
   });
 })();
+
