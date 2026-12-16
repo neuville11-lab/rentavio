@@ -197,6 +197,21 @@ function groupBet4funNet(rows){
  }
  return [...grouped.values()];
 }
+function bet4funExpenseMovements(){
+ const costs=user?.user_metadata?.bet4fun_access_costs;
+ if(!Array.isArray(costs))return [];
+ const seen=new Set(), rows=[];
+ for(const cost of costs){
+  if(!cost||!validId(cost.id)||seen.has(cost.id)||!validDate(cost.date)||typeof cost.amount!=="number")continue;
+  const amount=Math.round(cost.amount*100);
+  if(!cents(amount)||amount<=0)continue;
+  const label=cost.provider==="surebet"?"Surebet.com":cost.provider==="vilibets"?"Vilibets":typeof cost.concept==="string"?cost.concept.trim().slice(0,100):"";
+  seen.add(cost.id);
+  rows.push({id:"bet4fun-cost:"+cost.id,date:cost.date,source:"Surebets",title:label||"Gasto de acceso",
+    note:"Gasto de acceso registrado en Bet4fun",amountCents:-amount,status:"settled",fromBet4fun:true,fromBet4funCost:true});
+ }
+ return rows;
+}
 function bet4funMovements(){
  const manual=new Set(state.entries.filter(x=>x.source==="Surebets"&&x.status==="settled").map(x=>x.date));
  const both=new Set(state.bet4funBothDays||[]);
@@ -207,6 +222,14 @@ async function refreshBet4fun(force=false){
  const uid=user.id, marker=epoch, current=()=>marker===epoch&&user?.id===uid;
  bet4funSync="loading";renderBet4funStatus();
  try{
+  // Bet4fun keeps access costs in this same user's profile, not in the bets table.
+  try{
+   const fresh=await client.auth.getUser();
+   if(!current())return;
+   if(!fresh?.error&&fresh?.data?.user?.id===uid)user=fresh.data.user;
+  }catch{if(!current())return;}
+  if(!current())return;
+  hydrate();
   const rows=[],size=250;
   for(let offset=0;;offset+=size){
    const {data,error}=await client.from("bets")
@@ -223,7 +246,7 @@ async function refreshBet4fun(force=false){
  }
 }
 function renderBet4funStatus(){
- $("surebets-sync-status").textContent=bet4funSync==="loading"?"Actualizando Bet4fun…":bet4funSync==="error"?"No se pudo actualizar Bet4fun. Los datos pueden no estar al día.":"Bet4fun: ganancias menos pérdidas, por fecha de finalización. No incluye apuestas pendientes ni anuladas.";
+ $("surebets-sync-status").textContent=bet4funSync==="loading"?"Actualizando Bet4fun…":bet4funSync==="error"?"No se pudo actualizar Bet4fun. Los datos pueden no estar al día.":"Bet4fun: ganancias menos pérdidas, por fecha de finalización. Resta los gastos de acceso registrados en Bet4fun. No incluye apuestas pendientes ni anuladas.";
  $("surebets-sync-refresh").disabled=bet4funSync==="loading";
 }
 const bet4funLink='<a class="g-edit" href="/bet4fun/#dashboard">Ver Bet4fun</a>';
@@ -257,7 +280,7 @@ async function update(bucket,item,id){
 }
 function hydrate(){
  salesItems=state.sales.slice(); // Insertion order; dates still drive the separate accounting summary.
- entries=[...state.entries.map(x=>x.cashExpense?{...x,grossCents:x.amountCents,amountCents:x.amountCents-x.cashExpense.euroCents}:x),...bet4funMovements().filter(x=>x.included),...salesItems.filter(x=>x.status==="sold"&&bookedOn(x)).map(x=>({id:"sale:"+x.id,date:bookedOn(x),monthOnly:!x.saleDate&&validMonth(x.accountDate),source:"Ventas",title:x.title,note:x.note,amountCents:saleProfit(x),status:"settled",fromSale:true}))].sort((a,b)=>b.date.localeCompare(a.date));
+ entries=[...state.entries.map(x=>x.cashExpense?{...x,grossCents:x.amountCents,amountCents:x.amountCents-x.cashExpense.euroCents}:x),...bet4funMovements().filter(x=>x.included),...bet4funExpenseMovements(),...salesItems.filter(x=>x.status==="sold"&&bookedOn(x)).map(x=>({id:"sale:"+x.id,date:bookedOn(x),monthOnly:!x.saleDate&&validMonth(x.accountDate),source:"Ventas",title:x.title,note:x.note,amountCents:saleProfit(x),status:"settled",fromSale:true}))].sort((a,b)=>b.date.localeCompare(a.date));
  render(); renderSales();
 }
 const confirmed = rows => rows.filter(x=>x.status!=="pending"&&!savingsOnly(x));
@@ -642,7 +665,7 @@ function renderRows(rows) {
   $("entries-body").innerHTML = shown.map((entry) => {
     const date=escapeHtml(entry.monthOnly?formatMonth(entry.date.slice(0,7)):formatDate(entry.date));
     const tone=savingsOnly(entry)||entry.status==="pending"?"neutral":entry.amountCents<0?"negative":"positive";
-    return `<tr class="movement-row" role="row"><td class="movement-date" role="cell">${date}</td><td class="movement-meta" role="cell"><span class="origin-tag"><i style="background:${colors[entry.source] || colors.Otros}"></i>${escapeHtml(entry.source)}</span><span class="movement-mobile-date">${date}</span></td><td class="concept movement-concept" role="cell">${entry.promo?renderPromoBrand(entry.promo):escapeHtml(entry.title)}</td><td class="movement-note${entry.note?"":" no-note"}" role="cell">${escapeHtml(entry.note || "—")}</td><td class="amount-cell movement-amount ${tone}" role="cell"><span class="movement-value">${escapeHtml((entry.fromBet4fun?signedCurrency(entry.amountCents):currency(entry.amountCents)))}</span>${savingsOnly(entry)?' <small class="g-status">Ahorro</small>':entry.status==="pending"?' <small class="g-status">Pendiente</small>':""}</td><td class="movement-actions" role="cell">${entry.fromBet4fun?bet4funLink:entry.fromSale?'<span class="g-status">Del inventario</span>':editButtons(entry,false)}${entry.fromSale||entry.fromBet4fun?'':`<button class="delete-row" data-delete="${escapeHtml(entry.id)}" title="Borrar movimiento" aria-label="Borrar ${escapeHtml(entry.title)}">×</button>`}</td></tr>`;
+    return `<tr class="movement-row" role="row"><td class="movement-date" role="cell">${date}</td><td class="movement-meta" role="cell"><span class="origin-tag"><i style="background:${colors[entry.source] || colors.Otros}"></i>${escapeHtml(entry.source)}</span><span class="movement-mobile-date">${date}</span></td><td class="concept movement-concept" role="cell">${entry.promo?renderPromoBrand(entry.promo):escapeHtml(entry.title)}</td><td class="movement-note${entry.note?"":" no-note"}" role="cell">${escapeHtml(entry.note || "—")}</td><td class="amount-cell movement-amount ${tone}" role="cell"><span class="movement-value">${escapeHtml((entry.fromBet4fun?signedCurrency(entry.amountCents):currency(entry.amountCents)))}</span>${savingsOnly(entry)?' <small class="g-status">Ahorro</small>':entry.status==="pending"?' <small class="g-status">Pendiente</small>':""}</td><td class="movement-actions" role="cell">${entry.fromBet4funCost?'<a class="g-edit" href="/bet4fun/#gastos">Ver gastos</a>':entry.fromBet4fun?bet4funLink:entry.fromSale?'<span class="g-status">Del inventario</span>':editButtons(entry,false)}${entry.fromSale||entry.fromBet4fun?'':`<button class="delete-row" data-delete="${escapeHtml(entry.id)}" title="Borrar movimiento" aria-label="Borrar ${escapeHtml(entry.title)}">×</button>`}</td></tr>`;
   }).join("");
   $("entry-count").textContent = `${shown.length} ${shown.length === 1 ? "movimiento" : "movimientos"}`;
   $("table-total").textContent = currency(sum(shown));
@@ -825,6 +848,7 @@ function renderCategoryViews(){
   if(compact)renderBet4funStatus();
   const tbody=$(key+"-rows");
   tbody.innerHTML=rows.map(x=>{
+   if(x.fromBet4funCost)return '<tr><td>'+escapeHtml(formatDate(x.date))+'</td><td><span class="g-status">Gasto Bet4fun</span> '+escapeHtml(x.title)+'</td><td class="amount-cell negative">'+escapeHtml(signedCurrency(x.amountCents))+'</td><td><a class="g-edit" href="/bet4fun/#gastos">Ver gastos</a></td></tr>';
    if(x.fromBet4fun)return '<tr><td>'+escapeHtml(formatDate(x.date))+'</td><td><span class="g-status">Bet4fun</span> '+escapeHtml(x.note)+'</td><td class="amount-cell">'+escapeHtml(signedCurrency(x.amountCents))+'</td><td>'+bet4funLink+(x.overlap?' '+bet4funDayButton(x):'')+'</td></tr>';
    const details=compact?"":'<td class="concept">'+(x.promo?renderPromoBrand(x.promo,true):x.source==="Cashback"?renderEntryCash(x):escapeHtml(x.title))+expenseLabel(x)+(x.discount?'<br><small>Precio original: '+escapeHtml(currency(x.discount.priceCents))+' · Tras descuento: '+escapeHtml(currency(x.discount.priceCents-x.amountCents))+'</small>'+(photoIdOk(x.discount.photo)?'<br><button type="button" class="g-edit g-discount-view-photo" data-view-discount-photo="'+escapeHtml(x.id)+'" aria-label="Ver foto de '+escapeHtml(x.title)+'">Ver foto</button>':""):"")+'</td><td>'+(savingsOnly(x)?'<span class="g-status">Ahorro</span>':x.status==="pending"?'<span class="g-status">Pendiente</span>':"Confirmado")+'</td>';
    const label=compact?"surebet del "+formatDate(x.date):x.title;
