@@ -20,7 +20,16 @@ const note = x => typeof x === "string" && x.length <= 300;
 const title = x => typeof x === "string" && x.trim().length > 0 && x.length <= 100;
 const discountOk = x => x.discount===undefined || Boolean(x.source==="Promociones" && x.status==="settled" && x.discount && typeof x.discount.cash==="boolean" && cents(x.discount.priceCents) && x.amountCents>0 && x.amountCents<=x.discount.priceCents && (x.discount.photo===undefined || photoIdOk(x.discount.photo)));
 const savingsOnly = x => x.discount?.cash===false;
-const entryOk = x => x && validId(x.id) && validDate(x.date) && sources.includes(x.source) && title(x.title) && note(x.note) && cents(x.amountCents) && x.amountCents !== 0 && ["settled","pending"].includes(x.status) && (x.promo===undefined||x.source==="Promociones"&&promoMetaOk(x.promo)) && discountOk(x) && (x.cashProvider===undefined||x.source==="Cashback"&&entryCashProviderOk(x.cashProvider));
+const currencyCodeOk = value => typeof value==="string" && /^[A-Z]{3}$/.test(value);
+const cashExpenseOk = x => x.cashExpense===undefined || Boolean(x.source==="Cashback" && validCashExpense(x.cashExpense));
+function validCashExpense(e){
+ if(!e||!currencyCodeOk(e.unit)||!Number.isFinite(e.original)||e.original<=0||e.original>1e8||
+   !validDate(e.date)||!cents(e.euroCents)||e.euroCents<0)return false;
+ if(e.unit==="EUR")return e.method==="eur"&&e.euroCents===Math.round(e.original*100);
+ if(e.method==="manual")return e.euroCents>0;
+ return e.method==="frankfurter"&&validDate(e.rateDate)&&e.rateDate<=e.date&&Number.isFinite(e.rate)&&e.rate>0&&e.euroCents===Math.round(e.original*e.rate*100);
+}
+const entryOk = x => x && validId(x.id) && validDate(x.date) && sources.includes(x.source) && title(x.title) && note(x.note) && cents(x.amountCents) && x.amountCents !== 0 && ["settled","pending"].includes(x.status) && (x.promo===undefined||x.source==="Promociones"&&promoMetaOk(x.promo)) && discountOk(x) && (x.cashProvider===undefined||x.source==="Cashback"&&entryCashProviderOk(x.cashProvider)) && cashExpenseOk(x);
 const productTypes = ["resale", "closet"];
 const cashbackNames = {igraal:"iGraal",widilo:"Widilo",bestprice:"BestPrice"};
 function entryCashProviderOk(p){
@@ -248,7 +257,7 @@ async function update(bucket,item,id){
 }
 function hydrate(){
  salesItems=state.sales.slice(); // Insertion order; dates still drive the separate accounting summary.
- entries=[...state.entries,...bet4funMovements().filter(x=>x.included),...salesItems.filter(x=>x.status==="sold"&&bookedOn(x)).map(x=>({id:"sale:"+x.id,date:bookedOn(x),monthOnly:!x.saleDate&&validMonth(x.accountDate),source:"Ventas",title:x.title,note:x.note,amountCents:saleProfit(x),status:"settled",fromSale:true}))].sort((a,b)=>b.date.localeCompare(a.date));
+ entries=[...state.entries.map(x=>x.cashExpense?{...x,grossCents:x.amountCents,amountCents:x.amountCents-x.cashExpense.euroCents}:x),...bet4funMovements().filter(x=>x.included),...salesItems.filter(x=>x.status==="sold"&&bookedOn(x)).map(x=>({id:"sale:"+x.id,date:bookedOn(x),monthOnly:!x.saleDate&&validMonth(x.accountDate),source:"Ventas",title:x.title,note:x.note,amountCents:saleProfit(x),status:"settled",fromSale:true}))].sort((a,b)=>b.date.localeCompare(a.date));
  render(); renderSales();
 }
 const confirmed = rows => rows.filter(x=>x.status!=="pending"&&!savingsOnly(x));
@@ -775,6 +784,14 @@ function setView(view,writeHash=false){
  window.scrollTo({top:0,behavior:"instant"});
 }
 
+function expenseLabel(entry){
+ const expense=entry.cashExpense;
+ if(!expense)return "";
+ const original=new Intl.NumberFormat("es-ES",{maximumFractionDigits:8}).format(expense.original)+" "+expense.unit;
+ const euroLabel=currency(expense.euroCents);
+ const fxLabel=expense.unit==="EUR"?"":expense.method==="manual"?" ("+euroLabel+", cargo real)":" (≈ "+euroLabel+")";
+ return '<br><small class="cash-expense-detail">'+escapeHtml("Bruto: "+currency(entry.grossCents)+" · Gasto: "+(expense.unit==="EUR"?euroLabel:original+fxLabel))+'</small>';
+}
 function renderCategoryViews(){
  for(const key of categoryKeys){
   const cfg=sectionViews[key],rows=entries.filter(x=>x.source===cfg.label&&x.date.startsWith(selectedMonth));
@@ -794,7 +811,7 @@ function renderCategoryViews(){
   const tbody=$(key+"-rows");
   tbody.innerHTML=rows.map(x=>{
    if(x.fromBet4fun)return '<tr><td>'+escapeHtml(formatDate(x.date))+'</td><td><span class="g-status">Bet4fun</span> '+escapeHtml(x.note)+'</td><td class="amount-cell">'+escapeHtml(signedCurrency(x.amountCents))+'</td><td>'+bet4funLink+(x.overlap?' '+bet4funDayButton(x):'')+'</td></tr>';
-   const details=compact?"":'<td class="concept">'+(x.promo?renderPromoBrand(x.promo,true):x.source==="Cashback"?renderEntryCash(x):escapeHtml(x.title))+(x.discount?'<br><small>Precio original: '+escapeHtml(currency(x.discount.priceCents))+' · Tras descuento: '+escapeHtml(currency(x.discount.priceCents-x.amountCents))+'</small>'+(photoIdOk(x.discount.photo)?'<br><button type="button" class="g-edit g-discount-view-photo" data-view-discount-photo="'+escapeHtml(x.id)+'" aria-label="Ver foto de '+escapeHtml(x.title)+'">Ver foto</button>':""):"")+'</td><td>'+(savingsOnly(x)?'<span class="g-status">Ahorro</span>':x.status==="pending"?'<span class="g-status">Pendiente</span>':"Confirmado")+'</td>';
+   const details=compact?"":'<td class="concept">'+(x.promo?renderPromoBrand(x.promo,true):x.source==="Cashback"?renderEntryCash(x):escapeHtml(x.title))+expenseLabel(x)+(x.discount?'<br><small>Precio original: '+escapeHtml(currency(x.discount.priceCents))+' · Tras descuento: '+escapeHtml(currency(x.discount.priceCents-x.amountCents))+'</small>'+(photoIdOk(x.discount.photo)?'<br><button type="button" class="g-edit g-discount-view-photo" data-view-discount-photo="'+escapeHtml(x.id)+'" aria-label="Ver foto de '+escapeHtml(x.title)+'">Ver foto</button>':""):"")+'</td><td>'+(savingsOnly(x)?'<span class="g-status">Ahorro</span>':x.status==="pending"?'<span class="g-status">Pendiente</span>':"Confirmado")+'</td>';
    const label=compact?"surebet del "+formatDate(x.date):x.title;
    return '<tr><td>'+escapeHtml(formatDate(x.date))+'</td>'+details+'<td>'+escapeHtml(x.note||"—")+'</td><td class="amount-cell">'+escapeHtml(currency(x.amountCents))+'</td><td><button type="button" class="g-edit" data-edit-entry="'+escapeHtml(x.id)+'" aria-label="Editar '+escapeHtml(label)+'">Editar</button> <button type="button" class="delete-row" data-category-delete="'+escapeHtml(x.id)+'" aria-label="Borrar '+escapeHtml(label)+'">×</button></td></tr>';
   }).join("")+held.map(x=>'<tr><td>'+escapeHtml(formatDate(x.date))+'</td><td><span class="g-status">Bet4fun</span> No sumado: ya hay un apunte manual ese día.</td><td class="amount-cell">'+escapeHtml(signedCurrency(x.amountCents))+'</td><td>'+bet4funDayButton(x)+'</td></tr>').join("");
@@ -971,6 +988,108 @@ document.addEventListener("error",event=>{
  if(event.target.matches?.(".entry-promo-logo img"))event.target.hidden=true;
 },true);
 
+const cashFxApi = "https://api.frankfurter.dev/v2/rate/";
+const cashFxCache = new Map();
+let cashFxTimer, cashFxVersion=0, cashFxSaved=null;
+const cashExpenseFields = document.createElement("section");
+cashExpenseFields.id="entry-cash-expense";
+cashExpenseFields.hidden=true;
+cashExpenseFields.innerHTML=`<label class="cash-expense-toggle"><input type="checkbox" name="hasCashExpense"> Añadir gasto</label>
+ <fieldset class="cash-expense-fields" hidden disabled><div class="cash-expense-grid">
+ <label>Importe del gasto<input type="number" step="any" min="0.00000001" max="100000000" name="cashExpenseAmount" inputmode="decimal" placeholder="Ej. 1"></label>
+ <label>Moneda<input type="text" name="cashExpenseUnit" value="EUR" list="cash-expense-units" minlength="3" maxlength="3" pattern="[A-Za-z]{3}" autocapitalize="characters" spellcheck="false" title="Código de tres letras, por ejemplo EUR o USD">
+ <datalist id="cash-expense-units"><option value="EUR" label="Euro"><option value="USD" label="Dólar estadounidense"><option value="GBP" label="Libra esterlina"><option value="CHF" label="Franco suizo"><option value="CAD"><option value="AUD"><option value="JPY"><option value="CNY"><option value="MXN"><option value="ARS"><option value="BRL"><option value="COP"><option value="CLP"><option value="PEN"></datalist></label></div>
+ <div class="cash-expense-fx" hidden><label>Fecha del gasto (opcional)<input type="date" name="cashExpenseDate"></label>
+ <details><summary>Usar el importe real cargado en euros</summary><label>Importe en euros<input type="number" name="cashExpenseReal" min="0.01" step="0.01" max="10000000" inputmode="decimal" placeholder="Solo si conoces el cargo exacto"></label></details></div>
+ <div id="cash-expense-preview" role="status" aria-live="polite"></div></fieldset>`;
+$("entry-amount-field").after(cashExpenseFields);
+const cashDeferred = document.createElement("style");
+cashDeferred.textContent=`#entry-cash-expense [hidden],#entry-cash-expense[hidden]{display:none!important}
+ #entry-cash-expense{padding:10px 12px;border:1px solid #dcd9ce;border-radius:8px;background:#f8f6ef;margin:3px 0}
+ #entry-cash-expense .cash-expense-toggle{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:650}
+ #entry-cash-expense .cash-expense-toggle input{width:auto;margin:0;accent-color:#386354}
+ .cash-expense-fields{border:0;margin:0;padding:8px 0 0;min-width:0}
+ .cash-expense-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
+ .cash-expense-fields label{min-width:0}.cash-expense-fields input{width:100%;min-width:0}
+ .cash-expense-fx{display:grid;gap:8px;margin-top:8px}.cash-expense-fx summary{cursor:pointer;color:#39594a;font-size:.86rem}
+ .cash-expense-fx details[open] label{margin-top:5px}
+ #cash-expense-preview{color:#315d49;font-weight:650;font-size:.86rem;margin-top:8px}
+ .cash-expense-detail{color:#52605a;white-space:normal}`;
+document.head.append(cashDeferred);
+$("cashback-confirmed").closest("article").querySelector("small").textContent="neto tras gastos este mes";
+$("cashback-pending").closest("article").querySelector("small").textContent="neto previsto tras gastos";
+
+function readCashExpense(f, fallbackDate){
+ const unit=f.cashExpenseUnit.value.trim().toUpperCase();
+ const original=f.cashExpenseAmount.valueAsNumber, date=unit==="EUR"?fallbackDate:f.cashExpenseDate.value||fallbackDate;
+ const manual=unit!=="EUR"&&f.cashExpenseReal.value!==""?Math.round(f.cashExpenseReal.valueAsNumber*100):null;
+ if(!currencyCodeOk(unit)||!Number.isFinite(original)||original<=0||original>1e8||!validDate(date)||
+   (manual!==null&&(!cents(manual)||manual<=0)))return null;
+ return {unit,original,date,manual};
+}
+async function convertCashExpense({unit,original,date,manual}, saved){
+ if(unit==="EUR")return {unit,original,date,euroCents:Math.round(original*100),method:"eur"};
+ if(manual!==null)return {unit,original,date,euroCents:manual,method:"manual"};
+ if(date>localDate(new Date()))throw Error("La fecha del gasto no puede ser futura para consultar el cambio.");
+ const key=unit+":"+date;
+ let row;
+ if(saved?.method==="frankfurter"&&saved.unit===unit&&saved.date===date){
+  row={rate:saved.rate,date:saved.rateDate};
+ }else{
+  if(!cashFxCache.has(key)){
+   const pending=(async()=>{
+    const response=await fetch(cashFxApi+unit+"/EUR?date="+date,{credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(8000)});
+    if(!response.ok)throw Error("No hay tipo de cambio disponible.");
+    const q=await response.json();
+    if(q.base!==unit||q.quote!=="EUR"||!validDate(q.date)||q.date>date||!Number.isFinite(q.rate)||q.rate<=0)throw Error("Tipo de cambio sin verificar.");
+    return q;
+   })().catch(error=>{cashFxCache.delete(key);throw error;});
+   cashFxCache.set(key,pending);
+  }
+  try{row=await cashFxCache.get(key);}catch{throw Error("No he podido convertir "+unit+". Indica el importe real en euros o inténtalo de nuevo.");}
+ }
+ return {unit,original,date,euroCents:Math.round(original*row.rate*100),rateDate:row.date,rate:row.rate,method:"frankfurter"};
+}
+function syncCashExpense(source){
+ const f=$("entry-form").elements, cash=source==="Cashback", enabled=cash&&f.hasCashExpense.checked;
+ const pane=cashExpenseFields.querySelector("fieldset");
+ cashExpenseFields.hidden=!cash;
+ f.hasCashExpense.disabled=!cash;
+ pane.hidden=pane.disabled=!enabled;
+ f.cashExpenseUnit.required=f.cashExpenseAmount.required=enabled;
+ const fx=f.cashExpenseUnit.value.trim().toUpperCase()!=="EUR";
+ pane.querySelector(".cash-expense-fx").hidden=!fx;
+ f.cashExpenseDate.disabled=f.cashExpenseReal.disabled=!enabled||!fx;
+ f.cashExpenseDate.max=localDate(new Date());
+ clearTimeout(cashFxTimer);
+ const stamp=++cashFxVersion;
+ const preview=$("cash-expense-preview");
+ preview.textContent="";
+ if(!enabled)return;
+ const draft=readCashExpense(f,f.date.value);
+ if(!draft)return;
+ const gross=Math.round(f.amount.valueAsNumber*100);
+ cashFxTimer=setTimeout(async()=>{
+  if(draft.unit!=="EUR"&&draft.manual===null)preview.textContent="Consultando el cambio…";
+  try{
+   const expense=await convertCashExpense(draft,cashFxSaved);
+   if(stamp!==cashFxVersion)return;
+   if(!validCashExpense(expense))throw Error("Revisa el importe del gasto.");
+   preview.replaceChildren(document.createTextNode("Gasto: "+(expense.method==="frankfurter"?"≈ ":"")+currency(expense.euroCents)+(Number.isFinite(gross)?" · Cashback neto: "+currency(gross-expense.euroCents):"")));
+   if(expense.rateDate){
+    const sourceLink=document.createElement("a");
+    sourceLink.href="https://frankfurter.dev/"; sourceLink.target="_blank"; sourceLink.rel="noopener noreferrer"; sourceLink.textContent="Frankfurter";
+    const line=document.createElement("small");line.style.display="block";line.append("Cambio de referencia del "+formatDate(expense.rateDate)+" · ",sourceLink);
+    preview.append(line);
+   }
+  }catch(e){if(stamp===cashFxVersion)preview.textContent=e.message;}
+ },250);
+}
+$("entry-form").addEventListener("input",event=>{
+ if(["hasCashExpense","cashExpenseAmount","cashExpenseUnit","cashExpenseDate","cashExpenseReal","date","amount"].includes(event.target.name)){
+  syncCashExpense(entryScope||$("entry-form").elements.source.value);
+ }
+});
 function syncEntryFields(){
  const f=$("entry-form").elements;
  const source=entryScope||f.source.value, compact=source==="Surebets", promo=source==="Promociones"&&!entryDiscount, manual=!compact&&(!promo||promoSelection===null);
@@ -987,6 +1106,10 @@ function syncEntryFields(){
  cashOther.hidden=f.cashProviderOther.disabled=!(cash&&platform==="other");
  f.cashProviderOther.required=cash&&platform==="other";
  for(const radio of f.cashProvider)radio.required=cash&&entryEdit?.source!=="Cashback";
+ const amountLabel=$("entry-amount-field");
+ amountLabel.firstChild.textContent=cash?"Cashback bruto ":"Resultado neto ";
+ amountLabel.querySelector(".label-muted").textContent=cash?"en euros, antes de restar gastos":"en euros, admite pérdidas";
+ syncCashExpense(source);
  $("entry-title-field").hidden=!manual;
  $("entry-title-label").textContent=entryDiscount?"Tienda y producto":source==="Cashback"?"Compra o concepto (opcional)":"Concepto";
  f.title.placeholder=entryDiscount?"Ej. Amazon · Mochila":source==="Cashback"?"Ej. Sports Direct":"Ej. Surebet fútbol, venta de zapatillas…";
@@ -1051,6 +1174,17 @@ $("entry-discount-photo-clear").addEventListener("click",()=>{
 function openModal(id=null,section="",discount=false){
  if(busy)return;
  const form=$("entry-form");form.reset();resetDiscountPhoto();entryEdit=typeof id==="string"?state.entries.find(x=>x.id===id)||null:null;
+ cashFxSaved=entryEdit?.cashExpense||null;
+ const cashDetails=cashExpenseFields.querySelector("details");
+ cashDetails.open=cashFxSaved?.method==="manual";
+ if(cashFxSaved){
+  const f=form.elements;
+  f.hasCashExpense.checked=true;
+  f.cashExpenseAmount.value=cashFxSaved.original;
+  f.cashExpenseUnit.value=cashFxSaved.unit;
+  if(cashFxSaved.unit!=="EUR")f.cashExpenseDate.value=cashFxSaved.date;
+  if(cashFxSaved.method==="manual")f.cashExpenseReal.value=cashFxSaved.euroCents/100;
+ }
  const cfg=categoryKeys.includes(section)?sectionViews[section]:null;
  entryDiscount=discount||Boolean(entryEdit?.discount);
   entryScope=entryDiscount?"Promociones":cfg?.label||"";
@@ -1074,7 +1208,7 @@ function openModal(id=null,section="",discount=false){
  const source=syncEntryFields();hide("form-error");show("modal");
  (entryDiscount?form.elements.title:source==="Surebets"?form.elements.amount:source==="Promociones"?$("entry-promo-selection"):source==="Cashback"?($("entry-cashback-fields").querySelector("input:checked")||form.elements.cashProvider[0]):form.elements.title).focus();
 }
-function closeModal(force=false) { if(busy&&force!==true)return; hide("modal");resetDiscountPhoto(); }
+function closeModal(force=false) { if(busy&&force!==true)return; hide("modal");resetDiscountPhoto();clearTimeout(cashFxTimer);cashFxVersion++; }
 $("modal-close").addEventListener("click", closeModal); $("cancel-entry").addEventListener("click", closeModal); $("modal-close-bg").addEventListener("click", closeModal);
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") { closeModal(); closeSaleModal(); } });
 $("entry-form").addEventListener("submit", async (event) => {
@@ -1095,12 +1229,18 @@ $("entry-form").addEventListener("submit", async (event) => {
   const status=entryDiscount?"settled":compact?(entryEdit?.source==="Surebets"?entryEdit.status:"settled"):String(form.get("status"));
   const note=String(form.get("note")||"").trim();
   if (!sources.includes(source) || !cents(amountCents) || amountCents === 0 || !title || !validDate(date)) return;
+  const hasExpense=source==="Cashback"&&element.elements.hasCashExpense.checked;
+  const expenseDraft=hasExpense?readCashExpense(element.elements,date):null;
+  if(hasExpense&&(!expenseDraft||amountCents<0)){$("form-error").textContent="Revisa el cashback, el importe y la moneda del gasto.";show("form-error");return;}
   if(!user||!client)return;
   const uid=user.id, marker=epoch, file=amounts?discountDraftFile:null, oldPhoto=entryEdit?.discount?.photo;
   let photo=discountPhotoRemoved?undefined:oldPhoto;
   busy = true; hide("form-error"); $("entry-discount-photo").disabled=true; $("entry-discount-photo-clear").disabled=true; $("save-entry").disabled = true; $("save-entry").textContent = "Guardando…";
   try {
     const id=entryEdit?.id||crypto.randomUUID();
+    const cashExpense=expenseDraft?await convertCashExpense(expenseDraft,cashFxSaved):null;
+    if(cashExpense&&!validCashExpense(cashExpense))throw Error("Revisa el importe del gasto.");
+    if(marker!==epoch||user?.id!==uid)return;
     if(file){
      const blob=await compressSalePhoto(file);
      if(marker!==epoch||user?.id!==uid)return;
@@ -1111,7 +1251,7 @@ $("entry-form").addEventListener("submit", async (event) => {
     }
     if(marker!==epoch||user?.id!==uid)return;
     selectedMonth=date.slice(0,7); activeSource="Todos";
-    await update("entries",{id,date,source,title,amountCents,note:note.slice(0,300),status,...(promo?{promo}:{}),...(cashProvider?{cashProvider}:{}),...(amounts?{discount:{priceCents:amounts.price,cash:element.elements.discountCash.checked,...(photo?{photo}:{})}}:{})},id);
+    await update("entries",{id,date,source,title,amountCents,note:note.slice(0,300),status,...(promo?{promo}:{}),...(cashProvider?{cashProvider}:{}),...(cashExpense?{cashExpense}:{}),...(amounts?{discount:{priceCents:amounts.price,cash:element.elements.discountCash.checked,...(photo?{photo}:{})}}:{})},id);
     if(marker!==epoch||user?.id!==uid)return;
     closeModal(true); element.reset(); toast(amounts?"Descuento guardado.":"Movimiento guardado.");
     if(photo!==oldPhoto)cleanupDiscountPhoto(uid,oldPhoto);
@@ -1490,3 +1630,4 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("order-m
 
 setupPurchaseShopPickers();
 void bootAuth().catch(()=>gate("No se pudo comprobar el acceso. Recarga la página."));
+
