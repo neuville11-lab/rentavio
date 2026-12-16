@@ -11,12 +11,13 @@ registerCardStyles.textContent += `
 .quick-result-buttons button[aria-pressed=true][data-quick-outcome=lost]{background:#fce7e5;border-color:#9c4a43;color:#852d25}
 .quick-result-buttons button[aria-pressed=true][data-quick-outcome=void]{background:#eaece8;border-color:#617168;color:#38463e}
 .quick-result-buttons button:disabled{cursor:wait;opacity:.7}
-.quick-result-meta{display:grid;gap:4px;margin:9px 0 6px;padding:7px 8px;border:1px solid #e3dfd3;border-radius:6px;background:#faf9f2;color:#435249;font:600 11px/1.35 'DM Sans',sans-serif;min-width:0}
-.quick-result-date{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
-.quick-result-date input{width:auto;max-width:100%;min-width:0;min-height:31px;border:1px solid #d5d9d3;border-radius:5px;padding:3px 4px;color:#25332a;background:#fffdf8;font:inherit}
-.quick-result-feedback{overflow-wrap:anywhere}
-.quick-result-feedback[data-error]{color:#8f2f25}
-@media(max-width:760px){.full-list .leg-line .quick-result-buttons{grid-row:3;grid-column:1/-1}.quick-result-buttons button{min-height:44px}.quick-result-date input{min-height:40px}}
+.quick-date-dialog{border:1px solid #d5d9d3;border-radius:12px;padding:20px;width:min(420px,calc(100% - 24px));max-width:none;color:#24322c;background:#fffdf8}
+.quick-date-dialog::backdrop{background:#15221eb3}
+.quick-date-dialog form{display:grid;gap:8px}
+.quick-date-dialog :is(h3,p){margin:0;overflow-wrap:anywhere}
+.quick-date-dialog input{width:100%;max-width:100%;min-height:44px}
+.quick-date-dialog .form-actions{flex-wrap:wrap}
+@media(max-width:760px){.full-list .leg-line .quick-result-buttons{grid-row:3;grid-column:1/-1}.quick-result-buttons button{min-height:44px}}
 `;
 document.head.append(registerCardStyles);
 const $ = s => document.querySelector(s);
@@ -363,54 +364,47 @@ function quickButtons(bet, leg, index) {
   const draft = getQuickDraft(bet);
   return `<div class="quick-result-buttons" role="group" aria-label="Resultado de ${escapeHtml(leg.bookmaker)}, selección ${index + 1}">${Object.entries(quickLabels).map(([outcome, label]) => `<button type="button" data-quick-outcome="${outcome}" data-quick-leg="${index}" aria-pressed="${draft.outcomes[index] === outcome}" aria-label="${label}: ${escapeHtml(leg.bookmaker)}, selección ${index + 1}">${label}</button>`).join('')}</div>`;
 }
-function quickFeedback(draft) {
-  const marked = draft.outcomes.filter(validQuickOutcome).length;
-  if (draft.error) return draft.error;
-  if (draft.saving) return 'Guardando resultado…';
-  if (!marked) return 'Marca el resultado en cada casa. Se guarda al completar todas.';
-  if (marked < draft.outcomes.length) return `${marked} de ${draft.outcomes.length} marcadas. Aún no se ha guardado.`;
-  return dateKey(draft.date) ? 'Pulsa una selección para volver a intentar guardar.' : 'Indica la fecha de finalización para guardar.';
-}
-function quickMeta(bet) {
-  const draft = getQuickDraft(bet);
-  return `<div class="quick-result-meta"><label class="quick-result-date">Fecha de finalización<input type="date" data-quick-date max="${madridDay(new Date().toISOString())}" value="${draft.date}"></label><span class="quick-result-feedback" role="status"${draft.error ? ' data-error' : ''}>${escapeHtml(quickFeedback(draft))}</span></div>`;
-}
 function paintQuickResult(row, draft) {
   row.querySelectorAll('[data-quick-outcome]').forEach(button => {
     button.setAttribute('aria-pressed', String(draft.outcomes[Number(button.dataset.quickLeg)] === button.dataset.quickOutcome));
     button.disabled = draft.saving;
   });
-  const date = row.querySelector('[data-quick-date]');
-  if (date) date.disabled = draft.saving;
-  const feedback = row.querySelector('.quick-result-feedback');
-  if (feedback) {
-    feedback.textContent = quickFeedback(draft);
-    feedback.toggleAttribute('data-error', Boolean(draft.error));
-  }
+}
+function askQuickResultDate(bet, draft, row) {
+  if (document.querySelector('.quick-date-dialog[open]')) return;
+  const dialog = document.createElement('dialog');
+  dialog.className = 'quick-date-dialog';
+  dialog.setAttribute('aria-labelledby', 'quick-date-title');
+  const today = madridDay(new Date().toISOString());
+  dialog.innerHTML = `<form><h3 id="quick-date-title">¿Cuándo terminó el evento?</h3><p>${escapeHtml(bet.event)}</p><label for="quick-date-value">Día en que terminó</label><input id="quick-date-value" type="date" max="${today}" required autofocus><div class="form-actions"><button type="button" class="secondary-button">Cancelar</button><button type="submit" class="primary-button">Guardar resultado</button></div></form>`;
+  dialog.addEventListener('close', () => dialog.remove(), {once:true});
+  dialog.querySelector('[type=button]').addEventListener('click', () => dialog.close());
+  dialog.querySelector('form').addEventListener('submit', event => {
+    event.preventDefault();
+    const date = dateKey(dialog.querySelector('input').value);
+    if (!date || date > today) return;
+    draft.date = date;
+    dialog.close();
+    void saveQuickResult(bet, draft, row);
+  });
+  document.body.append(dialog);
+  dialog.showModal();
 }
 function updateQuickResult(event) {
-  const target = event.type === 'change' ? event.target.closest('[data-quick-date]') : event.target.closest('[data-quick-outcome]');
+  const target = event.target.closest('[data-quick-outcome]');
   const row = target?.closest('[data-quick-bet]');
   if (!row) return;
   const bet = bets.find(item => String(item.id) === row.dataset.quickBet);
   if (!bet || !openBet(bet)) return;
   const draft = getQuickDraft(bet);
   if (draft.saving) return;
-  draft.error = '';
-  if (event.type === 'change') {
-    draft.date = dateKey(target.value) || '';
-  } else {
-    const index = Number(target.dataset.quickLeg);
-    if (!Number.isInteger(index) || index < 0 || index >= draft.outcomes.length || !validQuickOutcome(target.dataset.quickOutcome)) return;
-    draft.outcomes[index] = target.dataset.quickOutcome;
-    draft.date = dateKey(row.querySelector('[data-quick-date]')?.value) || '';
-  }
+  const index = Number(target.dataset.quickLeg);
+  if (!Number.isInteger(index) || index < 0 || index >= draft.outcomes.length || !validQuickOutcome(target.dataset.quickOutcome)) return;
+  draft.outcomes[index] = target.dataset.quickOutcome;
   paintQuickResult(row, draft);
   if (!draft.outcomes.every(validQuickOutcome)) return;
-  const dateInput = row.querySelector('[data-quick-date]');
-  if (!draft.date || !dateInput?.validity.valid || draft.date > madridDay(new Date().toISOString())) {
-    if (draft.date) { draft.error = 'La fecha de finalización no puede ser futura.'; paintQuickResult(row, draft); }
-    if (event.type === 'click') dateInput?.focus();
+  if (!dateKey(draft.date)) {
+    askQuickResultDate(bet, draft, row);
     return;
   }
   void saveQuickResult(bet, draft, row);
@@ -441,9 +435,12 @@ async function saveQuickResult(bet, draft, row) {
     if (updatedIndex >= 0) {
       bets[updatedIndex] = bet;
       draft.saving = false;
-      draft.error = 'No se pudo guardar. Pulsa de nuevo un resultado para reintentar.';
       localStorage.setItem(owner ? `${STORAGE_KEY}:${owner}` : STORAGE_KEY, JSON.stringify(bets));
       updateDashboard();
+      const toast = $('#toast');
+      toast.textContent = 'No se pudo guardar. Pulsa de nuevo un resultado para reintentar.';
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3500);
     }
   }
 }
@@ -490,7 +487,7 @@ function rowMarkup(bet, quick = false, canReopen = false) {
   const cash = totalStake(bet);
   const net = openBet(bet) ? potential(bet) : bet.actualProfit;
   const amount = bonus ? `<span class="amount-note">Freebet ${money(bonus)}</span><small>${money(cash)} en efectivo</small>` : money(cash);
-  return `<tr${quick ? ` data-quick-bet="${escapeHtml(bet.id)}"` : ''} class="bet-row ${isDue ? 'due-row' : ''}"><td data-label="Evento"><div class="bet-title">${escapeHtml(bet.event)}</div><div class="bet-sub">${bet.player ? `${escapeHtml(bet.player)} · ` : ''}<span class="sport-label"><span aria-hidden="true">${sportEmoji(bet.sport)}</span> ${escapeHtml(bet.sport)}</span> · ${shortDate(bet.eventAt)}</div><div class="bet-row-tools">${capture}${editButton}${noteButton}${reopenButton}${deleteButton}</div></td><td data-label="Tipo"><span class="type-chip ${bonus ? 'free' : ''}">${escapeHtml(hasFreebetLeg(bet) ? 'Surebet con freebet' : bet.type)}</span>${expectedMarkup}</td><td data-label="Casas y selecciones"><div class="legs-cell">${legsMarkup(bet, quick)}</div>${quick ? quickMeta(bet) : ''}${reviewActions(bet)}</td><td class="amount" data-label="Importe jugado">${amount}</td><td class="bet-net ${betProfitTone(net)}" data-label="${openBet(bet) ? 'Beneficio potencial' : 'Resultado neto'}">${net > 0 ? '+' : ''}${money(net)}</td><td data-label="Estado">${statusMarkup(bet)}</td></tr>`;
+  return `<tr${quick ? ` data-quick-bet="${escapeHtml(bet.id)}"` : ''} class="bet-row ${isDue ? 'due-row' : ''}"><td data-label="Evento"><div class="bet-title">${escapeHtml(bet.event)}</div><div class="bet-sub">${bet.player ? `${escapeHtml(bet.player)} · ` : ''}<span class="sport-label"><span aria-hidden="true">${sportEmoji(bet.sport)}</span> ${escapeHtml(bet.sport)}</span> · ${shortDate(bet.eventAt)}</div><div class="bet-row-tools">${capture}${editButton}${noteButton}${reopenButton}${deleteButton}</div></td><td data-label="Tipo"><span class="type-chip ${bonus ? 'free' : ''}">${escapeHtml(hasFreebetLeg(bet) ? 'Surebet con freebet' : bet.type)}</span>${expectedMarkup}</td><td data-label="Casas y selecciones"><div class="legs-cell">${legsMarkup(bet, quick)}</div>${hasRegisteredResult(bet) ? '<small class="analysis-summary">Resultado registrado</small>' : ''}</td><td class="amount" data-label="Importe jugado">${amount}</td><td class="bet-net ${betProfitTone(net)}" data-label="${openBet(bet) ? 'Beneficio potencial' : 'Resultado neto'}">${net > 0 ? '+' : ''}${money(net)}</td><td data-label="Estado">${statusMarkup(bet)}</td></tr>`;
 }
 function bindBetActions() {
   $$('[data-review]').forEach(button => button.addEventListener('click', () => settleBet(button.dataset.id, button.dataset.review)));
@@ -1796,7 +1793,6 @@ $('#bet-form').addEventListener('submit', async e => {
 
 $('#filter-type').addEventListener('change', renderRows);
 $('#all-rows').addEventListener('click', updateQuickResult);
-$('#all-rows').addEventListener('change', updateQuickResult);
 $('#finished-rows').addEventListener('click', event => {
   const button = event.target.closest('[data-reopen-bet]');
   if (button) void reopenBet(button);
