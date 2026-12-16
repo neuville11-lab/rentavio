@@ -997,8 +997,8 @@ cashExpenseFields.hidden=true;
 cashExpenseFields.innerHTML=`<label class="cash-expense-toggle"><input type="checkbox" name="hasCashExpense"> Añadir gasto</label>
  <fieldset class="cash-expense-fields" hidden disabled><div class="cash-expense-grid">
  <label>Importe del gasto<input type="number" step="any" min="0.00000001" max="100000000" name="cashExpenseAmount" inputmode="decimal" placeholder="Ej. 1"></label>
- <label>Moneda<input type="text" name="cashExpenseUnit" value="EUR" list="cash-expense-units" minlength="3" maxlength="3" pattern="[A-Za-z]{3}" autocapitalize="characters" spellcheck="false" title="Código de tres letras, por ejemplo EUR o USD">
- <datalist id="cash-expense-units"><option value="EUR" label="Euro"><option value="USD" label="Dólar estadounidense"><option value="GBP" label="Libra esterlina"><option value="CHF" label="Franco suizo"><option value="CAD"><option value="AUD"><option value="JPY"><option value="CNY"><option value="MXN"><option value="ARS"><option value="BRL"><option value="COP"><option value="CLP"><option value="PEN"></datalist></label></div>
+ <label>Moneda<select name="cashExpensePicker"><option value="EUR">Euro (EUR)</option><option value="USD">Dólar estadounidense (USD)</option><option value="GBP">Libra esterlina (GBP)</option><option value="CHF">Franco suizo (CHF)</option><option value="CAD">Dólar canadiense (CAD)</option><option value="AUD">Dólar australiano (AUD)</option><option value="JPY">Yen (JPY)</option><option value="MXN">Peso mexicano (MXN)</option><option value="other">Otra moneda</option></select></label></div>
+ <label class="cash-expense-other" hidden>Código de moneda<input type="text" name="cashExpenseUnit" minlength="3" maxlength="3" pattern="[A-Za-z]{3}" autocapitalize="characters" spellcheck="false" placeholder="Ej. BRL" title="Código de tres letras, por ejemplo BRL"></label>
  <div class="cash-expense-fx" hidden><label>Fecha del gasto (opcional)<input type="date" name="cashExpenseDate"></label>
  <details><summary>Usar el importe real cargado en euros</summary><label>Importe en euros<input type="number" name="cashExpenseReal" min="0.01" step="0.01" max="10000000" inputmode="decimal" placeholder="Solo si conoces el cargo exacto"></label></details></div>
  <div id="cash-expense-preview" role="status" aria-live="polite"></div></fieldset>`;
@@ -1010,7 +1010,7 @@ cashDeferred.textContent=`#entry-cash-expense [hidden],#entry-cash-expense[hidde
  #entry-cash-expense .cash-expense-toggle input{width:auto;margin:0;accent-color:#386354}
  .cash-expense-fields{border:0;margin:0;padding:8px 0 0;min-width:0}
  .cash-expense-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
- .cash-expense-fields label{min-width:0}.cash-expense-fields input{width:100%;min-width:0}
+ .cash-expense-fields label{min-width:0}.cash-expense-fields :is(input,select){width:100%;min-width:0}.cash-expense-other{margin-top:8px}
  .cash-expense-fx{display:grid;gap:8px;margin-top:8px}.cash-expense-fx summary{cursor:pointer;color:#39594a;font-size:.86rem}
  .cash-expense-fx details[open] label{margin-top:5px}
  #cash-expense-preview{color:#315d49;font-weight:650;font-size:.86rem;margin-top:8px}
@@ -1019,8 +1019,9 @@ document.head.append(cashDeferred);
 $("cashback-confirmed").closest("article").querySelector("small").textContent="neto tras gastos este mes";
 $("cashback-pending").closest("article").querySelector("small").textContent="neto previsto tras gastos";
 
+const selectedCashUnit = f => f.cashExpensePicker.value==="other"?f.cashExpenseUnit.value.trim().toUpperCase():f.cashExpensePicker.value;
 function readCashExpense(f, fallbackDate){
- const unit=f.cashExpenseUnit.value.trim().toUpperCase();
+ const unit=selectedCashUnit(f);
  const original=f.cashExpenseAmount.valueAsNumber, date=unit==="EUR"?fallbackDate:f.cashExpenseDate.value||fallbackDate;
  const manual=unit!=="EUR"&&f.cashExpenseReal.value!==""?Math.round(f.cashExpenseReal.valueAsNumber*100):null;
  if(!currencyCodeOk(unit)||!Number.isFinite(original)||original<=0||original>1e8||!validDate(date)||
@@ -1057,7 +1058,11 @@ function syncCashExpense(source){
  f.hasCashExpense.disabled=!cash;
  pane.hidden=pane.disabled=!enabled;
  f.cashExpenseUnit.required=f.cashExpenseAmount.required=enabled;
- const fx=f.cashExpenseUnit.value.trim().toUpperCase()!=="EUR";
+ const other=f.cashExpensePicker.value==="other";
+ pane.querySelector(".cash-expense-other").hidden=!other;
+ f.cashExpenseUnit.disabled=!enabled||!other;
+ f.cashExpenseUnit.required=enabled&&other;
+ const fx=selectedCashUnit(f)!=="EUR";
  pane.querySelector(".cash-expense-fx").hidden=!fx;
  f.cashExpenseDate.disabled=f.cashExpenseReal.disabled=!enabled||!fx;
  f.cashExpenseDate.max=localDate(new Date());
@@ -1086,7 +1091,7 @@ function syncCashExpense(source){
  },250);
 }
 $("entry-form").addEventListener("input",event=>{
- if(["hasCashExpense","cashExpenseAmount","cashExpenseUnit","cashExpenseDate","cashExpenseReal","date","amount"].includes(event.target.name)){
+ if(["hasCashExpense","cashExpenseAmount","cashExpenseUnit","cashExpensePicker","cashExpenseDate","cashExpenseReal","date","amount"].includes(event.target.name)){
   syncCashExpense(entryScope||$("entry-form").elements.source.value);
  }
 });
@@ -1181,7 +1186,9 @@ function openModal(id=null,section="",discount=false){
   const f=form.elements;
   f.hasCashExpense.checked=true;
   f.cashExpenseAmount.value=cashFxSaved.original;
-  f.cashExpenseUnit.value=cashFxSaved.unit;
+  const known=[...f.cashExpensePicker.options].some(o=>o.value===cashFxSaved.unit);
+  f.cashExpensePicker.value=known?cashFxSaved.unit:"other";
+  if(!known)f.cashExpenseUnit.value=cashFxSaved.unit;
   if(cashFxSaved.unit!=="EUR")f.cashExpenseDate.value=cashFxSaved.date;
   if(cashFxSaved.method==="manual")f.cashExpenseReal.value=cashFxSaved.euroCents/100;
  }
