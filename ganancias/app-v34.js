@@ -613,10 +613,11 @@ function dailyBreakdownItems(rows){
  });
 }
 function renderDayBreakdown(day, rows){
- const panel=$("daily-breakdown"), body=$("daily-breakdown-body");
+ const panel=$("daily-breakdown"), body=$("daily-breakdown-body"), chart=$("day-source-chart");
  panel.hidden=!day;
- if(!day){body.replaceChildren();return;}
+ if(!day){body.replaceChildren();chart.replaceChildren();return;}
  $("daily-breakdown-title").textContent="Desglose del "+formatDate(day);
+ chart.innerHTML=renderSourceShares(rows)||'<p class="g-share-empty">No hay saldo neto por origen para este día.</p>';
  const items=dailyBreakdownItems(rows);
  const gains=items.filter(x=>x.amountCents>0).sort((a,b)=>b.amountCents-a.amountCents);
  const costs=items.filter(x=>x.amountCents<0).sort((a,b)=>a.amountCents-b.amountCents);
@@ -739,15 +740,31 @@ function renderChart() {
   $("chart-total").textContent = currency(totals.reduce((sum, amount) => sum + amount, 0));
 }
 
-function renderSources(rows) {
-  const amounts = Object.fromEntries(sources.map((source) => [source, rows.filter((entry) => entry.source === source).reduce((sum, entry) => sum + entry.amountCents, 0)]));
-  const active = sources.filter((source) => amounts[source] !== 0);
-  const total = active.reduce((n,k)=>n+Math.abs(amounts[k]),0);
-  $("source-list").innerHTML = active.map((source) => {
-    const percent = total ? Math.round(Math.abs(amounts[source]) / total * 100) : 0;
-    return `<div class="source-row"><span class="source-name"><i style="background:${colors[source]}"></i>${escapeHtml(source === "Ventas" ? "Ventas online" : source)}</span><span class="source-track"><span class="source-fill" style="display:block;width:${percent}%;background:${colors[source]}"></span></span><span class="source-amount">${escapeHtml(currency(amounts[source]))}</span></div>`;
+const sourcePercent=new Intl.NumberFormat("es-ES",{style:"percent",maximumFractionDigits:1});
+function renderSourceShares(rows) {
+  const net=new Map(sources.map(source=>[source,0]));
+  for(const entry of confirmed(rows)){
+    if(net.has(entry.source))net.set(entry.source,net.get(entry.source)+entry.amountCents);
+  }
+  const pools=[
+    {label:"Ganancias netas por origen",kind:"gain",items:[...net].filter(([,n])=>n>0)},
+    {label:"Pérdidas netas por origen",kind:"loss",items:[...net].filter(([,n])=>n<0)}
+  ];
+  return pools.filter(pool=>pool.items.length).map(({label,kind,items})=>{
+    items.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+    const total=items.reduce((sum,[,n])=>sum+Math.abs(n),0);
+    return `<section class="g-share-group g-share-${kind}" aria-label="${label}"><div class="g-share-group-head"><p>${label}</p><strong>${signedCurrency(kind==="gain"?total:-total)}</strong></div><ul class="g-share-list">${items.map(([source,amount])=>{
+      const share=Math.abs(amount)/total;
+      const name=source==="Ventas"?"Ventas online":source;
+      const percent=sourcePercent.format(share);
+      return `<li class="g-share-row"><span class="g-share-name"><i aria-hidden="true" style="background:${colors[source]}"></i>${escapeHtml(name)}</span><strong class="g-share-percent">${percent}</strong><span class="g-share-amount">${signedCurrency(amount)}</span><span class="g-share-track" aria-hidden="true"><span style="width:${(share*100).toFixed(4)}%;background:${colors[source]}"></span></span></li>`;
+    }).join("")}</ul></section>`;
   }).join("");
-  if (active.length) { show("source-list"); hide("source-empty"); } else { hide("source-list"); show("source-empty"); }
+}
+function renderSources(rows) {
+  const markup=renderSourceShares(rows);
+  $("source-list").innerHTML=markup;
+  if(markup){show("source-list");hide("source-empty");} else {hide("source-list");show("source-empty");}
 }
 
 function renderRows(rows) {

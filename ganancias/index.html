@@ -209,6 +209,25 @@
 .g-breakdown-col li div{overflow-wrap:anywhere;min-width:0}
 .g-breakdown-col li b{font-weight:620;color:#28392f}.g-breakdown-col li small{display:block;color:#546459}
 @media(max-width:620px){.g-breakdown-body{grid-template-columns:minmax(0,1fr)}}
+
+.g-share{display:grid;gap:12px;min-width:0}
+.g-share-day{margin-top:16px;padding-top:16px;border-top:1px solid #dcd5c6}
+.g-share-day h4{margin:0 0 4px;font-size:1rem}
+.g-share-day .g-share-note,.g-share-empty{margin:0 0 12px;color:#625b50;font-size:.82rem}
+.g-share-group{min-width:0}
+.g-share-group+.g-share-group{padding-top:12px;border-top:1px solid #dcd5c6}
+.g-share-group-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.82rem}
+.g-share-group-head p{margin:0;color:#625b50;font-weight:600}
+.g-share-group-head strong{white-space:nowrap;color:#26624b}
+.g-share-loss .g-share-group-head strong{color:#953d38}
+.g-share-list{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:10px}
+.g-share-row{display:grid;grid-template-columns:minmax(0,1fr) max-content max-content;gap:5px 10px;align-items:baseline;font-variant-numeric:tabular-nums;font-size:.85rem}
+.g-share-name{display:flex;align-items:baseline;gap:7px;min-width:0;overflow-wrap:anywhere}
+.g-share-name i{width:7px;height:7px;border-radius:50%;flex:none;align-self:center}
+.g-share-percent{font-weight:750;color:#202633;white-space:nowrap}
+.g-share-amount{white-space:nowrap;color:#514b42;text-align:right}
+.g-share-track{display:block;grid-column:1/-1;height:6px;background:#e8e1d3;border-radius:999px;overflow:hidden}
+.g-share-track>span{display:block;height:100%;border-radius:999px}
 </style>
 </head>
 <body data-rv="ganancias">
@@ -256,11 +275,12 @@
           <section id="daily-breakdown" class="g-breakdown" aria-labelledby="daily-breakdown-title" hidden>
             <h4 id="daily-breakdown-title">Desglose del día</h4>
             <div class="g-breakdown-body" id="daily-breakdown-body"></div>
+            <section class="g-share-day" aria-labelledby="day-source-title"><h4 id="day-source-title">De dónde viene el balance del día</h4><p class="g-share-note">Porcentaje dentro de las ganancias o pérdidas netas, después de gastos.</p><div id="day-source-chart" class="g-share"></div></section>
           </section>
         </section>
         <section class="visual-grid">
           <article class="panel trend-panel"><div class="panel-head"><div><h3>Tu balance, mes a mes</h3><p>Seis meses de progreso</p></div><span class="panel-badge">EVOLUCIÓN</span></div><p id="pending-amount" class="gain-pending" aria-live="polite"></p><div id="chart" class="chart"></div><div class="chart-bottom"><span><i class="legend-dot"></i> Ganancias registradas</span><span id="chart-total">—</span></div></article>
-          <article class="panel source-panel"><div class="panel-head"><div><h3>De dónde viene</h3><p>Reparto de tus ingresos</p></div><span class="ring-symbol">◌</span></div><div id="source-list" class="source-list"></div><div id="source-empty" class="source-empty hidden">Aquí aparecerán tus fuentes<br>cuando anotes una ganancia.</div></article>
+          <article class="panel source-panel"><div class="panel-head"><div><h3>De dónde viene</h3><p>Porcentaje dentro de las ganancias o pérdidas netas, después de gastos.</p></div><span class="ring-symbol">◌</span></div><div id="source-list" class="g-share"></div><div id="source-empty" class="source-empty hidden">Sin saldo neto por origen este mes.</div></article>
         </section>
         <section id="movimientos" class="panel records-panel" hidden><div class="records-head"><div><h3>Tus movimientos</h3><p id="records-subtitle">Un vistazo a lo que has sumado.</p></div><div class="record-actions"><label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Buscar…" aria-label="Buscar movimientos"></label><button id="export" type="button" class="export-button" title="Exportar CSV" aria-label="Exportar movimientos a CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>CSV</span></button></div></div>
           <div id="filter-pills" class="filter-pills" aria-label="Filtrar por origen"></div>
@@ -503,6 +523,6 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
 
-<script defer src="./app-v34.js?v=cashback-logos-4"></script>
+<script defer src="./app-v34.js?v=origen-porcentajes-1"></script>
 </body>
 </html>
