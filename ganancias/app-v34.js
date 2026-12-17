@@ -753,12 +753,19 @@ function renderSourceShares(rows) {
   return pools.filter(pool=>pool.items.length).map(({label,kind,items})=>{
     items.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
     const total=items.reduce((sum,[,n])=>sum+Math.abs(n),0);
-    return `<section class="g-share-group g-share-${kind}" aria-label="${label}"><div class="g-share-group-head"><p>${label}</p><strong>${signedCurrency(kind==="gain"?total:-total)}</strong></div><ul class="g-share-list">${items.map(([source,amount])=>{
-      const share=Math.abs(amount)/total;
+    let from=0;
+    const slices=items.map(([source,amount],i)=>{
+      const start=from;
+      from=i===items.length-1?100:Math.min(100,from+Math.abs(amount)/total*100);
+      return colors[source]+" "+start+"% "+from+"%";
+    });
+    const center=escapeHtml(signedCurrency(kind==="gain"?total:-total));
+    const shortLabel=kind==="gain"?"Ganancias":"Pérdidas";
+    return `<section class="g-share-group g-share-${kind}" aria-label="${label}"><div class="g-share-ring" style="--g-share-slices:${slices.join(",")}" aria-hidden="true"><div class="g-share-ring-center"><small>${shortLabel}</small><strong>${center}</strong></div></div><div class="g-share-legend"><h5>${label}</h5><ul class="g-share-list">${items.map(([source,amount])=>{
       const name=source==="Ventas"?"Ventas online":source;
-      const percent=sourcePercent.format(share);
-      return `<li class="g-share-row"><span class="g-share-name"><i aria-hidden="true" style="background:${colors[source]}"></i>${escapeHtml(name)}</span><strong class="g-share-percent">${percent}</strong><span class="g-share-amount">${signedCurrency(amount)}</span><span class="g-share-track" aria-hidden="true"><span style="width:${(share*100).toFixed(4)}%;background:${colors[source]}"></span></span></li>`;
-    }).join("")}</ul></section>`;
+      const percent=sourcePercent.format(Math.abs(amount)/total);
+      return `<li class="g-share-row"><i aria-hidden="true" style="background:${colors[source]}"></i><span class="g-share-name">${escapeHtml(name)}<small class="g-share-amount">${escapeHtml(signedCurrency(amount))}</small></span><strong class="g-share-percent">${percent}</strong></li>`;
+    }).join("")}</ul></div></section>`;
   }).join("");
 }
 function renderSources(rows) {

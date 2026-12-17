@@ -210,24 +210,27 @@
 .g-breakdown-col li b{font-weight:620;color:#28392f}.g-breakdown-col li small{display:block;color:#546459}
 @media(max-width:620px){.g-breakdown-body{grid-template-columns:minmax(0,1fr)}}
 
-.g-share{display:grid;gap:12px;min-width:0}
+
+.g-share{display:grid;gap:14px;min-width:0}
 .g-share-day{margin-top:16px;padding-top:16px;border-top:1px solid #dcd5c6}
 .g-share-day h4{margin:0 0 4px;font-size:1rem}
 .g-share-day .g-share-note,.g-share-empty{margin:0 0 12px;color:#625b50;font-size:.82rem}
-.g-share-group{min-width:0}
-.g-share-group+.g-share-group{padding-top:12px;border-top:1px solid #dcd5c6}
-.g-share-group-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.82rem}
-.g-share-group-head p{margin:0;color:#625b50;font-weight:600}
-.g-share-group-head strong{white-space:nowrap;color:#26624b}
-.g-share-loss .g-share-group-head strong{color:#953d38}
-.g-share-list{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:10px}
-.g-share-row{display:grid;grid-template-columns:minmax(0,1fr) max-content max-content;gap:5px 10px;align-items:baseline;font-variant-numeric:tabular-nums;font-size:.85rem}
-.g-share-name{display:flex;align-items:baseline;gap:7px;min-width:0;overflow-wrap:anywhere}
-.g-share-name i{width:7px;height:7px;border-radius:50%;flex:none;align-self:center}
+.g-share-group{--g-ring-size:clamp(96px,14vw,132px);display:grid;grid-template-columns:var(--g-ring-size) minmax(0,1fr);align-items:center;gap:clamp(10px,2vw,22px);min-width:0;padding:12px;border:1px solid #e3dccf;background:#fffcf6;border-radius:12px;font-variant-numeric:tabular-nums}
+.g-share-ring{width:var(--g-ring-size);aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--g-share-slices));display:grid;place-items:center}
+.g-share-ring-center{width:76%;aspect-ratio:1;border-radius:50%;background:#fffcf6;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:3px;box-sizing:border-box;text-align:center}
+.g-share-ring-center small{color:#625b50;font-size:.68rem}
+.g-share-ring-center strong{color:#26624b;font-size:clamp(.65rem,1.3vw,.96rem);max-width:100%;overflow-wrap:anywhere;line-height:1.05}
+.g-share-loss .g-share-ring-center strong{color:#953d38}
+.g-share-legend{min-width:0}
+.g-share-legend h5{margin:0 0 8px;font-size:.8rem;color:#514b42;font-weight:650}
+.g-share-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.g-share-row{display:grid;grid-template-columns:8px minmax(0,1fr) max-content;gap:6px;align-items:start;font-size:.82rem;line-height:1.15}
+.g-share-row i{width:7px;height:7px;border-radius:50%;margin-top:4px}
+.g-share-name{min-width:0;overflow-wrap:anywhere}
+.g-share-amount{display:block;color:#625b50;font-size:.72rem;margin-top:3px}
 .g-share-percent{font-weight:750;color:#202633;white-space:nowrap}
-.g-share-amount{white-space:nowrap;color:#514b42;text-align:right}
-.g-share-track{display:block;grid-column:1/-1;height:6px;background:#e8e1d3;border-radius:999px;overflow:hidden}
-.g-share-track>span{display:block;height:100%;border-radius:999px}
+@media (max-width:390px){.g-share-group{--g-ring-size:84px;gap:9px;padding:8px}.g-share-row{gap:4px}.g-share-legend h5{font-size:.76rem}}
+
 </style>
 </head>
 <body data-rv="ganancias">
@@ -523,6 +526,6 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
 
-<script defer src="./app-v34.js?v=origen-porcentajes-1"></script>
+<script defer src="./app-v34.js?v=origen-anillos-1"></script>
 </body>
 </html>
