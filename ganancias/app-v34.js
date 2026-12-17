@@ -32,21 +32,22 @@ function validCashExpense(e){
 const entryOk = x => x && validId(x.id) && validDate(x.date) && sources.includes(x.source) && title(x.title) && note(x.note) && cents(x.amountCents) && x.amountCents !== 0 && ["settled","pending"].includes(x.status) && (x.promo===undefined||x.source==="Promociones"&&promoMetaOk(x.promo)) && discountOk(x) && (x.cashProvider===undefined||x.source==="Cashback"&&entryCashProviderOk(x.cashProvider)) && cashExpenseOk(x);
 const productTypes = ["resale", "closet"];
 const cashbackNames = {igraal:"iGraal",widilo:"Widilo",bestprice:"BestPrice"};
+const entryCashbackNames = {...cashbackNames,...{"gelt":"Gelt","promos-app":"Promos App","cuponera":"Cuponera","sumup":"SumUp"}};
 function entryCashProviderOk(p){
- return Boolean(p&&(Object.hasOwn(cashbackNames,p.platform)&&p.label===""||p.platform==="other"&&textField(p.label,70)));
+ return Boolean(p&&(Object.hasOwn(entryCashbackNames,p.platform)&&p.label===""||p.platform==="other"&&textField(p.label,70)));
 }
 function entryCashProviderFor(x){
  if(x?.source!=="Cashback")return undefined;
  if(entryCashProviderOk(x.cashProvider))return x.cashProvider;
  const lead=x.title?.trim().toLowerCase().split(/\s*(?:[·–—:|]|\s-\s)\s*/)[0];
- const platform=Object.keys(cashbackNames).find(k=>cashbackNames[k].toLowerCase()===lead);
+ const platform=Object.keys(entryCashbackNames).find(k=>entryCashbackNames[k].toLowerCase()===lead);
  return platform?{platform,label:""}:undefined;
 }
 function renderEntryCash(x){
  const provider=entryCashProviderFor(x);
  if(!provider)return escapeHtml(x.title);
  const name=cashbackName(provider);
- const logo=provider.platform==="other"?"":'<img src="./cashback/'+provider.platform+'.png" alt="" decoding="async">';
+ const logo=!Object.hasOwn(cashbackNames,provider.platform)?"":'<img src="./cashback/'+provider.platform+'.png" alt="" decoding="async">';
  const description=x.title.trim().toLowerCase()===name.toLowerCase()?"":'<small>'+escapeHtml(x.title)+'</small>';
  return '<span class="entry-promo-brand"><span class="entry-promo-logo" aria-hidden="true">'+escapeHtml(name.slice(0,2).toUpperCase())+logo+'</span><span><strong>'+escapeHtml(name)+'</strong>'+description+'</span></span>';
 }
@@ -141,7 +142,7 @@ function averageDays(days){
  const avg=Math.round(10*days.reduce((a,b)=>a+b,0)/days.length)/10;
  return daysFormat.format(avg)+(avg===1?" día":" días");
 }
-const cashbackName = x => x.platform==="other" ? x.label : cashbackNames[x.platform];
+const cashbackName = x => x.platform==="other" ? x.label : entryCashbackNames[x.platform];
 const costLabel = x => x.type==="other" ? x.label : "Destacado Vinted";
 
 const cashbackOk = cb => Boolean(cb && nonnegative(cb.amount) && cb.amount>0 && (Object.hasOwn(cashbackNames,cb.platform)&&cb.label==="" || cb.platform==="other"&&textField(cb.label,70)));
