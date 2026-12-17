@@ -45,6 +45,7 @@ let captureDbPromise;
 let captureObjectUrls = [];
 let editingBet = null;
 let pendingCaptureId = null;
+let pendingReceiptBatch = null;
 let captureReadInProgress = false;
 let pendingCaptureName = '';
 let pendingCaptureOcrText = '';
@@ -665,7 +666,9 @@ function calculateActualProfit(bet, outcomes) {
       return total;
     }
     if (outcome === 'won') {
-      const grossProfit = stake * Math.max(0, odds - 1);
+      const grossProfit = !exchange && !isFreebet && !commission && stake === leg.receiptStake && odds === leg.receiptOdds &&
+        Number.isFinite(leg.receiptGross) && Math.abs(odds*stake-leg.receiptGross) <= .011
+        ? leg.receiptGross - stake : stake * Math.max(0, odds - 1);
       return total + grossProfit * (1 - commission);
     }
     if (outcome === 'lost') return total - (isFreebet ? 0 : stake);
@@ -1462,6 +1465,11 @@ function registrationLegs(form) {
     const odds = e['odds'+i].valueAsNumber, amount = e['stake'+i].valueAsNumber, bonus = i === bonusIndex;
     if (!bookmaker || !Number.isFinite(odds) || odds <= 1 || !Number.isFinite(amount) || amount <= 0) throw new Error('Introduce la casa, una cuota mayor que 1 y el importe de cada apuesta.');
     const leg = {bookmaker, region:'ES', selection, odds, stake:bonus ? 0 : amount, profit:0, humanError:false, errorImpact:0};
+    const receipt = pendingReceiptBatch?.tickets?.[i-1] || editingBet?.legs[i-1];
+    const gross = receipt?.gross ?? receipt?.receiptGross;
+    if (!bonus && receipt?.bookmaker === bookmaker && (receipt.selection || selection) === selection && receipt.odds === odds && receipt.stake === amount && Number.isFinite(gross) && gross > 0) {
+      leg.receiptGross = gross; leg.receiptStake = amount; leg.receiptOdds = odds;
+    }
     if (qualifying && i === 1) {
       if (isBetfairExchange(leg)) throw new Error('Selecciona la casa que ofrece el bono, no Betfair Exchange.');
       const rate = e.backCommission.valueAsNumber;
@@ -1583,7 +1591,7 @@ function openFullBetEditor(id) {
     setTimeout(() => toast.classList.remove('show'), 4200);
     return;
   }
-  pendingCaptureId = null; pendingCaptureName = ''; pendingCaptureOcrText = '';
+  pendingCaptureId = null; pendingCaptureName = ''; pendingCaptureOcrText = ''; pendingReceiptBatch = null;
   const bonusIndex = bet.legs.findIndex(leg => freebetAmount(leg) > 0);
   const legacyBonusIndex = bet.type === 'Freebet' && bet.legs.length === 2 ? bet.legs.findIndex(leg => /\b(?:freebet|apuesta gratuita)\b/i.test(leg.selection || '')) : -1;
   const chosenLeg = bonusIndex >= 0 ? bonusIndex : legacyBonusIndex;
@@ -1649,6 +1657,7 @@ function openModal(prefill = {}, kind = 'Surebet', existing = null) {
   const cloudCaptureChoice = form.querySelector('.cloud-upload-choice');
   cloudCaptureChoice.nextElementSibling.hidden = Boolean(existing);
   cloudCaptureChoice.hidden = !pendingCaptureId;
+  cloudCaptureChoice.querySelector('b').textContent = pendingReceiptBatch?.ids.length > 1 ? 'Guardar las dos capturas en mi cuenta privada' : 'Guardar la captura adjunta en mi cuenta';
   form.elements.uploadCaptureCloud.disabled = !(pendingCaptureId && cloudUser);
   cloudCaptureChoice.querySelector('small').textContent = pendingCaptureId && !cloudUser ? 'Conecta tu cuenta para guardar la imagen y abrirla desde otros dispositivos.' : 'Opcional · privada y accesible desde tus otros dispositivos. La lectura OCR se hace en este dispositivo.';
   let ocrSummary = $('#capture-ocr-summary');
@@ -1663,7 +1672,7 @@ function closeModal() {
   editingBet = null;
   $('#modal').classList.remove('open');
   $('#modal').setAttribute('aria-hidden', 'true');
-  pendingCaptureId = null; pendingCaptureName = ''; pendingCaptureOcrText = '';
+  pendingCaptureId = null; pendingCaptureName = ''; pendingCaptureOcrText = ''; pendingReceiptBatch = null;
   if (returnId !== null) {
     const source = $$('#daily-results-bets [data-edit-daily-bet]').find(button => button.dataset.editDailyBet === returnId);
     (source || $('#daily-results-date'))?.focus({preventScroll:true});
@@ -1678,7 +1687,7 @@ function showPage(name) {
   $('#crumb-name').textContent = ({ dashboard: 'Resumen', apuestas: 'Mis apuestas', surebet: 'Apuesta Segura', promos: 'Freebets', datos: 'Datos', capturas: 'Capturas', usuarios: 'Usuarios' })[name] || 'Resumen';
   history.replaceState(null, '', `#${expensesPage ? 'gastos' : name}`);
   if (expensesPage) requestAnimationFrame(() => $('#surebet-costs')?.scrollIntoView({block:'start'}));
-  if (name === 'capturas') return renderCaptures();
+  if (name === 'capturas') { setupReceiptCapture(); return renderCaptures(); }
   if (name === 'usuarios') return loadAdminUsers();
 }
 
@@ -1724,14 +1733,16 @@ $('#bet-form').addEventListener('submit', async e => {
   submitButton.textContent = 'Guardando…';
   const toast = $('#toast');
   toast.textContent = 'Guardando apuesta…'; toast.classList.add('show');
-  let bet, previous = null, changed = false, localCaptureId = null, uploadCapture = false;
+  let bet, previous = null, changed = false, localCaptureId = null, uploadCapture = false, uploadIds = [];
   const editTarget = editingBet;
   try {
     const data = new FormData(form);
     const eventAt = new Date(data.get('eventAt'));
     const reviewAfter = new Date(eventAt.getTime() + 3 * 60 * 60 * 1000);
     localCaptureId = pendingCaptureId;
+    if (!editTarget && pendingReceiptBatch && bets.some(item=>pendingReceiptBatch.hashes.some(hash=>item.captureFingerprints?.includes(hash)))) throw new Error('Una de estas capturas ya está vinculada a otra apuesta.');
     uploadCapture = data.get('uploadCaptureCloud') === 'on' && Boolean(localCaptureId && cloudUser);
+    if (uploadCapture) uploadIds = pendingReceiptBatch?.ids || [localCaptureId];
     const kind = form.dataset.kind, mixed = kind === MIXED_FREEBET, single = !twoLegKind(kind), isFreebetSingle = kind === 'Freebet simple';
     if (editTarget && !bets.includes(editTarget)) throw new Error('El registro cambió mientras lo editabas. Ciérralo y vuelve a abrirlo.');
     const result = editTarget ? data.get('editResult') : single ? data.get('result') : 'pending';
@@ -1746,6 +1757,10 @@ $('#bet-form').addEventListener('submit', async e => {
     if (!Number.isFinite(actualProfit)) throw new Error('Indica el neto ya liquidado.');
     actualProfit = Number(actualProfit.toFixed(2));
     bet = { id: crypto.randomUUID(), date: data.get('date'), eventDate: String(data.get('eventAt')).slice(0, 10), eventAt: eventAt.toISOString(), reviewAfter: reviewAfter.toISOString(), event: data.get('event').trim(), player: data.get('player').trim(), sport: data.get('sport').trim(), type: kind === QUALIFYING_BONUS ? QUALIFYING_BONUS : kind === 'Surebet' || mixed ? 'Surebet' : kind.startsWith('Freebet') ? 'Freebet' : 'Apuesta simple', isFreebetSingle, freebetValue, expectedFreebet, result, actualProfit, verifiedAt: result === 'pending' ? null : new Date().toISOString(), placed: true, promoEligible: kind === QUALIFYING_BONUS, promoStatus: kind === QUALIFYING_BONUS ? 'pending' : 'none', captureId: cloudUser ? null : localCaptureId, capturePath: null, legs };
+    if (!editTarget && pendingReceiptBatch) {
+      bet.captureFingerprints = pendingReceiptBatch.hashes;
+      bet.receiptCaptureIds = pendingReceiptBatch.ids;
+    }
     if (!editTarget && isSettledResult(result)) bet.eventFinishedDate = dateKey(data.get('newEventFinishedDate')) || eventDay(bet);
     if (editTarget) {
       previous = editTarget;
@@ -1756,7 +1771,7 @@ $('#bet-form').addEventListener('submit', async e => {
         const old = previous.legs[i] || {};
         const sameSelection = old.selection === leg.selection && old.bookmaker === leg.bookmaker && old.exchangeSide === leg.exchangeSide;
         const revised = {...old, ...leg, region:old.bookmaker === leg.bookmaker ? old.region || 'ES' : 'ES'};
-        for (const k of ['freebetAmount','freebetReturnCash','exchangeSide','exchangeCommissionPct','backCommissionPct']) if (!Object.hasOwn(leg,k)) delete revised[k];
+        for (const k of ['freebetAmount','freebetReturnCash','exchangeSide','exchangeCommissionPct','backCommissionPct','receiptGross','receiptStake','receiptOdds']) if (!Object.hasOwn(leg,k)) delete revised[k];
         if (result === 'pending' || settlementChanged || !sameSelection) delete revised.outcome;
         return revised;
       });
@@ -1774,8 +1789,13 @@ $('#bet-form').addEventListener('submit', async e => {
     form.reset(); closeModal();
     toast.textContent = previous ? 'Cambios guardados' : cloudUser ? 'Apuesta sincronizada con tu cuenta' : 'Apuesta guardada en este dispositivo'; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 2800);
     if (uploadCapture) {
-      try { await uploadCaptureForBet(localCaptureId, bet); toast.textContent = 'Captura guardada en tu cuenta privada'; }
-      catch (uploadError) { toast.textContent = `Apuesta guardada; captura no subida: ${uploadError.message}`; }
+      const failures = [];
+      for (const [index, id] of uploadIds.entries()) {
+        try { await uploadCaptureForBet(id, bet, index === 0); }
+        catch (error) { failures.push(error.message); }
+      }
+      toast.textContent = failures.length ? `Apuesta guardada. No se pudieron subir ${failures.length} de ${uploadIds.length} capturas: ${failures[0]}`
+        : uploadIds.length > 1 ? 'Las dos capturas se guardaron en tu cuenta privada' : 'Captura guardada en tu cuenta privada';
       toast.classList.add('show');
     }
   } catch (error) {
@@ -2174,6 +2194,190 @@ async function prepareCaptureImage(blob, full = false) {
   context.putImageData(image, 0, 0);
   return { canvas, originalWidth: canvas.width / scale };
 }
+function receiptParse(text) {
+  const cleanOCR = x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\u00a0/g,' ');
+  const src=cleanOCR(text);
+  const number=x=>Number(String(x||'').replace(',','.')) || 0;
+  let m=src.match(/(?:mas|menos)\s*\/\s*(?:mas|menos)\s+de\s+(\d{2,3}[.,]\d+)\s+puntos[^\n]*\n[\s\n]*(m[aá]s|menos)\s+de\s*\(?\s*(\d{1,2}[.,]\d{2,3})/i);
+  const po=Boolean(m && /detalle de la hoja de apuesta/i.test(src)), win=src.match(/total\s+de\s+puntos[\s:]+(mas|menos)\s+de\s+(\d{2,3}[.,]\d+)\s*[\s|:\[\]]*(\d{1,2}[.,]\d{2,3})/i);
+  if (!po && !win) return null;
+  let teams=[];
+  if (po) {
+    const header=src.slice(0,src.indexOf(m[0])).split('\n').map(l=>l.trim()).filter(l=>/^[\p{L}][\p{L}\d.'’ -]+$/u.test(l)&&l.split(' ').length>1);
+    teams=header.slice(-2);
+  } else {
+    const before=src.slice(0,src.indexOf(win[0]));
+    teams=[...before.matchAll(/([A-Za-z][A-Za-z. '’-]*?)\s*\(F\)/gi)].map(x=>x[1].trim());
+  }
+  const time=po?'':src.slice(0,src.indexOf(win[0])).match(/\b([01]\d|2[0-3]):[0-5]\d\b/)?.[0]||'';
+  const date=po?src.match(/\b(\d{2})\/(\d{2})\/(20\d{2})\s+\d{2}:\d{2}:\d{2}\b/):null;
+  const amount=po?src.match(/apuesta(?:\s+tota(?:l|i)?)?\s+(\d{1,5}[.,]\d{2})\s*€/i):src.match(/importe\s+(\d{1,5}[.,]\d{2})\s*€/i);
+  const payout=src.match(/ganancias?\s+potencia(?:l(?:es)?)?\s+(\d{1,6}[.,]\d{2})\s*€/i);
+  const direction=po?m[2]:win[1], line=number(po?m[1]:win[2]), odds=number(po?m[3]:win[3]), stake=number(amount?.[1]), gross=number(payout?.[1]);
+  // Use the market leg odds, never a separate, rounded aggregate labeled "Cuota".
+  if (!(odds>1 && odds<=100 && stake>0 && line>0)) return null;
+  if (gross && Math.abs(odds*stake-gross)>.011) return null;
+  return {bookmaker:po?'PokerStars':'Winamax', teams, date:date?`${date[3]}-${date[2]}-${date[1]}`:'', time, line,
+    side:/menos/i.test(direction)?'under':'over', odds, stake, gross, text};
+}
+function receiptTeamKey(name) {
+  return String(name||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>=4&&!['volley','femenina','femenino','women','istanbul'].includes(w));
+}
+function receiptSameEvent(a,b) {
+  if (a.teams.length!==2 || b.teams.length!==2) return false;
+  const match=(x,y)=>receiptTeamKey(x).some(k=>receiptTeamKey(y).includes(k));
+  return match(a.teams[0],b.teams[0])&&match(a.teams[1],b.teams[1]) || match(a.teams[0],b.teams[1])&&match(a.teams[1],b.teams[0]);
+}
+function buildReceiptDraft(tickets) {
+  const [first,second]=tickets;
+  const fields={eventAt:''};
+  if (second && (!receiptSameEvent(first,second) || first.bookmaker===second.bookmaker)) throw new Error('Las capturas no identifican el mismo encuentro en dos casas distintas. Comprueba los dos resguardos.');
+  const dates=[...new Set(tickets.map(t=>t.date).filter(Boolean))];
+  const times=[...new Set(tickets.map(t=>t.time).filter(Boolean))];
+  const date=dates.length===1?dates[0]:'';
+  const time=times.length===1?times[0]:'';
+  if (first.teams.length===2) fields.event=first.teams.join(' – ');
+  if (date) fields.date=date;
+  if (second && date && time) fields.eventAt=`${date}T${time}`;
+  tickets.forEach((ticket,index)=>{
+    const i=index+1;
+    fields['bookmaker'+i]=ticket.bookmaker;
+    fields['selection'+i]=`${ticket.side==='under'?'Menos':'Más'} de ${String(ticket.line).replace('.',',')} puntos`;
+    fields['odds'+i]=ticket.odds; fields['stake'+i]=ticket.stake;
+  });
+  const upper=tickets.find(t=>t.side==='over'), lower=tickets.find(t=>t.side==='under');
+  let warning='';
+  if (second && upper && lower) {
+    const from=Math.floor(upper.line)+1, through=Math.ceil(lower.line)-1;
+    if (from<=through) warning=`Pueden ganar las dos si el total es ${from===through?from:`de ${from} a ${through}`} puntos. Al liquidar puedes marcar ambos resultados como ganados.`;
+    else if (upper.line>lower.line) warning='Los límites dejan un posible tramo sin cobertura. Revisa las selecciones antes de guardar.';
+  }
+  if (second && first.side===second.side) warning='Las dos capturas están en el mismo sentido. Revísalas: no son selecciones opuestas.';
+  return {fields, warning, proposedDate:Boolean(fields.eventAt)};
+}
+async function readReceiptFile(file, worker) {
+  const {canvas}=await prepareCaptureImage(file,true);
+  const versions=[];
+  for (const mode of ['6','11']) {
+    await worker.setParameters({tessedit_pageseg_mode:mode,preserve_interword_spaces:'1',user_defined_dpi:'220'});
+    const {data}=await worker.recognize(canvas);
+    versions.push(String(data.text||''));
+  }
+  const combined=versions.map((text,i)=>{
+    const parsed=receiptParse(text);
+    if (!parsed) return null;
+    const other=receiptParse(versions[1-i]);
+    const raw=versions[1-i];
+    if (other?.bookmaker===parsed.bookmaker && other.odds===parsed.odds && other.stake===parsed.stake && other.side===parsed.side && other.line===parsed.line) {
+      if (!parsed.time) parsed.time=other.time;
+      if (!parsed.date) parsed.date=other.date;
+      if (parsed.teams.length!==2) parsed.teams=other.teams;
+    }
+    // Winamax's sparse mode can read the start time but separate the odds into
+    // another region. Trust the extra time only when both team labels also occur.
+    if (parsed.bookmaker==='Winamax' && !parsed.time && parsed.teams.length===2 &&
+        parsed.teams.every(t=>raw.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(t.toLowerCase()))) {
+      parsed.time=raw.match(/\b([01]\d|2[0-3]):[0-5]\d\b/)?.[0]||'';
+    }
+    parsed.text=versions.join('\n\n');
+    return parsed;
+  }).filter(Boolean);
+  return combined.sort((a,b)=>((b.teams.length-a.teams.length)*10 + Number(Boolean(b.date||b.time))-Number(Boolean(a.date||a.time))))[0]||null;
+}
+function setupReceiptCapture() {
+  const upload=$('#upload-zone');
+  if (!upload || $('#receipt-import')) return;
+  const panel=document.createElement('form');
+  panel.className='panel'; panel.id='receipt-import';
+  panel.style.cssText='padding:16px;margin-bottom:16px;display:grid;gap:12px';
+  panel.innerHTML=`<div><h2>Registrar desde capturas</h2><p>Elige el tipo primero. Revisarás los datos antes de guardar.</p></div>
+    <label>Tipo de apuesta<select name="kind" required><option value="">Elige el tipo</option><option value="Surebet">Surebet simple</option><option value="${MIXED_FREEBET}">${MIXED_FREEBET}</option><option value="Apuesta simple">Apuesta simple</option><option value="${QUALIFYING_BONUS}">${QUALIFYING_BONUS}</option></select></label>
+    <label data-receipt-source hidden>Formato<select name="format" disabled><option value="individual">Resguardos de cada casa</option><option value="combined">Una captura conjunta de la calculadora</option></select></label>
+    <div data-receipt-files hidden><div class="form-row"><label>Primera captura<input name="first" type="file" accept="image/png,image/jpeg,image/webp" disabled></label><label data-receipt-second>Segunda captura<input name="second" type="file" accept="image/png,image/jpeg,image/webp" disabled></label></div></div>
+    <p data-receipt-status role="status" aria-live="polite"></p><button class="primary-button" type="submit" disabled>Leer y revisar capturas</button>`;
+  upload.before(panel);
+  const e=panel.elements, source=panel.querySelector('[data-receipt-source]'), fileBox=panel.querySelector('[data-receipt-files]'), second=panel.querySelector('[data-receipt-second]'), status=panel.querySelector('[data-receipt-status]'), button=panel.querySelector('button');
+  const update=()=>{
+    const chosen=Boolean(e.kind.value);
+    const pair=twoLegKind(e.kind.value);
+    const two=pair && e.format.value!=='combined';
+    source.hidden=!pair; source.style.display=pair?'':'none'; e.format.disabled=!pair;
+    fileBox.hidden=!chosen; second.hidden=!two; second.style.display=two?'':'none';
+    e.first.disabled=!chosen; e.first.required=chosen; e.second.disabled=!two; e.second.required=two;
+    button.disabled=!chosen;
+  };
+  panel.addEventListener('change',update); update();
+  panel.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if (captureReadInProgress) {status.textContent='Ya hay una captura en lectura.';return;}
+    const kind=e.kind.value, combined=twoLegKind(kind)&&e.format.value==='combined';
+    const raw=[e.first.files[0], e.second.disabled?null:e.second.files[0]].filter(Boolean);
+    const expected=twoLegKind(kind)&&!combined?2:1;
+    if (raw.length!==expected || raw.some(file=>!['image/png','image/jpeg','image/webp'].includes(file.type))) {status.textContent='Selecciona las capturas JPG, PNG o WEBP que pide el formulario.';return;}
+    captureReadInProgress=true; button.disabled=true; e.kind.disabled=true; e.format.disabled=true; e.first.disabled=true; e.second.disabled=true;
+    status.textContent='Leyendo capturas…';
+    let worker;
+    try {
+      const hashes=await Promise.all(raw.map(async file=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('')));
+      if (new Set(hashes).size!==hashes.length) throw new Error('Las dos capturas son el mismo archivo.');
+      if (bets.some(bet=>hashes.some(h=>bet.captureFingerprints?.includes(h)))) throw new Error('Una de estas capturas ya está vinculada a otra apuesta.');
+      let draft, hint, text, receiptTickets;
+      if (combined) {
+        const extracted=await readCapture({blob:raw[0]});
+        if (extracted.kind===QUALIFYING_BONUS && kind!==QUALIFYING_BONUS) throw new Error('La imagen corresponde a una apuesta para obtener un bono. Selecciona ese tipo.');
+        if (kind===QUALIFYING_BONUS && extracted.kind!==QUALIFYING_BONUS) throw new Error('No he reconocido la calculadora de bono. Puedes usar el importador clásico para revisarla a mano.');
+        if (!extracted.fields?.bookmaker2 && kind!==QUALIFYING_BONUS) throw new Error('La captura no identifica dos apuestas. Usa dos resguardos o el importador clásico.');
+        draft=extracted.fields; text=extracted.text;
+        hint='Captura conjunta leída. Comprueba los campos y completa los que falten antes de guardar.';
+      } else {
+        const tesseract=await loadTesseract();
+        worker=await tesseract.createWorker('spa+eng',1);
+        const tickets=[];
+        for (const file of raw) tickets.push(await readReceiptFile(file,worker));
+        if (tickets.some(t=>!t)) {
+          if (raw.length!==1) throw new Error('No he podido contrastar ambos resguardos. Sube capturas completas y legibles; puedes seguir usando el importador clásico para registrar a mano.');
+          const legacy=await readCapture({blob:raw[0]});
+          const fields=legacy.fields||{};
+          if (fields.bookmaker2 || legacy.kind===QUALIFYING_BONUS) throw new Error('La captura corresponde a una apuesta doble. Selecciona ese tipo.');
+          draft={...fields,eventAt:fields.eventAt||''}; text=legacy.text;
+          hint='Lectura parcial. Revisa los datos y completa el evento y los campos en blanco.';
+        } else {
+          if (kind===QUALIFYING_BONUS && tickets[1]?.bookmaker!=='Betfair Exchange') throw new Error('Para un bono, la segunda captura debe ser de Betfair Exchange. Usa la captura conjunta de la calculadora o registra a mano si no se puede leer.');
+          const result=buildReceiptDraft(tickets);
+          draft=result.fields; text=tickets.map(t=>t.text).join('\n\n');
+          receiptTickets=tickets.map((ticket,index)=>({...ticket,selection:draft['selection'+(index+1)]}));
+          hint=[result.warning,result.proposedDate?'La fecha del evento está propuesta con el día del resguardo y la hora del otro. Confírmala.':'Confirma por separado el día de registro y el inicio del evento.','Comprueba los datos antes de guardar.'].filter(Boolean).join(' ');
+        }
+      }
+      const savedFiles=await captureRequest('readonly',store=>store.getAll());
+      const ids=[];
+      for (const [index,file] of raw.entries()) {
+        const prior=savedFiles.find(item=>item.fingerprint===hashes[index]);
+        const id=prior?.id||crypto.randomUUID();
+        if (!prior) await captureRequest('readwrite',store=>store.add({id,name:file.name,type:file.type,blob:file,fingerprint:hashes[index],createdAt:new Date().toISOString()}));
+        ids.push(id);
+      }
+      pendingCaptureId=ids[0]; pendingCaptureName=raw.map(f=>f.name).join(' y ');
+      pendingCaptureOcrText=text;
+      pendingReceiptBatch={ids,hashes,tickets:receiptTickets};
+      openModal(draft,kind);
+      if (kind===MIXED_FREEBET) {
+        const form=$('#bet-form');
+        form.elements.freebetLeg.selectedIndex=-1;
+        updateFreebetInputs(form); refreshBetProfit(form);
+        hint+=' Indica en qué casa usaste la freebet y si devuelve el importe del bono.';
+      }
+      $('#capture-link-hint').textContent=hint;
+      status.textContent='Listas para revisar. No se ha guardado ninguna apuesta.';
+      await renderCaptures();
+    } catch (error) {
+      status.textContent=error.message||'No se pudieron leer las capturas.';
+    } finally {
+      if (worker) await worker.terminate().catch(()=>{});
+      captureReadInProgress=false; e.kind.disabled=false; update();
+    }
+  });
+}
 function parseQualifyingCapture(rawText) {
   const clean = String(rawText || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\u2212\u2013]/g, '-');
   if (!(/calculadora\s*normal/.test(clean) || (/resultados\s*de\s*la\s*operacion/.test(clean) && /cuotas?\s*a\s*favor/.test(clean) && /cuotas?\s*en\s*contra/.test(clean)))) return null;
@@ -2401,8 +2605,8 @@ async function renderCaptures() {
     $('#capture-empty').classList.toggle('visible', !totalFiles);
     const localCards = files.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(file => {
       const url = URL.createObjectURL(file.blob); captureObjectUrls.push(url);
-      const linkedBet = bets.find(bet => bet.captureId === file.id || bet.captureFileId === file.id);
-      const action = linkedBet ? `<button class="capture-use linked" ${linkedBet.capturePath ? `data-open-cloud-file="${escapeHtml(linkedBet.capturePath)}"` : `data-open-bet-capture="${escapeHtml(file.id)}"`}>${linkedBet.capturePath ? 'Guardada en la nube · ' : 'Adjunta a '}${escapeHtml(linkedBet.event)}</button>` : `<button class="capture-use" data-incorporate-capture="${escapeHtml(file.id)}">Incorporar como apuesta</button>`;
+      const linkedBet = bets.find(bet => bet.captureId === file.id || bet.captureFileId === file.id || bet.receiptCaptureIds?.includes(file.id));
+      const action = linkedBet ? `<button class="capture-use linked" ${linkedBet.capturePath && linkedBet.captureFileId === file.id ? `data-open-cloud-file="${escapeHtml(linkedBet.capturePath)}"` : `data-open-bet-capture="${escapeHtml(file.id)}"`}>${linkedBet.capturePath && linkedBet.captureFileId === file.id ? 'Guardada en la nube · ' : 'Adjunta a '}${escapeHtml(linkedBet.event)}</button>` : `<button class="capture-use" data-incorporate-capture="${escapeHtml(file.id)}">Incorporar como apuesta</button>`;
       return `<article class="capture-card" data-capture-card="${escapeHtml(file.id)}"><img src="${url}" alt="Captura de ${escapeHtml(file.name)}"><div class="capture-info"><b title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</b><small>${shortDate(file.createdAt)}</small>${action}<button data-delete-capture="${escapeHtml(file.id)}" aria-label="Eliminar ${escapeHtml(file.name)}">Eliminar</button></div></article>`;
     }).join('');
     const cloudCards = remoteCaptures.map(file => {
@@ -2455,7 +2659,7 @@ async function renderCaptures() {
     $$('[data-open-cloud-file]').forEach(button => button.addEventListener('click', () => openCloudCapture(button.dataset.openCloudFile)));
     $$('[data-delete-capture]').forEach(button => button.addEventListener('click', async () => {
       const id = button.dataset.deleteCapture;
-      bets.filter(bet => bet.captureId === id).forEach(bet => { bet.captureId = null; });
+      bets.filter(bet => bet.captureId === id || bet.receiptCaptureIds?.includes(id)).forEach(bet => { if (bet.captureId === id) bet.captureId = null; bet.receiptCaptureIds = (bet.receiptCaptureIds||[]).filter(fileId=>fileId!==id); });
       save(); await captureRequest('readwrite', store => store.delete(id)); renderCaptures();
     }));
     $$('[data-delete-cloud-capture]').forEach(button => button.addEventListener('click', async () => {
@@ -2484,7 +2688,7 @@ async function openCloudCapture(path) {
   if (error) { showCaptureToast(`No se pudo abrir la captura: ${error.message}`); return; }
   window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
 }
-async function uploadCaptureForBet(localId, bet) {
+async function uploadCaptureForBet(localId, bet, primary = true) {
   if (!cloudUser || !cloud) throw new Error('Inicia sesión antes de subir capturas.');
   const file = await captureRequest('readonly', store => store.get(localId));
   if (!file) throw new Error('No se encontró la captura en este dispositivo.');
@@ -2494,7 +2698,7 @@ async function uploadCaptureForBet(localId, bet) {
   if (uploadError) throw uploadError;
   const { error: recordError } = await cloud.from('captures').insert({ id: file.id, user_id: cloudUser.id, bet_id: bet.id, object_path: path, file_name: file.name, mime_type: file.type, size_bytes: file.blob.size });
   if (recordError) { await cloud.storage.from('bet-captures').remove([path]); throw recordError; }
-  bet.capturePath = path; bet.captureFileId = file.id; bet.captureId = null;
+  if (primary || !bet.capturePath) { bet.capturePath = path; bet.captureFileId = file.id; bet.captureId = null; }
   await save(); await captureRequest('readwrite', store => store.delete(localId)); renderCaptures();
 }
 async function addCaptureFiles(fileList) {
@@ -2520,7 +2724,7 @@ function mergeBet4funBackup(raw, current) {
   const result = current.slice();
   const ids = new Set(current.map(bet => bet.id));
   const fields = ['id','date','event','eventAt','eventDate','reviewAfter','type','sport','player','placed','promoEligible','promoStatus','result','actualProfit','isFreebetSingle','freebetValue','expectedFreebet','note','noteCreatedAt','noteMonth','verificationMethod','verifiedAt','eventFinishedDate'];
-  const legFields = ['odds','stake','profit','region','outcome','bookmaker','selection','humanError','errorImpact','freebetAmount','freebetReturnCash','exchangeSide','exchangeCommissionPct','backCommissionPct'];
+  const legFields = ['odds','stake','profit','region','outcome','bookmaker','selection','humanError','errorImpact','freebetAmount','freebetReturnCash','exchangeSide','exchangeCommissionPct','backCommissionPct','receiptGross','receiptStake','receiptOdds'];
   const pick = (obj, keys) => Object.fromEntries(keys.filter(k => Object.hasOwn(obj,k) && (obj[k] === null || ['string','number','boolean'].includes(typeof obj[k]))).map(k => [k,obj[k]]));
   let added = 0, skipped = 0;
   for (const data of raw.bets) {
