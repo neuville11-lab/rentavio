@@ -727,14 +727,20 @@ function render() {
   $("pending-amount").textContent = thisMonth.some(x=>x.status==="pending") ? `Pendiente de confirmar: ${currency(thisMonth.filter(x=>x.status==="pending").reduce((n,x)=>n+x.amountCents,0))}` : ""; renderChart(); renderSources(confirmed(thisMonth)); renderRows(thisMonth); renderCategoryViews();
 }
 
+let trendWindowEnd = selectedMonth;
+function trendMonthsFor(selection){
+  if(selection>trendWindowEnd)trendWindowEnd=selection;
+  else if(selection<offsetMonth(trendWindowEnd,-5))trendWindowEnd=offsetMonth(selection,5);
+  return Array.from({length:6},(_,index)=>offsetMonth(trendWindowEnd,index-5));
+}
 function renderChart() {
-  const months = Array.from({ length: 6 }, (_, index) => offsetMonth(selectedMonth, index - 5));
+  const months = trendMonthsFor(selectedMonth);
   const totals = months.map((month) => sum(entries.filter((entry) => entry.date.startsWith(month))));
   const max = Math.max(...totals.map(Math.abs), 100);
   $("chart").innerHTML = months.map((month, i) => {
     const height = totals[i] ? Math.max(7, Math.abs(totals[i]) / max * 100) : 3;
     const label = new Intl.DateTimeFormat("es-ES", { month: "short" }).format(new Date(`${month}-15T12:00:00`)).replace(".", "");
-    return `<button type="button" class="bar-column ${month === selectedMonth ? "current" : ""}" data-month="${month}" aria-label="Ver ${escapeHtml(formatMonth(month))}: ${escapeHtml(currency(totals[i]))}"><div class="bar-track"><div class="bar ${month === selectedMonth ? "current" : ""} ${totals[i]<0?"g-negative":""}" style="height:${height}%"><span class="bar-value">${escapeHtml(currency(totals[i]))}</span></div></div><span class="bar-month">${escapeHtml(label)}</span></button>`;
+    return `<button type="button" class="bar-column ${month === selectedMonth ? "current" : ""}" data-month="${month}" aria-pressed="${month === selectedMonth}" aria-label="Ver ${escapeHtml(formatMonth(month))}: ${escapeHtml(currency(totals[i]))}"><div class="bar-track"><div class="bar ${month === selectedMonth ? "current" : ""} ${totals[i]<0?"g-negative":""}" style="height:${height}%"><span class="bar-value">${escapeHtml(currency(totals[i]))}</span></div></div><span class="bar-month">${escapeHtml(label)}</span></button>`;
   }).join("");
   document.querySelectorAll("[data-month]").forEach((bar) => bar.addEventListener("click", () => { selectedMonth = bar.dataset.month; void loadEntries().catch((error) => toast(error.message)); }));
   $("chart-total").textContent = currency(totals.reduce((sum, amount) => sum + amount, 0));
