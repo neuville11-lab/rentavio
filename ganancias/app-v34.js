@@ -47,7 +47,7 @@ function renderEntryCash(x){
  const provider=entryCashProviderFor(x);
  if(!provider)return escapeHtml(x.title);
  const name=cashbackName(provider);
- const logo=!Object.hasOwn(cashbackNames,provider.platform)?"":'<img src="./cashback/'+provider.platform+'.png" alt="" decoding="async">';
+ const logo=!Object.hasOwn(entryCashbackNames,provider.platform)?"":'<img src="./cashback/'+provider.platform+'.png" alt="" decoding="async">';
  const description=x.title.trim().toLowerCase()===name.toLowerCase()?"":'<small>'+escapeHtml(x.title)+'</small>';
  return '<span class="entry-promo-brand"><span class="entry-promo-logo" aria-hidden="true">'+escapeHtml(name.slice(0,2).toUpperCase())+logo+'</span><span><strong>'+escapeHtml(name)+'</strong>'+description+'</span></span>';
 }
