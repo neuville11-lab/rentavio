@@ -32,7 +32,7 @@ function validCashExpense(e){
 const entryOk = x => x && validId(x.id) && validDate(x.date) && sources.includes(x.source) && title(x.title) && note(x.note) && cents(x.amountCents) && x.amountCents !== 0 && ["settled","pending"].includes(x.status) && (x.promo===undefined||x.source==="Promociones"&&promoMetaOk(x.promo)) && discountOk(x) && (x.cashProvider===undefined||x.source==="Cashback"&&entryCashProviderOk(x.cashProvider)) && cashExpenseOk(x);
 const productTypes = ["resale", "closet"];
 const cashbackNames = {igraal:"iGraal",widilo:"Widilo",bestprice:"BestPrice"};
-const entryCashbackNames = {...cashbackNames,...{"gelt":"Gelt","promos-app":"Promos App","cuponera":"Cuponera","sumup":"SumUp"}};
+const entryCashbackNames = {...cashbackNames,...{"gelt":"Gelt","promos-app":"Promos App","cuponera":"Cuponera","sumup":"SumUp","apuestas":"Apuestas"}};
 function entryCashProviderOk(p){
  return Boolean(p&&(Object.hasOwn(entryCashbackNames,p.platform)&&p.label===""||p.platform==="other"&&textField(p.label,70)));
 }
@@ -47,7 +47,7 @@ function renderEntryCash(x){
  const provider=entryCashProviderFor(x);
  if(!provider)return escapeHtml(x.title);
  const name=cashbackName(provider);
- const logo=!Object.hasOwn(entryCashbackNames,provider.platform)?"":'<img src="./cashback/'+provider.platform+'.png" alt="" decoding="async">';
+ const logo=!Object.hasOwn(entryCashbackNames,provider.platform)?"":'<img src="./cashback/'+provider.platform+(provider.platform==="apuestas"?'.svg':'.png')+'" alt="" decoding="async">';
  const description=x.title.trim().toLowerCase()===name.toLowerCase()?"":'<small>'+escapeHtml(x.title)+'</small>';
  return '<span class="entry-promo-brand"><span class="entry-promo-logo" aria-hidden="true">'+escapeHtml(name.slice(0,2).toUpperCase())+logo+'</span><span><strong>'+escapeHtml(name)+'</strong>'+description+'</span></span>';
 }
