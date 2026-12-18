@@ -369,3 +369,40 @@ a.sb-bookmaker-link:hover{color:#5d762b;border-color:#8ba244}
   }
   .full-list .odds-edit-button{min-width:24px;min-height:24px}
 }
+
+/* Receipt capture: constrain replaced file controls and let narrow layouts reflow. */
+#receipt-import {
+  min-inline-size: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+#receipt-import > *,
+#receipt-import label,
+#receipt-import [data-receipt-files] .form-row > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+#receipt-import label {
+  display: grid;
+  gap: 5px;
+}
+#receipt-import [hidden] { display: none !important; }
+#receipt-import [data-receipt-files] .form-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#receipt-import select,
+#receipt-import input[type="file"] {
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+#receipt-import p,
+#receipt-import button { overflow-wrap: anywhere; white-space: normal; }
+#receipt-import [data-receipt-status]:empty { display: none; }
+@media (max-width: 600px) {
+  #page-capturas .capture-panel { padding: clamp(10px, 3vw, 16px); }
+  #receipt-import [data-receipt-files] .form-row { grid-template-columns: minmax(0, 1fr); }
+  #receipt-import select,
+  #receipt-import input[type="file"] { font-size: 16px; }
+  #receipt-import select,
+  #receipt-import button[type="submit"] { min-block-size: 44px; }
+}
