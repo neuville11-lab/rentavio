@@ -666,6 +666,12 @@ function renderTodayNet(now=new Date()){
   $("today-net-day").textContent=day?(day===today?"Ganado hoy · ":"")+formatDate(day):"Este mes aún no ha empezado";
   $("today-net-value").textContent=day?signedCurrency(amount):"—";
   $("today-net-value").classList.toggle("loss",amount<0);
+  const heroValue=$("daily-hero-value"), heroDate=$("daily-hero-date");
+  if(heroValue&&heroDate){
+   heroDate.textContent=day?(day===today?"Hoy · ":"")+formatDate(day):"Este mes aún no ha empezado";
+   heroValue.textContent=day?signedCurrency(amount):"—";
+   heroValue.classList.toggle("loss",amount<0);
+  }
   $("today-net-count").textContent=day?(total===0?"Sin movimientos confirmados":total===1?"1 movimiento confirmado":total+" movimientos confirmados"):"";
  }
  const plot=$("daily-balance-plot");
