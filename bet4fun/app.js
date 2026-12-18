@@ -2194,9 +2194,59 @@ async function prepareCaptureImage(blob, full = false) {
   context.putImageData(image, 0, 0);
   return { canvas, originalWidth: canvas.width / scale };
 }
+function receiptDatedEvent(dayText, now = new Date()) {
+  const part=dayText.match(/\b(?:(dom|lun|mar|mie|jue|vie|sab)\.?\s+)?(\d{1,2})\s+(ene|feb|mar|abr|may|jun|jul|ago|sep(?:t)?|oct|nov|dic)\.?(?:\s+(20\d{2}))?\s+([01]\d|2[0-3]):([0-5]\d)\b/i);
+  if (!part) return null;
+  const months=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const weekdays=['dom','lun','mar','mie','jue','vie','sab'];
+  const month=months.indexOf(part[3].slice(0,3).toLowerCase()), day=Number(part[2]), year=Number(part[4]), current=now.getFullYear();
+  const options=(year?[year]:[current-1,current,current+1]).map(y=>new Date(y,month,day,12))
+    .filter(d=>d.getMonth()===month&&d.getDate()===day&&(!part[1]||d.getDay()===weekdays.indexOf(part[1].toLowerCase()))&&(year||Math.abs(d-now)<60*86400000));
+  if (options.length!==1) return null;
+  const date=options[0];
+  return {eventDate:`${date.getFullYear()}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`,time:`${part[5]}:${part[6]}`};
+}
+function receiptSoccer(text,src) {
+  const v=x=>Number(String(x||'').replace(',','.'))||0;
+  let m, teams=[], selection='', bookmaker='', eventDate='', time='', sport='', stake=0, odds=0, gross=0;
+  if (/olybet/i.test(src) && /doble\s+oportunidad/i.test(src) && /mi\s+seleccion\s*:/i.test(src)) {
+    const lines=src.split(/\n/).map(x=>x.trim()).filter(Boolean);
+    const market=lines.findIndex(x=>/doble\s+oportunidad/i.test(x));
+    const event=lines.slice(0,market).reverse().find(x=>/\s\/\s/.test(x))?.replace(/^[^A-Za-z]+/,'').replace(/^[A-Za-z]\s{2,}(?=[A-Za-z])/,'').replace(/\s+/g,' ');
+    teams=(event||'').split(/\s+\/\s+/);
+    selection=src.match(/mi\s+seleccion\s*:\s*([^\n]+(?:\n(?!(?:resultado|apuesta)\b)[A-Za-z][^\n]*)?)/i)?.[1]?.trim()||'';
+    const meta=lines.slice(0,market).find(x=>/futbol\s*-/i.test(x))||'';
+    const dated=receiptDatedEvent(meta);
+    eventDate=dated?.eventDate||'';
+    time=dated?.time||meta.match(/\b([01]\d|2[0-3]):[0-5]\d\b/)?.[0]||'';
+    sport='Fútbol';
+    m=src.match(/apuesta\s+cuota\s+ganancia\s+potencial\s+(\d{1,6}[.,]\d{2})\s*€\s+(\d{1,3}[.,]\d{2,3})\s+(\d{1,7}[.,]\d{2})\s*€/i);
+    if (!m) return null;
+    [stake,odds,gross]=m.slice(1).map(v);
+    bookmaker='OlyBet';
+    selection=selection?`Doble oportunidad: ${selection}`:'';
+  } else if (/(?:winamax|mis\s+apuestas\s+en\s+el\s+partido)/i.test(src)) {
+    m=src.match(/(?:^|\n)\s*resultado\s+([^\n]*?[A-Za-z][^\n]*?)\s*[\[|:]?\s*(\d{1,3}[.,]\d{2,3})\s*(?:[\]|])?\s*\n/i);
+    if (!m) return null;
+    selection=m[1].replace(/[\s|[\]:()]+$/,'').trim().replace(/\s+/g,' '); odds=v(m[2]);
+    const match=src.slice(0,src.indexOf(m[0])).match(/(?:^|\n)\s*([A-Za-z][A-Za-z0-9 .’'-]+?)\s+([01]\d|2[0-3]):[0-5]\d\s+([A-Za-z][A-Za-z0-9 .’'-]+?)\s*(?=\n|$)/i);
+    if (!match) return null;
+    const eventLine=match[0].trim();
+    time=eventLine.match(/\b([01]\d|2[0-3]):[0-5]\d\b/)?.[0]||'';
+    teams=eventLine.split(/\s+\d{2}:\d{2}\s+/).map(x=>x.trim());
+    stake=v(src.match(/importe\s+(\d{1,6}[.,]\d{2})\s*€/i)?.[1]);
+    gross=v(src.match(/ganancias?\s+potencia(?:l(?:es)?)?\s+(\d{1,7}[.,]\d{2})\s*€/i)?.[1]);
+    bookmaker='Winamax';
+    selection=`Resultado: ${selection}`;
+  }
+  if (!(bookmaker && teams.length===2 && teams.every(t=>t&&receiptTeamKey(t).length) && selection && stake>0 && odds>1 && odds<=100 && gross>0 && Math.abs(odds*stake-gross)<=.011)) return null;
+  return {bookmaker,teams,selection,date:'',eventDate,time,sport,side:'',line:0,odds,stake,gross,text};
+}
 function receiptParse(text) {
   const cleanOCR = x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\u00a0/g,' ');
   const src=cleanOCR(text);
+  const soccer=receiptSoccer(text,src);
+  if (soccer) return soccer;
   const number=x=>Number(String(x||'').replace(',','.')) || 0;
   let m=src.match(/(?:mas|menos)\s*\/\s*(?:mas|menos)\s+de\s+(\d{2,3}[.,]\d+)\s+puntos[^\n]*\n[\s\n]*(m[aá]s|menos)\s+de\s*\(?\s*(\d{1,2}[.,]\d{2,3})/i);
   const po=Boolean(m && /detalle de la hoja de apuesta/i.test(src)), win=src.match(/total\s+de\s+puntos[\s:]+(mas|menos)\s+de\s+(\d{2,3}[.,]\d+)\s*[\s|:\[\]]*(\d{1,2}[.,]\d{2,3})/i);
@@ -2228,6 +2278,19 @@ function receiptSameEvent(a,b) {
   const match=(x,y)=>receiptTeamKey(x).some(k=>receiptTeamKey(y).includes(k));
   return match(a.teams[0],b.teams[0])&&match(a.teams[1],b.teams[1]) || match(a.teams[0],b.teams[1])&&match(a.teams[1],b.teams[0]);
 }
+function receiptSoccerOutcomes(ticket, teams) {
+  if (!ticket.selection || teams.length!==2) return null;
+  const type=ticket.selection.match(/^(Resultado|Doble oportunidad):\s*(.+)$/i);
+  if (!type) return null;
+  const labels=type[2].split(/\s+o\s+/i);
+  if (labels.length!==(/^resultado$/i.test(type[1])?1:2)) return null;
+  const outcomes=labels.map(label=>{
+    if (/^empate$/i.test(label.trim())) return 'draw';
+    const keys=receiptTeamKey(label), matches=teams.map((team,i)=>receiptTeamKey(team).some(key=>keys.includes(key))?String(i):null).filter(Boolean);
+    return matches.length===1 ? matches[0] : null;
+  });
+  return outcomes.every(Boolean)&&new Set(outcomes).size===labels.length?outcomes:null;
+}
 function buildReceiptDraft(tickets) {
   const [first,second]=tickets;
   const fields={eventAt:''};
@@ -2236,24 +2299,36 @@ function buildReceiptDraft(tickets) {
   const times=[...new Set(tickets.map(t=>t.time).filter(Boolean))];
   const date=dates.length===1?dates[0]:'';
   const time=times.length===1?times[0]:'';
-  if (first.teams.length===2) fields.event=first.teams.join(' – ');
+  const official=tickets.find(t=>t.eventDate && t.teams.length===2);
+  const eventDates=[...new Set(tickets.map(t=>t.eventDate).filter(Boolean))];
+  if (second && (eventDates.length>1 || times.length>1)) throw new Error('Las capturas muestran fechas u horas de inicio distintas. Comprueba los resguardos.');
+  const eventTicket=official||first;
+  if (eventTicket.teams.length===2) fields.event=eventTicket.teams.join(' – ');
+  if (official?.sport) fields.sport=official.sport;
   if (date) fields.date=date;
-  if (second && date && time) fields.eventAt=`${date}T${time}`;
+  if (eventDates[0] && time) fields.eventAt=`${eventDates[0]}T${time}`;
+  else if (second && date && time) fields.eventAt=`${date}T${time}`;
   tickets.forEach((ticket,index)=>{
     const i=index+1;
     fields['bookmaker'+i]=ticket.bookmaker;
-    fields['selection'+i]=`${ticket.side==='under'?'Menos':'Más'} de ${String(ticket.line).replace('.',',')} puntos`;
+    fields['selection'+i]=ticket.selection || `${ticket.side==='under'?'Menos':'Más'} de ${String(ticket.line).replace('.',',')} puntos`;
     fields['odds'+i]=ticket.odds; fields['stake'+i]=ticket.stake;
   });
   const upper=tickets.find(t=>t.side==='over'), lower=tickets.find(t=>t.side==='under');
   let warning='';
+  if (second && (first.selection || second.selection)) {
+    const a=receiptSoccerOutcomes(first,eventTicket.teams), b=receiptSoccerOutcomes(second,eventTicket.teams);
+    if (!a || !b) warning='No se ha podido validar que las selecciones cubran los tres resultados (local, empate y visitante). Revísalas antes de guardar.';
+    else if (new Set([...a,...b]).size!==3) warning='Estas selecciones no cubren todos los resultados. Hay al menos un resultado en el que perderían las dos.';
+    else if (a.some(outcome=>b.includes(outcome))) warning='Estas selecciones se solapan: hay al menos un resultado en el que podrían ganar las dos.';
+  }
   if (second && upper && lower) {
     const from=Math.floor(upper.line)+1, through=Math.ceil(lower.line)-1;
     if (from<=through) warning=`Pueden ganar las dos si el total es ${from===through?from:`de ${from} a ${through}`} puntos. Al liquidar puedes marcar ambos resultados como ganados.`;
     else if (upper.line>lower.line) warning='Los límites dejan un posible tramo sin cobertura. Revisa las selecciones antes de guardar.';
   }
-  if (second && first.side===second.side) warning='Las dos capturas están en el mismo sentido. Revísalas: no son selecciones opuestas.';
-  return {fields, warning, proposedDate:Boolean(fields.eventAt)};
+  if (second && first.side && first.side===second.side) warning='Las dos capturas están en el mismo sentido. Revísalas: no son selecciones opuestas.';
+  return {fields, warning, proposedDate:Boolean(fields.eventAt && !eventDates[0]), eventDateFromReceipt:Boolean(fields.eventAt && eventDates[0])};
 }
 async function readReceiptFile(file, worker) {
   const {canvas}=await prepareCaptureImage(file,true);
@@ -2271,6 +2346,7 @@ async function readReceiptFile(file, worker) {
     if (other?.bookmaker===parsed.bookmaker && other.odds===parsed.odds && other.stake===parsed.stake && other.side===parsed.side && other.line===parsed.line) {
       if (!parsed.time) parsed.time=other.time;
       if (!parsed.date) parsed.date=other.date;
+      if (!parsed.eventDate) parsed.eventDate=other.eventDate;
       if (parsed.teams.length!==2) parsed.teams=other.teams;
     }
     // Winamax's sparse mode can read the start time but separate the odds into
@@ -2346,7 +2422,7 @@ function setupReceiptCapture() {
           const result=buildReceiptDraft(tickets);
           draft=result.fields; text=tickets.map(t=>t.text).join('\n\n');
           receiptTickets=tickets.map((ticket,index)=>({...ticket,selection:draft['selection'+(index+1)]}));
-          hint=[result.warning,result.proposedDate?'La fecha del evento está propuesta con el día del resguardo y la hora del otro. Confírmala.':'Confirma por separado el día de registro y el inicio del evento.','Comprueba los datos antes de guardar.'].filter(Boolean).join(' ');
+          hint=[result.warning,result.eventDateFromReceipt?'Inicio del evento leído del resguardo. La fecha de registro es independiente: revísala antes de guardar.':result.proposedDate?'La fecha del evento está propuesta con el día del resguardo y la hora del otro. Confírmala.':'Confirma por separado el día de registro y el inicio del evento.','Comprueba los datos antes de guardar.'].filter(Boolean).join(' ');
         }
       }
       const savedFiles=await captureRequest('readonly',store=>store.getAll());
