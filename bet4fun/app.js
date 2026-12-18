@@ -1290,9 +1290,22 @@ function renderDailyResults() {
   note.hidden = !notes.length;
   note.textContent = notes.join(' ');
 }
+function registrationDayBalance(dayBets) {
+  let confirmedCents = 0, pendingCents = 0;
+  for (const bet of dayBets) {
+    if (isSettledResult(bet.result)) {
+      confirmedCents += betNetCents(bet);
+    } else if (openBet(bet)) {
+      // Keep the estimate even when the event ended or will be played on another day.
+      const estimate = potential(bet);
+      if (Number.isFinite(estimate)) pendingCents += Math.round(estimate * 100);
+    }
+  }
+  return {confirmedCents, pendingCents, totalCents:confirmedCents + pendingCents};
+}
 function updateDashboard() {
   const today = todayKey(), todayBets = bets.filter(b => b.date === today);
-  const potentialToday = todayBets.filter(b => openBet(b) && !needsReview(b)).reduce((s, b) => s + potential(b), 0);
+  const todayBalance = registrationDayBalance(todayBets);
   const pending = bets.filter(openBet).length;
   const current = madridDay(new Date().toISOString());
   const writePeriod = (prefix, profitId, summaryId) => {
@@ -1308,7 +1321,10 @@ function updateDashboard() {
     $('#' + profitId).textContent = signedCents(gross - cost);
     $('#' + summaryId).textContent = settled.length + (settled.length === 1 ? ' apuesta con resultado' : ' apuestas con resultado') + (cost ? ' · ' + money(cost / 100) + ' en gastos' : '');
   };
-  $('#total-profit').textContent = money(potentialToday);
+  $('#total-profit').textContent = signedCents(todayBalance.totalCents);
+  $('#today-registration-breakdown').textContent =
+    'Confirmado: ' + signedCents(todayBalance.confirmedCents) +
+    ' · Pendiente (estimado): ' + signedCents(todayBalance.pendingCents);
   renderDailyResults();
   renderMonthlyProfitChart();
   $('#pending-count').textContent = pending;
