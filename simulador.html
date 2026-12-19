@@ -1528,27 +1528,27 @@ const DATA = [
     "cat": "remunerada",
     "tipo": "neobanco",
     "entidad": "B100",
-    "producto": "Cuenta Online (nuevos clientes, dinero nuevo)",
-    "rate": 2.75,
-    "rateLabel": "TAE hasta 100.000€",
-    "desc": "Promoción oficial para nuevos clientes sin Cuenta B100 en los últimos 12 meses: 2,75% TAE garantizada hasta 31/12/2026; saldo remunerado hasta 100.000€ hasta el 30/06/2027.",
-    "cap": "Hasta 100.000€",
+    "producto": "Cuenta Save",
+    "rate": 3,
+    "rateLabel": "3,00 % TAE · nuevos clientes",
+    "desc": "3,00 % TAE (2,96 % TIN) para nuevos clientes, garantizado hasta el 19/03/2027. El saldo remunerado está limitado a 100.000 € hasta el 31/12/2027. Los traspasos se hacen desde o hacia la Cuenta B100; intereses mensuales.",
+    "cap": "Hasta 100.000 €",
     "condiciones": [
       [
-        "Nuevo cliente",
-        "Sin Cuenta B100 últimos 12 meses"
+        "Para quién",
+        "Nuevos clientes"
       ],
       [
         "Tipo garantizado",
-        "Hasta 31/12/2026"
+        "Hasta el 19/03/2027"
       ],
       [
-        "Saldo promocional",
-        "Hasta 100.000€"
+        "Tope de saldo remunerado",
+        "100.000 € hasta el 31/12/2027"
       ]
     ],
-    "verdict": "La TAE garantizada y el periodo durante el que se remunera el saldo son fechas diferentes.",
-    "deadline": "Tipo garantizado hasta 31/12/2026",
+    "verdict": "El tope de saldo y la garantía del tipo tienen fechas distintas. El tipo posterior no se conoce.",
+    "deadline": "Tipo garantizado hasta el 19/03/2027 para nuevos clientes",
     "top": false,
     "sinCondicion": true,
     "montoMin": 0,
@@ -1562,34 +1562,35 @@ const DATA = [
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 2,
-    "url": "https://b100.es/es/banco/cuentas/cuenta-online/",
-    "actualizado": "30/10/2026"
+    "url": "https://b100.es/es/banco/cuentas/cuenta-ahorro-deposito/",
+    "actualizado": "19/12/2026",
+    "b100Tin": 2.96
   },
   {
     "cat": "remunerada",
     "tipo": "neobanco",
     "entidad": "B100",
-    "producto": "Cuenta Online (objetivos de actividad)",
-    "rate": 3.15,
-    "rateLabel": "TAE hasta 50.000€",
-    "desc": "Hasta 3,15% TAE en Cuenta Health: requiere al menos 8 compras al mes con tarjeta y 200€ de gasto; los traspasos dependen de objetivos diarios de pasos o desconexión. Si no se usa la tarjeta, B100 publica otro tipo para los primeros 50.000€.",
-    "cap": "Hasta 50.000€",
+    "producto": "Cuenta Health",
+    "rate": 3.4,
+    "rateLabel": "Hasta 3,40 % TAE · con tarjeta",
+    "desc": "3,40 % TAE (3,349 % TIN) si haces al menos 8 compras con tarjeta B100 que sumen 200 € o más en el mes anterior a la liquidación. Si no cumples: 2,85 % TAE (2,814 % TIN). Saldo remunerado hasta 50.000 €; intereses mensuales.",
+    "cap": "Hasta 50.000 €",
     "condiciones": [
       [
-        "Compras",
-        "8/mes y 200€"
+        "Para el 3,40 % TAE",
+        "8 compras y al menos 200 € el mes anterior"
       ],
       [
-        "Objetivos",
-        "Hasta 30€/día por cada uno"
+        "Sin cumplir compras",
+        "2,85 % TAE (2,814 % TIN)"
       ],
       [
-        "Saldo",
-        "Primeros 50.000€"
+        "Cómo se añade saldo",
+        "Hasta 30 €/día por objetivo de pasos o desconexión"
       ]
     ],
-    "verdict": "No es una rentabilidad pasiva: se deben cumplir los requisitos de actividad y traspasos.",
-    "deadline": null,
+    "verdict": "No admite ingresos directos. El importe de la simulación es el saldo ya acumulado, no un ingreso inicial.",
+    "deadline": "El 3,40 % TAE está garantizado hasta el 19/03/2027",
     "top": false,
     "sinCondicion": false,
     "montoMin": 0,
@@ -1603,8 +1604,9 @@ const DATA = [
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 4,
-    "url": "https://b100.es/es/banco/cuentas/cuenta-online/",
-    "actualizado": "30/10/2026"
+    "url": "https://b100.es/es/banco/cuentas/cuenta-ahorro-deposito/",
+    "actualizado": "19/12/2026",
+    "b100Tin": 3.349
   },
   {
     "cat": "remunerada",
@@ -6691,7 +6693,11 @@ function simSelfBankMonthlyInterest(item,balance){
     +Math.min(Math.max(balance-50000,0),100000)*tin[1]/1200
     +Math.min(Math.max(balance-150000,0),850000)*tin[2]/1200;
 }
+function b100Interest(item,principal,months){
+  return Math.min(principal,item.montoMax)*item.b100Tin/100*months/12;
+}
 function simGrossInterest(item,principal,months){
+  if(item.b100Tin)return b100Interest(item,principal,months);
   const rate=Number(item.rate)||0;
   if(item.entidad==='Self Bank'&&item.cat==='remunerada'){
     let balance=principal;
@@ -6747,7 +6753,7 @@ function simSummaryHtml(amount,gross,months){
 function simCardHtml(item,amount,months,index){
   const conditions=Array.isArray(item.condiciones)?item.condiciones.map(pair=>`<div class="sim-condition-item"><span>${pair[0]}</span><strong>${pair[1]}</strong></div>`).join(''):'';
   const deadline=item.deadline?`<div class="sim-card-detail-deadline"><strong>Vigencia:</strong> ${item.deadline}</div>`:'';
-  const rateKind=item.tipo==='fondo'?'APY promocional variable; fondo monetario (no es TAE)':item.simType==='bbva_balance_reward'?'Incentivo promocional equivalente; no TAE':item.simType==='globalcaja_balance_reward'?'Retribución variable según saldo':item.simType==='ibercaja_tiered'?'TAE por periodos (ver condiciones)':item.entidad==='Self Bank'&&item.cat==='remunerada'?'TAE del primer tramo; cálculo por tramos':'TAE publicada';
+  const rateKind=item.tipo==='fondo'?'APY promocional variable; fondo monetario (no es TAE)':item.simType==='bbva_balance_reward'?'Incentivo promocional equivalente; no TAE':item.simType==='globalcaja_balance_reward'?'Retribución variable según saldo':item.simType==='ibercaja_tiered'?'TAE por periodos (ver condiciones)':item.entidad==='Self Bank'&&item.cat==='remunerada'?'TAE del primer tramo; cálculo por tramos':item.b100Tin?item.rateLabel.split(' · ')[1]+' · ver vigencia y condiciones':'TAE publicada';
   return `<article class="sim-card ${index===0?'sim-best':''}">
     ${index===0?`<span class="sim-rank">${item.tipo==='fondo'?'Mayor rendimiento anunciado; variable':'Mejor opción elegible'}</span>`:'' }
     <div class="sim-entity">${LOGOS[item.entidad]?'<img src="'+LOGOS[item.entidad]+'" alt="">':''}${item.entidad}</div>
@@ -6856,6 +6862,7 @@ document.getElementById('simBtn').addEventListener('click',()=>{
       const count=countMatch?Number(countMatch[1]):null,a=rateFrom(first[1]),b=rateFrom(after[1]);
       if(count&&a!==null&&b!==null)return [{from:0,to:count,rate:a,unit:/TIN/i.test(first[1])?'tin':'tae',label:'Tramo inicial publicado'},{from:count,to:24,rate:b,unit:/TIN/i.test(after[1])?'tin':'tae',label:'Tipo posterior publicado'}];
     }
+    if(item.b100Tin)return [{from:0,to:24,rate:item.b100Tin,unit:'tin',label:'Tipo actual proyectado, sin reinversión'}];
     const rate=Number(item.rate);
     return [{from:0,to:24,rate,unit:/TIN/i.test(item.rateLabel||'')&&!/TAE/i.test(item.rateLabel||'')?'tin':'tae',label:'Tipo actual proyectado'}];
   }
@@ -6873,7 +6880,7 @@ document.getElementById('simBtn').addEventListener('click',()=>{
     for(let month=1;month<=24;month++){
       const seg=schedule.find(s=>month>s.from&&month<=s.to)||schedule[schedule.length-1];
       const eligible=Math.min(balanceNow,cap),periodRate=seg.unit==='tin'?seg.rate/1200:Math.pow(1+seg.rate/100,1/12)-1;
-      const interest=item.entidad==='Self Bank'&&item.cat==='remunerada'?simSelfBankMonthlyInterest(item,eligible):eligible*periodRate;total+=interest;balanceNow+=interest;
+      const interest=item.b100Tin?b100Interest(item,principal,1):item.entidad==='Self Bank'&&item.cat==='remunerada'?simSelfBankMonthlyInterest(item,eligible):eligible*periodRate;total+=interest;balanceNow+=interest;
       results.push(total-fee*month);
     }
     return {values:results,min,cap,fee,schedule};
@@ -6956,6 +6963,7 @@ document.getElementById('simBtn').addEventListener('click',()=>{
     let txt=chosen[winner.i].item.entidad+' acumula más interés estimado en el mes '+month+'. ';
     txt+=changes.length?'La cuenta que lidera cambia alrededor de '+changes.map(m=>'mes '+m).join(', ')+'.':'La misma cuenta lidera durante todo el periodo mostrado.';
     txt+=' Puedes elegir hasta dos cuentas entre las ocho opciones destacadas.';
+    if(chosen.some(x=>x.item.b100Tin))txt+=' B100: no se reinvierten los intereses; a partir del 20/03/2027 se proyecta el tipo actual, no garantizado. Save es para nuevos clientes; Health usa el tipo con compras y presupone que ya tienes ese saldo.';
     insight.textContent=txt;
   }
   range.addEventListener('input',()=>{number.value=range.value;render();});
