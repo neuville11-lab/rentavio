@@ -2188,14 +2188,16 @@ function parseCaptureBet(words, rawText, imageWidth) {
       const row = lines.find(line => Math.abs(line.y - leg.y) < 12 &&
         line.words.some(word => normalizeBrand(word.text) === normalizeBrand(leg.bookmaker)))?.words || [];
       const hits = row.filter(word => cx(word) >= selectionStart + .015 && cx(word) < oddsLeft &&
-        /^\d{1,3}[.,]\d{3}(?:[↑↓↗↘])?$/u.test(word.text));
-      if (hits.length !== 1) return null;
-      const [quote] = hits;
-      const selection = row.filter(word => cx(word) >= selectionStart - .014 && right(word) < left(quote))
-        .map(word => word.text).join('').toUpperCase();
-      const value = number(quote);
-      return /^(?:1|X|2|1X|X2|12)$/.test(selection) && captureOddsMatch({...leg,total},value)
-        ? {selection, value, x:cx(quote)} : null;
+        /^(?:\d{1,3}[.,]\d{3}|\d{4,6})(?:[↑↓↗↘])?$/u.test(word.text));
+      const matches = [];
+      for (const quote of hits) {
+        const selection = row.filter(word => cx(word) >= selectionStart - .014 && right(word) < left(quote))
+          .map(word => word.text).join('').toUpperCase();
+        if (!/^(?:1|X|2|1X|X2|12)$/.test(selection)) continue;
+        const values = [...new Set(oddsCandidates(quote))].filter(value => captureOddsMatch({...leg,total},value));
+        if (values.length === 1) matches.push({selection,value:values[0],x:cx(quote)});
+      }
+      return matches.length === 1 ? matches[0] : null;
     });
     const opposites = { '1':'X2', 'X2':'1', '2':'1X', '1X':'2', 'X':'12', '12':'X' };
     if (compact.every(Boolean) && opposites[compact[0].selection] === compact[1].selection &&
