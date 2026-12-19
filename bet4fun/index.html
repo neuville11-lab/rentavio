@@ -7,6 +7,23 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=26">
 <link rel="stylesheet" href="/rentavio-estilo-v2.css?v=3">
+
+  <style>
+    .bf-estimate-panel{margin-bottom:16px;min-width:0}
+    .bf-estimate-panel .panel-heading,.bf-estimate-actions{flex-wrap:wrap;gap:8px 14px}
+    .bf-estimate-actions,.bf-estimate-legend,.bf-estimate-values{display:flex;align-items:center;gap:7px 16px;flex-wrap:wrap}
+    .bf-estimate-actions{justify-content:space-between;margin:10px 0}
+    .bf-estimate-panel select{min-height:40px;padding:4px 8px;max-width:100%;font:inherit;color:#25332c;background:#faf9f2;border:1px solid #d5dacd;border-radius:7px}
+    .bf-estimate-month{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    .bf-estimate-legend{font-size:.77rem;color:#35473c}
+    .bf-estimate-legend i{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:2px;vertical-align:baseline}
+    .bf-estimate-legend .confirmed{background:#397650}.bf-estimate-legend .pending{background:#96701f}.bf-estimate-legend .total{background:#233b33;height:3px;vertical-align:middle}
+    .bf-estimate-svg{display:block;width:100%;height:166px}
+    .bf-estimate-ticks{display:grid;grid-template-columns:repeat(var(--days),minmax(0,1fr));font-size:.71rem;color:#4f5c52;text-align:center;padding:0 0 7px}
+    .bf-estimate-values{margin-top:7px;padding:10px 12px;border:1px solid #dfe5d8;border-radius:8px;background:#f1f4ec;font-size:.81rem;font-variant-numeric:tabular-nums}
+    .bf-estimate-values strong{color:#223f33}
+    .bf-estimate-note{margin:8px 0 0;color:#46554b;font-size:.75rem}
+  </style>
 </head>
 <body data-rv="bet4fun">
 <header class="rv-header"><div class="rv-inner"><a class="rv-brand" href="/" aria-label="Rentavio, inicio"><span class="rv-logo" aria-hidden="true">R</span>Rentavio</a><div class="rv-rail-label">Explorar</div><nav class="rv-nav" aria-label="Navegación principal"><a href="/"><span class="rv-index" aria-hidden="true">01</span>Cuentas y depósitos</a><a href="/promociones.html"><span class="rv-index" aria-hidden="true">02</span>Promociones</a><a href="/inversion.html"><span class="rv-index" aria-hidden="true">03</span>Inversión</a><a href="/bet4fun/" aria-current="page"><span class="rv-index" aria-hidden="true">04</span>Bet4fun</a><a href="/ganancias/"><span class="rv-index" aria-hidden="true">05</span>Ganancias</a><a href="/blog.html"><span class="rv-index" aria-hidden="true">06</span>Blog</a></nav></div></header>
@@ -37,6 +54,16 @@
         <article class="stat-card"><div class="stat-top"><span>Dinero invertido hoy</span><span class="stat-icon blue">⇄</span></div><div class="stat-value" id="total-staked">€0,00</div><div class="stat-foot"><span class="muted-pill">Suma de apuestas registradas</span></div></article>
         <article class="stat-card"><div class="stat-top"><span>Apuestas realizadas hoy</span><span class="stat-icon orange">◎</span></div><div class="stat-value" id="daily-count">0</div><div class="stat-foot"><span class="muted-pill">Por fecha de registro</span></div></article>
       </div>
+
+      <article class="panel bf-estimate-panel" id="registration-estimate-panel" aria-labelledby="registration-estimate-title">
+        <div class="panel-heading"><div><h2 id="registration-estimate-title">Ganancia potencial por día</h2><p>Por fecha de registro, no por fecha del partido.</p></div>
+        <label class="month-picker bf-estimate-month">Mes <select id="registration-estimate-month"></select></label></div>
+        <div class="bf-estimate-legend"><span><i class="confirmed"></i>Confirmado</span><span><i class="pending"></i>Pendiente (estimado)</span><span><i class="total"></i>Balance estimado</span></div>
+        <div id="registration-estimate-plot"></div>
+        <div class="bf-estimate-actions"><label class="month-picker">Ver día <select id="registration-estimate-day"></select></label></div>
+        <div id="registration-estimate-values" class="bf-estimate-values" aria-live="polite"></div>
+        <p class="bf-estimate-note">Al verificar una apuesta, su resultado real sustituye a la estimación. No incluye gastos de suscripción.</p>
+      </article>
       <article class="panel chart-panel monthly-profit-panel"><div class="panel-heading"><div><h2>Ganancias por mes</h2><p>Resultados de las apuestas registradas este año, descontando los gastos anotados</p></div><span class="day-stamp">AÑO ACTUAL</span></div><div id="monthly-profit-chart" aria-label="Gráfico de ganancias mensuales"></div></article>
       <footer>BET4FUN <span>·</span> Tu registro personal de apuestas <span class="foot-right"><span id="footer-storage-note">Los datos se guardan en este navegador</span></span></footer>
     </section>

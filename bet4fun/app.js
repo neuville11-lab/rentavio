@@ -1303,6 +1303,89 @@ function registrationDayBalance(dayBets) {
   }
   return {confirmedCents, pendingCents, totalCents:confirmedCents + pendingCents};
 }
+
+function registrationMonthBalances(month, allBets) {
+  const days = new Date(Date.UTC(+month.slice(0,4), +month.slice(5,7), 0)).getUTCDate();
+  const buckets = Array.from({length:days}, () => []);
+  for (const bet of allBets) {
+    const day = dateKey(bet.date);
+    if (day?.startsWith(month + '-')) buckets[+day.slice(8) - 1].push(bet);
+  }
+  return buckets.map((dayBets, i) => ({
+    ...registrationDayBalance(dayBets),
+    count:dayBets.length,
+    day:month + '-' + String(i+1).padStart(2,'0')
+  }));
+}
+function renderRegistrationEstimateChart() {
+  const plot = $('#registration-estimate-plot');
+  const picker = $('#registration-estimate-month');
+  const dayPicker = $('#registration-estimate-day');
+  const details = $('#registration-estimate-values');
+  if (!plot || !picker || !dayPicker || !details) return;
+  const today = todayKey(), currentMonth = today.slice(0,7);
+  const knownMonths = new Set([currentMonth]);
+  for (const bet of bets) {
+    const date = dateKey(bet.date);
+    if (date && date <= today) knownMonths.add(date.slice(0,7));
+  }
+  // Include at least the last year and every intervening month in the history.
+  const cursor = new Date(Date.UTC(+today.slice(0,4), +today.slice(5,7)-1, 1));
+  const earliest = [...knownMonths].sort()[0];
+  for (let i=0; i<1200 && (i<12 || cursor.toISOString().slice(0,7) >= earliest); i++,cursor.setUTCMonth(cursor.getUTCMonth()-1)) {
+    knownMonths.add(cursor.toISOString().slice(0,7));
+  }
+  const monthKeys = [...knownMonths].sort().reverse();
+  if (picker.dataset.months !== monthKeys.join(',')) {
+    const selection = picker.value;
+    const label = new Intl.DateTimeFormat('es-ES',{month:'long',year:'numeric',timeZone:'UTC'});
+    picker.replaceChildren(...monthKeys.map(month => new Option(label.format(new Date(month+'-01T12:00:00Z')),month)));
+    picker.value = monthKeys.includes(selection) ? selection : currentMonth;
+    picker.dataset.months = monthKeys.join(',');
+  }
+  const month = picker.value;
+  const rows = registrationMonthBalances(month, bets);
+  if (dayPicker.dataset.month !== month) {
+    dayPicker.replaceChildren(...rows.map((row,i) => new Option(row.day === today ? 'Hoy ('+(i+1)+')' : String(i+1), String(i))));
+    dayPicker.value = String(month === currentMonth ? +today.slice(8)-1 : Math.max(0,rows.map(row=>Boolean(row.count)).lastIndexOf(true)));
+    dayPicker.dataset.month = month;
+  }
+  const showDay = () => {
+    const row = rows[+dayPicker.value];
+    if (!row) return;
+    details.innerHTML = row.count
+      ? '<span>Confirmado: <b>'+signedCents(row.confirmedCents)+'</b></span><span>Pendiente: <b>'+signedCents(row.pendingCents)+'</b></span><strong>Balance estimado: '+signedCents(row.totalCents)+'</strong>'
+      : '<span>Sin apuestas registradas este día.</span><strong>Balance estimado: '+signedCents(0)+'</strong>';
+    plot.querySelector('[data-estimate-marker]')?.setAttribute('x', String((+dayPicker.value)*12));
+  };
+  picker.onchange = renderRegistrationEstimateChart;
+  dayPicker.onchange = showDay;
+  const values = rows.flatMap(row=>[row.confirmedCents,row.pendingCents,row.totalCents]);
+  const highest = Math.max(0,...values), lowest = Math.min(0,...values);
+  const y = value => highest === lowest ? 66 : 10 + (highest-value)/(highest-lowest)*112;
+  const zero = y(0);
+  const width = rows.length*12;
+  const bar = (left,cents,color) => cents
+    ? '<rect x="'+left+'" y="'+Math.min(zero,y(cents))+'" width="3.15" height="'+Math.max(1,Math.abs(y(cents)-zero))+'" fill="'+color+'" rx="0.6"/>'
+    : '';
+  const trend = rows.map((row,i)=>(i*12+6)+','+y(row.totalCents));
+  plot.innerHTML = '<svg class="bf-estimate-svg" viewBox="0 0 '+width+' 132" preserveAspectRatio="none" aria-hidden="true">'
+    +'<rect data-estimate-marker x="0" y="0" width="12" height="132" fill="#e1eadc"/>'
+    +'<path d="M 0 '+zero+' H '+width+'" stroke="#8ca293" stroke-width="1" vector-effect="non-scaling-stroke" />'
+    +rows.map((row,i)=>bar(i*12+2,row.confirmedCents,'#397650')+bar(i*12+6,row.pendingCents,'#96701f')).join('')
+    +(rows.some(row=>row.count) ? '<polyline points="'+trend.join(' ')+'" fill="none" stroke="#233b33" stroke-width="1.5" vector-effect="non-scaling-stroke"/>' : '')
+    +rows.map((row,i)=>row.count ? '<circle cx="'+(i*12+6)+'" cy="'+y(row.totalCents)+'" r="1.6" fill="#233b33"/>' : '').join('')
+    +'</svg><div class="bf-estimate-ticks" style="--days:'+rows.length+'" aria-hidden="true">'+rows.map((row,i)=>'<span>'+((i===0||[4,9,14,19,24].includes(i)||i===rows.length-1)?i+1:'')+'</span>').join('')+'</div>';
+  plot.onclick = event => {
+    const svg = event.target.closest('svg');
+    if (!svg) return;
+    const bounds = svg.getBoundingClientRect();
+    if (!bounds.width) return;
+    dayPicker.value = String(Math.max(0,Math.min(rows.length-1,Math.floor((event.clientX-bounds.left)/bounds.width*rows.length))));
+    showDay();
+  };
+  showDay();
+}
 function updateDashboard() {
   const today = todayKey(), todayBets = bets.filter(b => b.date === today);
   const todayBalance = registrationDayBalance(todayBets);
@@ -1325,6 +1408,7 @@ function updateDashboard() {
   $('#today-registration-breakdown').textContent =
     'Confirmado: ' + signedCents(todayBalance.confirmedCents) +
     ' · Pendiente (estimado): ' + signedCents(todayBalance.pendingCents);
+  renderRegistrationEstimateChart();
   renderDailyResults();
   renderMonthlyProfitChart();
   $('#pending-count').textContent = pending;
