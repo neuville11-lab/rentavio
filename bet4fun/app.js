@@ -1360,21 +1360,31 @@ function renderRegistrationEstimateChart() {
   };
   picker.onchange = renderRegistrationEstimateChart;
   dayPicker.onchange = showDay;
-  const values = rows.flatMap(row=>[row.confirmedCents,row.pendingCents,row.totalCents]);
-  const highest = Math.max(0,...values), lowest = Math.min(0,...values);
+  // Stack same-sign amounts. Opposite signs share a day column, not a stack.
+  const positive = row => Math.max(0,row.confirmedCents) + Math.max(0,row.pendingCents);
+  const negative = row => Math.min(0,row.confirmedCents) + Math.min(0,row.pendingCents);
+  const highest = Math.max(0,...rows.map(positive));
+  const lowest = Math.min(0,...rows.map(negative));
   const y = value => highest === lowest ? 66 : 10 + (highest-value)/(highest-lowest)*112;
   const zero = y(0);
   const width = rows.length*12;
-  const bar = (left,cents,color) => cents
-    ? '<rect x="'+left+'" y="'+Math.min(zero,y(cents))+'" width="3.15" height="'+Math.max(1,Math.abs(y(cents)-zero))+'" fill="'+color+'" rx="0.6"/>'
-    : '';
-  const trend = rows.map((row,i)=>(i*12+6)+','+y(row.totalCents));
+  const bar = (left,start,cents,kind,fill) => {
+    if (!cents) return '';
+    const from = y(start), to = y(start+cents);
+    const top = cents > 0 ? Math.min(to,from-0.8) : from;
+    return '<rect data-estimate-segment="'+kind+'" x="'+left+'" y="'+top+'" width="7" height="'+Math.max(0.8,Math.abs(to-from))+'" fill="'+fill+'"/>';
+  };
   plot.innerHTML = '<svg class="bf-estimate-svg" viewBox="0 0 '+width+' 132" preserveAspectRatio="none" aria-hidden="true">'
-    +'<rect data-estimate-marker x="0" y="0" width="12" height="132" fill="#e1eadc"/>'
+    +'<defs><pattern id="bf-estimate-pending" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#c6d9c4"/><path d="M-1 1L1-1M0 3L3 0M2 4L4 2" fill="none" stroke="#71957d" stroke-width=".55"/></pattern></defs>'
+    +'<rect width="'+width+'" height="132" fill="transparent" pointer-events="all"/>'
+    +'<rect data-estimate-marker x="0" y="0" width="12" height="132" rx="2" fill="#edf1e8"/>'
     +'<path d="M 0 '+zero+' H '+width+'" stroke="#8ca293" stroke-width="1" vector-effect="non-scaling-stroke" />'
-    +rows.map((row,i)=>bar(i*12+2,row.confirmedCents,'#397650')+bar(i*12+6,row.pendingCents,'#96701f')).join('')
-    +(rows.some(row=>row.count) ? '<polyline points="'+trend.join(' ')+'" fill="none" stroke="#233b33" stroke-width="1.5" vector-effect="non-scaling-stroke"/>' : '')
-    +rows.map((row,i)=>row.count ? '<circle cx="'+(i*12+6)+'" cy="'+y(row.totalCents)+'" r="1.6" fill="#233b33"/>' : '').join('')
+    +rows.map((row,i)=>{
+      const left = i*12+2.5;
+      const start = Math.sign(row.confirmedCents) === Math.sign(row.pendingCents) ? row.confirmedCents : 0;
+      return '<g data-estimate-day="'+(i+1)+'">'+bar(left,0,row.confirmedCents,'confirmed','#31684b')
+        +bar(left,start,row.pendingCents,'pending','url(#bf-estimate-pending)')+'</g>';
+    }).join('')
     +'</svg><div class="bf-estimate-ticks" style="--days:'+rows.length+'" aria-hidden="true">'+rows.map((row,i)=>'<span>'+((i===0||[4,9,14,19,24].includes(i)||i===rows.length-1)?i+1:'')+'</span>').join('')+'</div>';
   plot.onclick = event => {
     const svg = event.target.closest('svg');

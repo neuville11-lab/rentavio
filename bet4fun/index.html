@@ -17,8 +17,8 @@
     .bf-estimate-month{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
     .bf-estimate-legend{font-size:.77rem;color:#35473c}
     .bf-estimate-legend i{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:2px;vertical-align:baseline}
-    .bf-estimate-legend .confirmed{background:#397650}.bf-estimate-legend .pending{background:#96701f}.bf-estimate-legend .total{background:#233b33;height:3px;vertical-align:middle}
-    .bf-estimate-svg{display:block;width:100%;height:166px}
+    .bf-estimate-legend .confirmed{background:#31684b}.bf-estimate-legend .pending{background:repeating-linear-gradient(135deg,#c6d9c4 0 2px,#71957d 2px 3px)}
+    .bf-estimate-svg{display:block;width:100%;height:clamp(128px,38vw,166px);cursor:pointer}
     .bf-estimate-ticks{display:grid;grid-template-columns:repeat(var(--days),minmax(0,1fr));font-size:.71rem;color:#4f5c52;text-align:center;padding:0 0 7px}
     .bf-estimate-values{margin-top:7px;padding:10px 12px;border:1px solid #dfe5d8;border-radius:8px;background:#f1f4ec;font-size:.81rem;font-variant-numeric:tabular-nums}
     .bf-estimate-values strong{color:#223f33}
@@ -58,7 +58,7 @@
       <article class="panel bf-estimate-panel" id="registration-estimate-panel" aria-labelledby="registration-estimate-title">
         <div class="panel-heading"><div><h2 id="registration-estimate-title">Ganancia potencial por día</h2><p>Por fecha de registro, no por fecha del partido.</p></div>
         <label class="month-picker bf-estimate-month">Mes <select id="registration-estimate-month"></select></label></div>
-        <div class="bf-estimate-legend"><span><i class="confirmed"></i>Confirmado</span><span><i class="pending"></i>Pendiente (estimado)</span><span><i class="total"></i>Balance estimado</span></div>
+        <div class="bf-estimate-legend"><span><i class="confirmed"></i>Confirmado</span><span><i class="pending"></i>Pendiente (estimado)</span></div>
         <div id="registration-estimate-plot"></div>
         <div class="bf-estimate-actions"><label class="month-picker">Ver día <select id="registration-estimate-day"></select></label></div>
         <div id="registration-estimate-values" class="bf-estimate-values" aria-live="polite"></div>
