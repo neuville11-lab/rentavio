@@ -2180,6 +2180,32 @@ function parseCaptureBet(words, rawText, imageWidth) {
   }
   const total = legRows.length === 2 && legRows.every(leg => leg.stake > 0) ? legRows.reduce((n, leg) => n + leg.stake, 0) : NaN;
   const checkTotal = Number.isFinite(total) && (!Number.isFinite(printedTotal) || Math.abs(printedTotal-total)<.011);
+  // Short Surebet 1X2 markets compress the odds column towards the option.
+  // Require two complementary selections, aligned three-decimal quotes,
+  // and a cents check on both outcomes before accepting that earlier column.
+  if (checkTotal && legRows.length === 2 && legRows.every(leg => !leg.oddsWords.length)) {
+    const compact = legRows.map(leg => {
+      const row = lines.find(line => Math.abs(line.y - leg.y) < 12 &&
+        line.words.some(word => normalizeBrand(word.text) === normalizeBrand(leg.bookmaker)))?.words || [];
+      const hits = row.filter(word => cx(word) >= selectionStart + .015 && cx(word) < oddsLeft &&
+        /^\d{1,3}[.,]\d{3}(?:[↑↓↗↘])?$/u.test(word.text));
+      if (hits.length !== 1) return null;
+      const [quote] = hits;
+      const selection = row.filter(word => cx(word) >= selectionStart - .014 && right(word) < left(quote))
+        .map(word => word.text).join('').toUpperCase();
+      const value = number(quote);
+      return /^(?:1|X|2|1X|X2|12)$/.test(selection) && captureOddsMatch({...leg,total},value)
+        ? {selection, value, x:cx(quote)} : null;
+    });
+    const opposites = { '1':'X2', 'X2':'1', '2':'1X', '1X':'2', 'X':'12', '12':'X' };
+    if (compact.every(Boolean) && opposites[compact[0].selection] === compact[1].selection &&
+        Math.abs(compact[0].x - compact[1].x) < .02) {
+      legRows.forEach((leg,index) => {
+        leg.selection = compact[index].selection;
+        leg.oddsWords = [compact[index].value];
+      });
+    }
+  }
   for (const leg of legRows) {
     // Profit validates an observed quote; it is never used to invent one.
     leg.total = checkTotal ? total : !Number.isFinite(total) && leg.stake < printedTotal ? printedTotal : NaN;
