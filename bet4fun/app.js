@@ -1295,8 +1295,8 @@ function registrationDayBalance(dayBets) {
   for (const bet of dayBets) {
     if (isSettledResult(bet.result)) {
       confirmedCents += betNetCents(bet);
-    } else if (openBet(bet)) {
-      // Keep the estimate even when the event ended or will be played on another day.
+    } else if (openBet(bet) && bet.type !== 'Apuesta simple') {
+      // Keep eligible estimates even when the event ended or will be played on another day.
       const estimate = potential(bet);
       if (Number.isFinite(estimate)) pendingCents += Math.round(estimate * 100);
     }
