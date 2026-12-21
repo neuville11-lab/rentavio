@@ -240,7 +240,6 @@
 <main id="app" class="app-shell hidden">
     <nav class="g-tabs" aria-label="Secciones de Ganancias">
       <a id="nav-overview" data-g-view="overview" class="active" href="#resumen" aria-current="page">Resumen</a>
-      <a id="nav-surebets" data-g-view="surebets" href="#surebets">Surebets</a>
       <a id="nav-promociones" data-g-view="promociones" href="#promociones">Promociones</a>
       <a id="nav-cashback" data-g-view="cashback" href="#cashback">Cashback</a>
       <a id="nav-sales" data-g-view="sales" href="#ventas">Ventas online</a>
@@ -290,18 +289,10 @@
         <section id="movimientos" class="panel records-panel" hidden><div class="records-head"><div><h3>Tus movimientos</h3><p id="records-subtitle">Un vistazo a lo que has sumado.</p></div><div class="record-actions"><label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Buscar…" aria-label="Buscar movimientos"></label><button id="export" type="button" class="export-button" title="Exportar CSV" aria-label="Exportar movimientos a CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>CSV</span></button></div></div>
           <div id="filter-pills" class="filter-pills" aria-label="Filtrar por origen"></div>
           <div class="table-wrap movement-table-wrap"><table class="movement-table" role="table" aria-label="Tus movimientos"><thead role="rowgroup"><tr role="row"><th scope="col">Fecha</th><th scope="col">Origen</th><th scope="col">Concepto</th><th scope="col">Nota</th><th scope="col" class="align-right">Importe</th><th scope="col">Acciones</th></tr></thead><tbody id="entries-body" role="rowgroup"></tbody></table></div>
-          <div id="empty-state" class="empty-state hidden"><div class="empty-icon">✳</div><b>La primera siempre se recuerda.</b><p>Los movimientos aparecerán aquí. Para anotar uno nuevo, ve a Surebets, Promociones, Cashback o Ventas online.</p></div>
+          <div id="empty-state" class="empty-state hidden"><div class="empty-icon">✳</div><b>La primera siempre se recuerda.</b><p>Los movimientos aparecerán aquí. Para anotar uno nuevo, ve a Promociones, Cashback o Ventas online.</p></div>
           <div class="table-foot"><span id="entry-count">0 movimientos</span><span>Total confirmado <strong id="table-total">0,00 €</strong></span></div>
         </section>
         </div>
-        <section id="surebets-view" class="g-category-view g-category-surebets hidden" aria-labelledby="surebets-heading">
-          <div class="sales-heading"><div><span class="eyebrow dark-eyebrow">REGISTRO DE RESULTADOS <span class="eyebrow-stars" aria-hidden="true">✳</span></span><h1 id="surebets-heading">Surebets</h1><p>Consulta el saldo de Bet4fun por día o añade un apunte manual.</p></div><button id="surebets-add" type="button" class="add-button"><span aria-hidden="true">＋</span> Anotar surebet</button></div>
-          <div class="month-bar"><div class="month-controls"><button type="button" data-g-month="-1" aria-label="Mes anterior">←</button><h2 id="surebets-month"></h2><button type="button" data-g-month="1" aria-label="Mes siguiente">→</button></div><span class="month-caption">VISTA MENSUAL</span></div>
-          <div class="sales-metrics g-category-metrics"><article class="sales-metric metric-stock"><span>TOTAL REGISTRADO DEL MES</span><strong id="surebets-confirmed">—</strong><small>apuntes manuales y saldo de Bet4fun</small><i aria-hidden="true">↗</i></article></div>
-          <article class="panel sales-board"><div class="sales-board-head"><div><h2>Tus surebets</h2><p id="surebets-sync-status" role="status"></p><button type="button" id="surebets-sync-refresh" class="g-edit">Actualizar Bet4fun</button><p id="surebets-empty" class="hidden">Todavía no hay registros en este mes.</p></div></div>
-            <div class="table-wrap"><table aria-label="Tus surebets"><thead><tr><th>FECHA</th><th>NOTA</th><th>IMPORTE NETO</th><th></th></tr></thead><tbody id="surebets-rows"></tbody></table></div>
-          </article>
-        </section>
         <section id="promociones-view" class="g-category-view g-category-promociones hidden" aria-labelledby="promociones-heading">
           <div class="sales-heading"><div><span class="eyebrow dark-eyebrow">SEGUIMIENTO DE RECOMPENSAS <span class="eyebrow-stars" aria-hidden="true">✳</span></span><h1 id="promociones-heading">Promociones</h1><p>Consulta los importes abonados y los que aún tienes pendientes.</p></div><div class="promo-actions"><button id="promociones-add" type="button" class="add-button"><span aria-hidden="true">＋</span> Anotar promoción</button><button id="promociones-discount-add" type="button" class="g-edit">＋ Anotar descuento</button></div></div>
           <div class="month-bar"><div class="month-controls"><button type="button" data-g-month="-1" aria-label="Mes anterior">←</button><h2 id="promociones-month"></h2><button type="button" data-g-month="1" aria-label="Mes siguiente">→</button></div><span class="month-caption">VISTA MENSUAL</span></div>
@@ -529,6 +520,6 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
 
-<script defer src="./app-v34.js?v=balance-neto-dia-1"></script>
+<script defer src="./app-v35.js?v=sin-apartado-surebets"></script>
 </body>
 </html>
