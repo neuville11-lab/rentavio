@@ -1755,7 +1755,7 @@ function openModal(prefill = {}, kind = 'Surebet', existing = null) {
   $('#modal-title').textContent = editingBet ? 'Editar apuesta' : kind.startsWith('Freebet') ? 'Registrar freebet' : kind === 'Apuesta simple' ? 'Registrar apuesta simple' : kind === QUALIFYING_BONUS ? 'Registrar apuesta para obtener un bono' : 'Registrar surebet';
   const soon = new Date(Date.now() + 3600000); soon.setMinutes(0, 0, 0);
   form.elements.eventAt.value = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}T${String(soon.getHours()).padStart(2, '0')}:00`;
-  Object.entries(prefill).forEach(([name, value]) => { if (value !== undefined && (value !== '' || (pendingCaptureId && (name === 'eventAt' || name === 'freebetReturn' || name === 'backCommission' || name === 'exchangeCommission2' || kind === QUALIFYING_BONUS))) && form.elements[name]) form.elements[name].value = value; });
+  Object.entries(prefill).forEach(([name, value]) => { if (value !== undefined && (value !== '' || (pendingCaptureId && (name === 'eventAt' || name === 'freebetReturn' || name === 'backCommission' || /^exchangeCommission[12]$/.test(name) || kind === QUALIFYING_BONUS))) && form.elements[name]) form.elements[name].value = value; });
   restoreBookmakerPickers(form);
   updateFreebetInputs(form);
   updateFullBetEditor(form);
@@ -2388,17 +2388,26 @@ function receiptBonusTicket(text, src, bookmakerHint='') {
   const eventTeams = line => (line||'').trim().match(/^([\p{L}][\p{L}\d .’'-]+?)\s+[-–—]\s+([\p{L}][\p{L}\d .’'-]+?)(?:\s+\d{1,3}[.,]\d{2,3})?$/u)?.slice(1) || [];
   const selectionLabel = (side, line) => `${side==='over'?'Más':'Menos'} de ${String(line).replace('.',',')} goles`;
   if ((/betfair(?:\s+exchange|\.es\/exch)/i.test(src) || bookmakerHint==='Betfair Exchange') && /\bigualada\b/i.test(src)) {
-    const marketIndex=lines.findIndex(x=>/mas\s*\/\s*menos\s+de\s+(\d{1,2}[.,]\d)\s+goles\b/i.test(x));
-    if (marketIndex<1) return null;
-    const market=num(lines[marketIndex].match(/de\s+(\d{1,2}[.,]\d)/i)?.[1]);
+    const knownMarketIndex=lines.findIndex(x=>/mas\s*\/\s*menos\s+de\s+\d{1,2}[.,]\d\s+goles\b/i.test(x));
+    const matched=lines.findIndex((x,i)=>i>knownMarketIndex&&/\bigualada\b/i.test(x)&&!/no\s+igualada|parcial/i.test(x));
+    if (matched<2) return null;
+    const marketIndex=knownMarketIndex>=1&&matched-knownMarketIndex<6?knownMarketIndex:matched-(/^(?:[0Oo]?1)$/.test(lines[matched-1])?2:1);
     const teams=eventTeams(original[marketIndex-1]);
-    const block=lines.slice(marketIndex,marketIndex+11).join('\n');
-    const slip=block.match(/apuestas?\s+en\s+contra\s+(mas|menos)\s+(?:de\s+)?(\d{1,2}[.,]\d)\s+goles[^\n]*\n[^\n]*?\bpara\s*€?\s*(\d{1,6}[.,]\d{2})\s*(?:€)?\s+con\s+riesgo\s+de\s+(\d{1,3}[.,]\d{1,3})\s*,\s*€?\s*(\d{1,6}[.,]\d{2})/i);
-    if (!slip || /sin\s+igualar|no\s+igualada|parcial(?:mente)?\s+igualada/i.test(block) || teams.length!==2) return null;
-    const line=num(slip[2]), stake=num(slip[3]), odds=num(slip[4]), risk=num(slip[5]);
-    const side=slip[1].toLowerCase()==='mas'?'over':'under';
-    if (!(line===market && stake>0 && odds>1 && odds<=1000 && risk>0 && Math.abs(stake*(odds-1)-risk)<=.011)) return null;
-    return {bookmaker:'Betfair Exchange',exchangeSide:'lay',teams,selection:`En contra: ${selectionLabel(side,line)}`,date:'',line,side,stake,odds,risk,text};
+    const marketLabel=lines[marketIndex]||'';
+    const goalsMarket=marketLabel.match(/mas\s*\/\s*menos\s+de\s+(\d{1,2}[.,]\d)\s+goles\b/i);
+    const block=lines.slice(marketIndex,matched+11).join('\n');
+    const slips=[...block.matchAll(/apuestas?\s+en\s+contra\s+([^\n]+)\n[^\n]*?\bpara\s*€?\s*(\d{1,6}[.,]\d{2})\s*(?:€)?\s+con\s+riesgo\s+de\s+(\d{1,3}[.,]\d{1,3})\s*,\s*€?\s*(\d{1,6}[.,]\d{2})/gi)];
+    if (slips.length!==1 || /sin\s+igualar|no\s+igualada|parcial(?:mente)?\s+igualada/i.test(block) || teams.length!==2) return null;
+    const [,label,amount,price,liability]=slips[0];
+    const stake=num(amount), odds=num(price), risk=num(liability);
+    const goalsPick=label.trim().match(/^(mas|menos)\s+(?:de\s+)?(\d{1,2}[.,]\d)\s+goles$/i);
+    if (!(stake>0 && odds>1 && odds<=1000 && risk>0 && Math.abs(stake*(odds-1)-risk)<=.011)) return null;
+    if (goalsMarket && (!goalsPick || num(goalsPick[2])!==num(goalsMarket[1]))) return null;
+    const line=goalsPick?num(goalsPick[2]):0;
+    const side=goalsPick?(goalsPick[1].toLowerCase()==='mas'?'over':'under'):'';
+    const selection=goalsPick?selectionLabel(side,line):label.trim();
+    if (selection.length>90 || !/[\p{L}\d]/u.test(selection)) return null;
+    return {bookmaker:'Betfair Exchange',exchangeSide:'lay',teams,selection:`En contra: ${selection}`,date:'',line,side,stake,odds,risk,text};
   }
   if (/yo\s*sports?(?:\.es)?\b/i.test(src) && /apuesta\s+se\s+ha\s+realizado/i.test(src) && /total\s+de\s+goles/i.test(src)) {
     const i=lines.findIndex(x=>/^(mas|menos)\s+de\s+\d{1,2}[.,]\d\b/i.test(x));
@@ -2517,6 +2526,42 @@ function buildReceiptDraft(tickets) {
   if (second && first.side && first.side===second.side) warning='Las dos capturas están en el mismo sentido. Revísalas: no son selecciones opuestas.';
   return {fields, warning, proposedDate:Boolean(fields.eventAt && !eventDates[0]), eventDateFromReceipt:Boolean(fields.eventAt && eventDates[0])};
 }
+function buildSimpleLayDraft(tickets, explicit) {
+  const hasLay=tickets.some(t=>t?.exchangeSide==='lay');
+  if (!explicit && !hasLay) return null;
+  if (tickets.length!==2) throw new Error('Para esta surebet sube dos capturas: la apuesta a favor y la cobertura en contra.');
+  const lays=tickets.filter(t=>t?.exchangeSide==='lay');
+  if (lays.length>1) throw new Error('Estas dos capturas son de apuestas en contra. Sube un resguardo a favor y otro en contra.');
+  const lay=lays[0];
+  const layIndex=lay?tickets.indexOf(lay):1;
+  const back=tickets[1-layIndex];
+  if (!lay && tickets[layIndex]) throw new Error('La segunda captura se ha leído como una apuesta a favor. Revisa el orden o desmarca la cobertura en contra.');
+  if (back?.bookmaker==='Betfair Exchange') throw new Error('No se han podido separar las dos apuestas de Exchange. Comprueba los resguardos.');
+  if (lay && back) {
+    if (!receiptSameEvent(back,lay) || back.eventDate && lay.eventDate && back.eventDate!==lay.eventDate || back.time && lay.time && back.time!==lay.time)
+      throw new Error('Los resguardos no coinciden en el encuentro o en su inicio. Compruébalos antes de registrarlos.');
+    if (lay.side && back.side && /\bgoles$/i.test(back.selection||'') && (back.side!==lay.side || back.line!==lay.line))
+      throw new Error('En una cobertura lay la selección debe ser la misma en ambos resguardos: a favor en una casa y en contra en Betfair. Aquí no coinciden.');
+  }
+  const i=layIndex+1;
+  const fields={eventAt:'',['bookmaker'+i]:'Betfair Exchange',['exchangeSide'+i]:'lay',['exchangeCommission'+i]:''};
+  const reference=[back,lay].find(t=>t?.teams?.length===2);
+  if (reference) fields.event=reference.teams.join(' – ');
+  if (back?.eventDate && back.time) fields.eventAt=`${back.eventDate}T${back.time}`;
+  if (back?.date) fields.date=back.date;
+  if (back?.sport || lay?.side) fields.sport=back?.sport||'Fútbol';
+  tickets.forEach((ticket,index)=>{
+    if (!ticket) return;
+    const n=index+1;
+    fields['bookmaker'+n]=ticket.bookmaker;
+    fields['selection'+n]=ticket.selection || `${ticket.side==='under'?'Menos':'Más'} de ${String(ticket.line).replace('.',',')} puntos`;
+    fields['odds'+n]=ticket.odds; fields['stake'+n]=ticket.stake;
+  });
+  const partial=!lay||!back;
+  const hint=(partial?'Lectura parcial: completa los campos en blanco. ':'Resguardos leídos. ')+
+    'Confirma que es el mismo encuentro, mercado y selección. En Betfair, indica el importe apostado (no la responsabilidad) y comprueba la comisión.';
+  return {fields,hint,tickets:tickets.map((ticket,index)=>ticket?{...ticket,selection:fields['selection'+(index+1)]}:null)};
+}
 async function readReceiptFile(file, worker) {
   const {canvas}=await prepareCaptureImage(file,true);
   const versions=[];
@@ -2582,6 +2627,8 @@ function setupReceiptCapture() {
   panel.innerHTML=`<div><h2>Registrar desde capturas</h2><p>Elige el tipo primero. Revisarás los datos antes de guardar.</p></div>
     <label>Tipo de apuesta<select name="kind" required><option value="">Elige el tipo</option><option value="Surebet">Surebet simple</option><option value="${MIXED_FREEBET}">${MIXED_FREEBET}</option><option value="Apuesta simple">Apuesta simple</option><option value="${QUALIFYING_BONUS}">${QUALIFYING_BONUS}</option></select></label>
     <label data-receipt-source hidden>Formato<select name="format" disabled><option value="individual">Resguardos de cada casa</option><option value="combined">Una captura conjunta de la calculadora</option></select></label>
+    <label data-receipt-lay style="display:flex;align-items:center;gap:8px" hidden><input name="useLay" type="checkbox" style="width:auto;min-width:16px" disabled> Una apuesta es en contra (lay) en Betfair Exchange</label>
+    <small data-receipt-lay-help hidden>Sube primero la apuesta a favor y después la apuesta en contra. La cuota y el importe se revisan antes de guardar.</small>
     <div data-receipt-files hidden><div class="form-row"><label>Primera captura<input name="first" type="file" accept="image/png,image/jpeg,image/webp" disabled></label><label data-receipt-second>Segunda captura<input name="second" type="file" accept="image/png,image/jpeg,image/webp" disabled></label></div></div>
     <p data-receipt-status role="status" aria-live="polite"></p><button class="primary-button" type="submit" disabled>Leer y revisar capturas</button>`;
   upload.before(panel);
@@ -2591,6 +2638,10 @@ function setupReceiptCapture() {
     const pair=twoLegKind(e.kind.value);
     const two=pair && e.format.value!=='combined';
     source.hidden=!pair; source.style.display=pair?'':'none'; e.format.disabled=!pair;
+    const simple=e.kind.value==='Surebet';
+    const layLabel=panel.querySelector('[data-receipt-lay]'), layHelp=panel.querySelector('[data-receipt-lay-help]');
+    layLabel.hidden=!simple; layLabel.style.display=simple?'flex':'none'; e.useLay.disabled=!simple;
+    layHelp.hidden=!(simple && two && e.useLay.checked);
     fileBox.hidden=!chosen; second.hidden=!two; second.style.display=two?'':'none';
     e.first.disabled=!chosen; e.first.required=chosen; e.second.disabled=!two; e.second.required=two;
     button.disabled=!chosen;
@@ -2601,10 +2652,11 @@ function setupReceiptCapture() {
     if (captureReadInProgress) {status.textContent='Ya hay una captura en lectura.';return;}
     let kind=e.kind.value;
     const combined=twoLegKind(kind)&&e.format.value==='combined';
+    const explicitLay=kind==='Surebet'&&e.useLay.checked;
     const raw=[e.first.files[0], e.second.disabled?null:e.second.files[0]].filter(Boolean);
     const expected=twoLegKind(kind)&&!combined?2:1;
     if (raw.length!==expected || raw.some(file=>!['image/png','image/jpeg','image/webp'].includes(file.type))) {status.textContent='Selecciona las capturas JPG, PNG o WEBP que pide el formulario.';return;}
-    captureReadInProgress=true; button.disabled=true; e.kind.disabled=true; e.format.disabled=true; e.first.disabled=true; e.second.disabled=true;
+    captureReadInProgress=true; button.disabled=true; e.kind.disabled=true; e.format.disabled=true; e.useLay.disabled=true; e.first.disabled=true; e.second.disabled=true;
     status.textContent='Leyendo capturas…';
     let worker;
     try {
@@ -2613,9 +2665,20 @@ function setupReceiptCapture() {
       if (bets.some(bet=>hashes.some(h=>bet.captureFingerprints?.includes(h)))) throw new Error('Una de estas capturas ya está vinculada a otra apuesta.');
       let draft, hint, text, receiptTickets, calculatorFreebet=false;
       if (combined) {
-        const extracted=await readCapture({blob:raw[0]},kind===QUALIFYING_BONUS);
+        const extracted=await readCapture({blob:raw[0]},kind===QUALIFYING_BONUS||explicitLay);
         calculatorFreebet=extracted.kind===MIXED_FREEBET && extracted.format==='vilibets-calculator';
         if (calculatorFreebet) {kind=MIXED_FREEBET; e.kind.value=kind;}
+        if (explicitLay && !calculatorFreebet) {
+          if (extracted.kind===QUALIFYING_BONUS && Number(extracted.fields?.backCommission)>0)
+            throw new Error('La calculadora muestra comisión en la apuesta a favor. Usa los dos resguardos y revisa ese importe antes de registrar.');
+          const safe=extracted.kind===QUALIFYING_BONUS?extracted.fields:{event:extracted.fields?.event,sport:extracted.fields?.sport,eventAt:extracted.fields?.eventAt};
+          draft={...safe,eventAt:safe?.eventAt||'',bookmaker2:'Betfair Exchange',exchangeSide2:'lay'};
+          if (extracted.kind!==QUALIFYING_BONUS) draft.exchangeCommission2='';
+          text=extracted.text;
+          hint=extracted.kind===QUALIFYING_BONUS && extracted.verified
+            ? 'Apuesta a favor y cobertura lay leídas. Confirma la casa, el encuentro, las selecciones y la comisión antes de guardar.'
+            : 'No he podido contrastar las dos apuestas de la calculadora. Completa los datos en blanco; para Betfair usa el importe apostado, no la responsabilidad.';
+        } else {
         if (extracted.kind===QUALIFYING_BONUS && kind!==QUALIFYING_BONUS) throw new Error('La imagen corresponde a una apuesta para obtener un bono. Selecciona ese tipo.');
         if (kind===QUALIFYING_BONUS && extracted.kind!==QUALIFYING_BONUS) throw new Error('No he reconocido la calculadora de bono. Puedes usar el importador clásico para revisarla a mano.');
         if (!extracted.fields?.bookmaker2 && kind!==QUALIFYING_BONUS) throw new Error('La captura no identifica dos apuestas. Usa dos resguardos o el importador clásico.');
@@ -2623,12 +2686,17 @@ function setupReceiptCapture() {
         hint=calculatorFreebet ? freebetCalculatorHint(extracted) : kind===QUALIFYING_BONUS
           ? 'Vilibets es una simulación, no un resguardo. Confirma los importes y completa la casa del bono, el evento, las selecciones y la fecha antes de guardar.'
           : 'Captura conjunta leída. Comprueba los campos y completa los que falten antes de guardar.';
+        }
       } else {
         const tesseract=await loadTesseract();
         worker=await tesseract.createWorker('spa+eng',1);
         const tickets=[];
         for (const file of raw) tickets.push(await readReceiptFile(file,worker));
-        if (tickets.some(t=>!t)) {
+        const layDraft=kind==='Surebet'?buildSimpleLayDraft(tickets,explicitLay):null;
+        if (layDraft) {
+          draft=layDraft.fields; text=tickets.map(t=>t?.text||'').join('\n\n');
+          receiptTickets=layDraft.tickets; hint=layDraft.hint;
+        } else if (tickets.some(t=>!t)) {
           if (raw.length!==1) throw new Error('No he podido contrastar ambos resguardos. Sube capturas completas y legibles; puedes seguir usando el importador clásico para registrar a mano.');
           const legacy=await readCapture({blob:raw[0]});
           const fields=legacy.fields||{};
@@ -2641,7 +2709,7 @@ function setupReceiptCapture() {
             draft=result.fields; text=tickets.map(t=>t.text).join('\n\n');
             receiptTickets=result.tickets; hint=result.hint;
           } else {
-          if (tickets.some(t=>t.exchangeSide==='lay')) throw new Error('Se ha detectado una apuesta en contra en Betfair Exchange. Si se hizo para conseguir un bono, selecciona «Apuesta para obtener un bono».');
+          if (tickets.some(t=>t.exchangeSide==='lay')) throw new Error('Para importar esta cobertura en contra elige «Surebet simple» o «Apuesta para obtener un bono», según cómo se hizo.');
           const result=buildReceiptDraft(tickets);
           draft=result.fields; text=tickets.map(t=>t.text).join('\n\n');
           receiptTickets=tickets.map((ticket,index)=>({...ticket,selection:draft['selection'+(index+1)]}));
