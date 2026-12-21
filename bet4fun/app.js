@@ -1476,6 +1476,7 @@ function updateFreebetInputs(form) {
   form.querySelector('[data-freebet-leg-choice]').hidden = !mixed;
   form.elements.freebetLeg.disabled = !mixed;
   form.elements.freebetReturn.disabled = !mixed && !singleBonus;
+  form.elements.freebetReturn.required = mixed || singleBonus;
   const qualifying = form.dataset.kind === QUALIFYING_BONUS;
   form.querySelector('#expected-freebet-controls').hidden = !qualifying;
   form.elements.expectedFreebet.disabled = !qualifying;
@@ -1570,6 +1571,7 @@ function registrationLegs(form) {
   const qualifying = kind === QUALIFYING_BONUS;
   const bonusIndex = mixed ? Number(e.freebetLeg.value) : singleBonus ? 1 : 0;
   if (mixed && ![1, 2].includes(bonusIndex)) throw new Error('Elige en qué apuesta usaste la freebet.');
+  if ((mixed || singleBonus) && !['no','cash'].includes(e.freebetReturn.value)) throw new Error('Confirma si se abona el valor del bono en efectivo.');
   const legs = (single ? [1] : [1, 2]).map(i => {
     const bookmaker = qualifying && i === 2 ? 'Betfair Exchange' : e['bookmaker'+i].value.trim(), selection = e['selection'+i].value.trim();
     const odds = e['odds'+i].valueAsNumber, amount = e['stake'+i].valueAsNumber, bonus = i === bonusIndex;
@@ -1580,7 +1582,7 @@ function registrationLegs(form) {
     if (!bonus && receipt?.bookmaker === bookmaker && (receipt.selection || selection) === selection && receipt.odds === odds && receipt.stake === amount && Number.isFinite(gross) && gross > 0) {
       leg.receiptGross = gross; leg.receiptStake = amount; leg.receiptOdds = odds;
     }
-    if (qualifying && i === 1) {
+    if ((qualifying || mixed && bonusIndex===1 && !isBetfairExchange(leg)) && i === 1) {
       if (isBetfairExchange(leg)) throw new Error('Selecciona la casa que ofrece el bono, no Betfair Exchange.');
       const rate = e.backCommission.valueAsNumber;
       if (!Number.isFinite(rate) || rate < 0 || rate > 100) throw new Error('Revisa la comisión a favor.');
@@ -1611,9 +1613,10 @@ function refreshBetProfit(form) {
   const single = !twoLegKind(form.dataset.kind);
   const qualifying = form.dataset.kind === QUALIFYING_BONUS;
   const back = e.backCommission;
-  back.closest('label').hidden = !qualifying;
-  back.closest('label').style.display = qualifying ? '' : 'none';
-  back.disabled = !qualifying; back.required = qualifying;
+  const showBack = qualifying || form.dataset.kind===MIXED_FREEBET && e.freebetLeg.value==='1' && !isBetfairExchange({bookmaker:e.bookmaker1.value});
+  back.closest('label').hidden = !showBack;
+  back.closest('label').style.display = showBack ? '' : 'none';
+  back.disabled = !showBack; back.required = showBack;
   for (const i of [1, 2]) {
     const wrap = form.querySelector('[data-exchange-editor="'+i+'"]');
     const isExchange = (i === 1 || !single) && isBetfairExchange({bookmaker:e['bookmaker'+i].value});
@@ -1708,10 +1711,8 @@ function openFullBetEditor(id) {
   const singleBonus = bet.legs.length === 1 && (bet.isFreebetSingle || bet.type === 'Freebet' || chosenLeg === 0);
   const kind = bet.type === QUALIFYING_BONUS ? QUALIFYING_BONUS : bet.legs.length === 2 ? chosenLeg < 0 ? 'Surebet' : MIXED_FREEBET : singleBonus ? 'Freebet simple' : 'Apuesta simple';
   const prefill = {event:bet.event, player:bet.player, sport:bet.sport, date:bet.date, eventAt:localEventTime(bet.eventAt), editResult:['pending','won','lost','void'].includes(bet.result) ? bet.result : 'pending', editActualProfit:bet.actualProfit ?? 0, editEventFinishedDate:reportDay(bet) || '', editNote:bet.note || ''};
-  if (kind === QUALIFYING_BONUS) {
-    prefill.backCommission = bet.legs[0].backCommissionPct ?? 0;
-    prefill.expectedFreebet = bet.expectedFreebet ?? '';
-  }
+  if (kind === QUALIFYING_BONUS || kind === MIXED_FREEBET && chosenLeg===0) prefill.backCommission = bet.legs[0].backCommissionPct ?? 0;
+  if (kind === QUALIFYING_BONUS) prefill.expectedFreebet = bet.expectedFreebet ?? '';
   const bonus = singleBonus ? 0 : chosenLeg;
   if (bonus >= 0) {
     prefill.freebetLeg = String(bonus + 1);
@@ -1754,7 +1755,7 @@ function openModal(prefill = {}, kind = 'Surebet', existing = null) {
   $('#modal-title').textContent = editingBet ? 'Editar apuesta' : kind.startsWith('Freebet') ? 'Registrar freebet' : kind === 'Apuesta simple' ? 'Registrar apuesta simple' : kind === QUALIFYING_BONUS ? 'Registrar apuesta para obtener un bono' : 'Registrar surebet';
   const soon = new Date(Date.now() + 3600000); soon.setMinutes(0, 0, 0);
   form.elements.eventAt.value = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}T${String(soon.getHours()).padStart(2, '0')}:00`;
-  Object.entries(prefill).forEach(([name, value]) => { if (value !== undefined && (value !== '' || (pendingCaptureId && (name === 'eventAt' || kind === QUALIFYING_BONUS))) && form.elements[name]) form.elements[name].value = value; });
+  Object.entries(prefill).forEach(([name, value]) => { if (value !== undefined && (value !== '' || (pendingCaptureId && (name === 'eventAt' || name === 'freebetReturn' || name === 'backCommission' || name === 'exchangeCommission2' || kind === QUALIFYING_BONUS))) && form.elements[name]) form.elements[name].value = value; });
   restoreBookmakerPickers(form);
   updateFreebetInputs(form);
   updateFullBetEditor(form);
@@ -2567,6 +2568,11 @@ async function readReceiptFile(file, worker) {
   }).filter(Boolean);
   return combined.sort((a,b)=>((b.teams.length-a.teams.length)*10 + Number(Boolean(b.date||b.time))-Number(Boolean(a.date||a.time))))[0]||null;
 }
+function freebetCalculatorHint(extracted) {
+  return '«Apuesta Gratuita» detectada: la freebet se usó en la apuesta a favor. ' +
+    (extracted.verified ? 'Importes y cuotas comprobados con la calculadora. ' : 'No he podido contrastar todos los importes; completa los campos en blanco. ') +
+    'Confirma las casas y completa el evento, sus selecciones y la fecha. La captura es una simulación, no un resguardo.';
+}
 function setupReceiptCapture() {
   const upload=$('#upload-zone');
   if (!upload || $('#receipt-import')) return;
@@ -2593,7 +2599,8 @@ function setupReceiptCapture() {
   panel.addEventListener('submit',async event=>{
     event.preventDefault();
     if (captureReadInProgress) {status.textContent='Ya hay una captura en lectura.';return;}
-    const kind=e.kind.value, combined=twoLegKind(kind)&&e.format.value==='combined';
+    let kind=e.kind.value;
+    const combined=twoLegKind(kind)&&e.format.value==='combined';
     const raw=[e.first.files[0], e.second.disabled?null:e.second.files[0]].filter(Boolean);
     const expected=twoLegKind(kind)&&!combined?2:1;
     if (raw.length!==expected || raw.some(file=>!['image/png','image/jpeg','image/webp'].includes(file.type))) {status.textContent='Selecciona las capturas JPG, PNG o WEBP que pide el formulario.';return;}
@@ -2604,14 +2611,16 @@ function setupReceiptCapture() {
       const hashes=await Promise.all(raw.map(async file=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('')));
       if (new Set(hashes).size!==hashes.length) throw new Error('Las dos capturas son el mismo archivo.');
       if (bets.some(bet=>hashes.some(h=>bet.captureFingerprints?.includes(h)))) throw new Error('Una de estas capturas ya está vinculada a otra apuesta.');
-      let draft, hint, text, receiptTickets;
+      let draft, hint, text, receiptTickets, calculatorFreebet=false;
       if (combined) {
         const extracted=await readCapture({blob:raw[0]},kind===QUALIFYING_BONUS);
+        calculatorFreebet=extracted.kind===MIXED_FREEBET && extracted.format==='vilibets-calculator';
+        if (calculatorFreebet) {kind=MIXED_FREEBET; e.kind.value=kind;}
         if (extracted.kind===QUALIFYING_BONUS && kind!==QUALIFYING_BONUS) throw new Error('La imagen corresponde a una apuesta para obtener un bono. Selecciona ese tipo.');
         if (kind===QUALIFYING_BONUS && extracted.kind!==QUALIFYING_BONUS) throw new Error('No he reconocido la calculadora de bono. Puedes usar el importador clásico para revisarla a mano.');
         if (!extracted.fields?.bookmaker2 && kind!==QUALIFYING_BONUS) throw new Error('La captura no identifica dos apuestas. Usa dos resguardos o el importador clásico.');
         draft=extracted.fields; text=extracted.text;
-        hint=kind===QUALIFYING_BONUS
+        hint=calculatorFreebet ? freebetCalculatorHint(extracted) : kind===QUALIFYING_BONUS
           ? 'Vilibets es una simulación, no un resguardo. Confirma los importes y completa la casa del bono, el evento, las selecciones y la fecha antes de guardar.'
           : 'Captura conjunta leída. Comprueba los campos y completa los que falten antes de guardar.';
       } else {
@@ -2652,7 +2661,7 @@ function setupReceiptCapture() {
       pendingCaptureOcrText=text;
       pendingReceiptBatch={ids,hashes,tickets:receiptTickets};
       openModal(draft,kind);
-      if (kind===MIXED_FREEBET) {
+      if (kind===MIXED_FREEBET && !calculatorFreebet) {
         const form=$('#bet-form');
         form.elements.freebetLeg.selectedIndex=-1;
         updateFreebetInputs(form); refreshBetProfit(form);
@@ -2669,16 +2678,24 @@ function setupReceiptCapture() {
     }
   });
 }
-function parseQualifyingCapture(rawText, allowMobile = false) {
-  const clean = String(rawText || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\u2212\u2013]/g, '-');
+function parseQualifyingCapture(rawText, allowMobile = false, groupedText = '', forceFreebet = false) {
+  const cleanText = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\u2212\u2013]/g, '-');
+  const clean = cleanText(rawText), grouped = cleanText(groupedText);
   const mobile = allowMobile && /vilibets/i.test(clean) && /\bnormal\b/.test(clean) && /\bsimple\b/.test(clean) &&
     /cuotas?\s*a\s*favor/.test(clean) && /cuotas?\s*en\s*contra/.test(clean) && /cantidad\s*a\s*apostar/.test(clean);
   if (!(mobile || /calculadora\s*normal/.test(clean) || (/resultados\s*de\s*la\s*operacion/.test(clean) && /cuotas?\s*a\s*favor/.test(clean) && /cuotas?\s*en\s*contra/.test(clean)))) return null;
-  const fields = { eventAt:'', bookmaker2:'Betfair Exchange', exchangeSide2:'lay', exchangeCommission2:'', backCommission:'' };
-  const blank = {kind:QUALIFYING_BONUS,fields,verified:false};
+  const isFreebet = forceFreebet || /(?:apuesta\s*gratuita|\bfree\s*bet\b)/.test(clean+'\n'+grouped);
+  const kind = isFreebet ? MIXED_FREEBET : QUALIFYING_BONUS;
+  const fields = { eventAt:'', bookmaker2:'Betfair Exchange', exchangeSide2:'lay', exchangeCommission2:'', backCommission:'',
+    ...(isFreebet ? {freebetLeg:'1', freebetReturn:''} : {}) };
+  const blank = {kind,fields,verified:false,format:'vilibets-calculator'};
   const read = label => {
-    const m = clean.match(new RegExp(label.source + String.raw`\s*[:=]?\s*[(]?\s*([0-9]{1,6}(?:[.,][0-9]{1,3})?)(?:[o)](?=\s|%))?(?![0-9.,])`));
-    return m ? Number(m[1].replace(',','.')) : NaN;
+    const re = new RegExp(label.source + String.raw`[ \t]*[:=]?[ \t]*[(]?[ \t]*([0-9]{1,6}(?:[.,:][0-9]{1,3})?)(?:[o)](?=\s|%))?(?![0-9.,:])`);
+    for (const source of [grouped, clean, clean.replace(/\n+/g,' ')]) {
+      const m = source.match(re);
+      if (m) return Number(m[1].replace(/[,:]/,'.'));
+    }
+    return NaN;
   };
   const stake1 = read(/cantidad\s+(?:de\s+)?apuesta\b/);
   const odds1 = read(/cuotas?\s*a\s*favor\b/);
@@ -2687,32 +2704,39 @@ function parseQualifyingCapture(rawText, allowMobile = false) {
   const stake2 = read(/cantidad\s*a\s*apostar\b/);
   const exchangeCommission2 = read(/comisi[o0]n\s*en\s*contra\b/);
   const liability = read(/riesgo\b/);
-  const amount = /([+-]?\s*\d{1,6}[.,]\d{2})\s*€/g;
-  const rows = clean.slice(Math.max(0,clean.search(/resultados\s*de\s*la\s*operacion/))).match(/si\s+casa\s+de\s+apuestas[\s\S]+/);
-  const values = rows ? [...rows[0].matchAll(amount)].map(m=>Number(m[1].replace(/\s/g,'').replace(',','.'))) : [];
+  const readRows = source => {
+    const rows = source.slice(Math.max(0,source.search(/resultados\s*de\s*la\s*operacion/))).match(/si\s+(?:la\s+)?casa\s+de\s+apuestas[\s\S]+/);
+    return rows ? [...rows[0].matchAll(/([+-]?\s*\d{1,6}[.,]\d{2})\s*€/g)].map(m=>Number(m[1].replace(/\s/g,'').replace(',','.'))) : [];
+  };
+  const variants = [readRows(grouped),readRows(clean)].filter(values=>values.length===6);
   const valid=stake1>0 && stake2>0 && odds1>1 && odds1<=1000 && odds2>1 && odds2<=1000 &&
     backCommission>=0 && backCommission<=100 && exchangeCommission2>=0 && exchangeCommission2<=100 && liability>0;
-  if (mobile && !rows && valid && Math.abs(stake2*(odds2-1)-liability)<=.005001) {
-    return {kind:QUALIFYING_BONUS,fields:{...fields,stake1,odds1,backCommission,odds2,exchangeCommission2,stake2},verified:true};
+  if (mobile && !isFreebet && !variants.length && !/resultados\s*de\s*la\s*operacion/.test(clean) &&
+      valid && Math.abs(stake2*(odds2-1)-liability)<=.005001) {
+    return {...blank,fields:{...fields,stake1,odds1,backCommission,odds2,exchangeCommission2,stake2},verified:true};
   }
-  if (!valid || values.length!==6) return blank;
-  // OCR can prepend the input's vertical edge as a digit. Only accept an
-  // alternative when there is exactly one match against both outcome rows.
+  if (!valid || !variants.length) return blank;
   const possible = n => {
     const value = String(n);
     return [...new Set([n, /^\d{2,}\./.test(value) ? Number(value.slice(1)) : n])];
   };
-  const supported = [];
+  const supported = new Map();
   const equalCent = (x,y) => Math.abs(x-y) <= .005001;
   for (const back of possible(odds1)) for (const layStake of possible(stake2)) {
     if (!(back > 1 && layStake > 0)) continue;
     const backProfit = stake1 * (back - 1) * (1 - backCommission / 100);
     const layProfit = layStake * (1 - exchangeCommission2 / 100);
     const layRisk = layStake * (odds2 - 1);
-    if ([ [layRisk,liability], [backProfit,values[0]], [-layRisk,values[1]], [backProfit-layRisk,values[2]], [-stake1,values[3]], [layProfit,values[4]], [layProfit-stake1,values[5]] ].every(([x,y])=>equalCent(x,y))) supported.push({odds1:back,stake2:layStake});
+    const backLoss = isFreebet ? 0 : -stake1;
+    for (const returnCash of isFreebet ? [false,true] : [false]) {
+      const backWin = backProfit + (returnCash ? stake1 : 0);
+      if (variants.some(values=>[ [layRisk,liability], [backWin,values[0]], [-layRisk,values[1]], [backWin-layRisk,values[2]], [backLoss,values[3]], [layProfit,values[4]], [layProfit+backLoss,values[5]] ].every(([x,y])=>equalCent(x,y)))) {
+        supported.set([back,layStake,returnCash].join('/'),{odds1:back,stake2:layStake,...(isFreebet ? {freebetReturn:returnCash?'cash':'no'} : {})});
+      }
+    }
   }
-  if (supported.length !== 1) return blank;
-  return {kind:QUALIFYING_BONUS,fields:{...fields,stake1,backCommission,odds2,exchangeCommission2,...supported[0]},verified:true};
+  if (supported.size !== 1) return blank;
+  return {...blank,fields:{...fields,stake1,backCommission,odds2,exchangeCommission2,...supported.values().next().value},verified:true};
 }
 async function readCapture(file, qualifyingMobile = false) {
   const tesseract = await loadTesseract();
@@ -2726,6 +2750,7 @@ async function readCapture(file, qualifyingMobile = false) {
     await worker.setParameters({ preserve_interword_spaces: '1', user_defined_dpi: '220' });
     const results = [];
     let qualifying = null, winamax = null;
+    const calculatorPasses = [];
     for (const mode of qualifyingMobile ? ['6', '11'] : ['11', '6']) {
       await worker.setParameters({ tessedit_pageseg_mode: mode });
       const result = await worker.recognize(canvas);
@@ -2733,9 +2758,13 @@ async function readCapture(file, qualifyingMobile = false) {
       const ticket = parseWinamaxSupercuota(words,result.data.text,canvas.width);
       if (ticket?.verified && ticket.fields.date) return ticket;
       if (ticket && (!winamax || Object.keys(ticket.fields).length > Object.keys(winamax.fields).length)) winamax = ticket;
-      const candidate = parseQualifyingCapture(result.data.text,qualifyingMobile);
-      if (candidate?.verified) return {...candidate,text:String(result.data.text || '')};
-      if (candidate) qualifying = {...candidate,text:String(result.data.text || '')};
+      const raw = String(result.data.text || '');
+      const grouped = groupOcrLines(words).map(line=>line.text).join('\n');
+      calculatorPasses.push({raw,grouped});
+      const candidate = parseQualifyingCapture(raw,qualifyingMobile,grouped);
+      if (candidate?.verified && candidate.kind===MIXED_FREEBET) return {...candidate,text:raw};
+      if (candidate && (!qualifying || candidate.kind===MIXED_FREEBET && qualifying.kind!==MIXED_FREEBET ||
+          candidate.kind===qualifying.kind && candidate.verified && !qualifying.verified)) qualifying = {...candidate,text:raw};
       const parsed = parseCaptureBet(words, result.data.text, canvas.width);
       const text = String(result.data.text || '');
       const score = (parsed.legCount <= 2 ? parsed.legCount * 50 : 0) + [1,2].filter(i => parsed.fields[`odds${i}`]).length * 100 + (parsed.fields.event ? 25 : 0) + (parsed.fields.eventAt ? 12 : 0) +
@@ -2746,6 +2775,14 @@ async function readCapture(file, qualifyingMobile = false) {
       results.push({ parsed, score });
       const checked = (mode === '6' || !parsed.legRows.some(leg=>/^H[12]\s*\(/i.test(leg.selection))) && parsed.legCount === 2 && ['event','eventAt','bookmaker1','bookmaker2','selection1','selection2','odds1','odds2','stake1','stake2'].every(key => parsed.fields[key]);
       if (checked && !qualifying && !winamax) break;
+    }
+    if (qualifying?.kind===MIXED_FREEBET && !qualifying.verified) {
+      // Sparse reading often separates a numeric input from its label. Combine
+      // its physical rows with the other pass's outcome table and cross-check.
+      for (const one of calculatorPasses) for (const two of calculatorPasses) {
+        const candidate = parseQualifyingCapture(two.raw,qualifyingMobile,one.grouped+'\n'+two.grouped,true);
+        if (candidate?.verified) return {...candidate,text:calculatorPasses.map(p=>p.raw).join('\n\n')};
+      }
     }
     if (qualifying) return qualifying;
     if (winamax || results.every(({parsed})=>parsed.legCount===0) && canvas.height < canvas.width) {
@@ -2931,6 +2968,11 @@ async function renderCaptures() {
             ? 'Importes y cuotas comprobados con la captura. ¿Qué casa ofrece el bono? Completa también el evento, sus selecciones y la fecha.'
             : 'Calculadora de bono detectada, pero no cuadran todos los importes de la captura. Confirma la casa y rellena los datos a mano; no se ha guardado nada.';
           showCaptureToast('Apuesta para obtener un bono · revisa y completa los datos.');
+          return;
+        }
+        if (extracted.kind === MIXED_FREEBET && extracted.format === 'vilibets-calculator') {
+          $('#capture-link-hint').textContent = freebetCalculatorHint(extracted);
+          showCaptureToast('Surebet con freebet · revisa y completa los datos.');
           return;
         }
         if (extracted.format === 'winamax-supercuota') {
