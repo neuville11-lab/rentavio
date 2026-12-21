@@ -2237,6 +2237,71 @@ function parseCaptureBet(words, rawText, imageWidth) {
   });
   return { fields, legCount: legRows.length, legRows, lines, text: allText };
 }
+function parseSurebetEventStart(value) {
+  const match=String(value||'').replace(/\s*([-:])\s*/g,'$1').match(/\b(20\d{2}-\d{2}-\d{2})\s+([01]\d|2[0-3]):([0-5]\d)\b/);
+  const iso=match?`${match[1]}T${match[2]}:${match[3]}`:'';
+  const date=new Date(iso+'Z');
+  return iso&&!Number.isNaN(date.getTime())&&date.toISOString().slice(0,16)===iso?iso:'';
+}
+function parseSurebetLayoutLay(parsed) {
+  const clean=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const {lines,legRows,text}=parsed;
+  const source=clean(lines.map(x=>x.text).join('\n')+'\n'+text);
+  if (!/\bobligaciones\b/.test(source)||!/\bapuesta\s+a\s+favor\b/.test(source)||!/\bbetfair\b/.test(source)) return null;
+  const back=legRows.find(l=>l.bookmaker!=='Betfair'), lay=legRows.find(l=>l.bookmaker==='Betfair');
+  const fields={event:parsed.fields.event,eventAt:parsed.fields.eventAt,sport:parsed.fields.sport};
+  if (back) fields['bookmaker'+(legRows.indexOf(back)+1)]=back.bookmaker;
+  const li=lay?legRows.indexOf(lay)+1:2;
+  fields['bookmaker'+li]='Betfair Exchange'; fields['exchangeSide'+li]='lay'; fields['exchangeCommission'+li]='';
+  const base={kind:'Surebet',format:'surebet-layout-lay',fields,text,verified:false};
+  if (legRows.length!==2||!back||!lay||!(back.stake>0&&lay.stake>0&&back.total>0) ||
+      Math.abs(back.stake+lay.stake-back.total)>.011) return base;
+  const mid=w=>(w.bbox.x0+w.bbox.x1)/2;
+  const header=lines.find(line=>['cuota','apuesta','beneficio'].every(name=>line.words.some(w=>clean(w.text)===name)));
+  if (!header) return base;
+  const marketLeft=header.words.find(w=>clean(w.text)==='cuota').bbox.x0;
+  const stakeCenter=mid(header.words.find(w=>clean(w.text)==='apuesta'));
+  const stakeRight=mid(header.words.find(w=>clean(w.text)==='beneficio'));
+  const obligation=lines.find(l=>l.y>lay.y&&/\bobligaciones\b/.test(clean(l.text)));
+  const stakeLabel=lines.find(l=>l.y>(obligation?.y??Infinity)&&/\bapuesta\s+a\s+favor\b/.test(clean(l.text)));
+  if (!stakeLabel) return base;
+  const number=raw=>Number(String(raw).replace(',','.'));
+  const layStakeValues=[...new Set(lines.filter(l=>l.y>obligation.y&&l.y<stakeLabel.y).flatMap(l=>l.words)
+    .filter(w=>mid(w)>=stakeCenter-24&&mid(w)<(stakeCenter+stakeRight)/2&&/^\d{1,6}(?:[.,]\d{1,2})?$/.test(w.text))
+    .map(w=>number(w.text)).filter(n=>n>0))];
+  const quotes=(leg,isLay)=>{
+    const row=lines.reduce((best,l)=>Math.abs(l.y-leg.y)<Math.abs((best?.y??Infinity)-leg.y)?l:best,null);
+    if (!row) return [];
+    return row.words.flatMap(w=>{
+      if (mid(w)<marketLeft||mid(w)>=stakeCenter-22) return [];
+      const literal=w.text.match(/^(\d{1,3}[.,]\d{2,3})(?:[↑↓↗↘])?$/u)?.[1];
+      if (!literal) return [];
+      const value=number(literal);
+      if (!(value>1&&value<=1000)) return [];
+      const rawPick=row.words.filter(x=>mid(x)>=marketLeft-12&&x.bbox.x1<w.bbox.x0).map(x=>x.text).join(' ').trim();
+      const pick=isLay?rawPick.replace(/\s*[-–—]?\s*contra\b.*$/i,'').trim():rawPick;
+      if (!pick||isLay&&!/\bcontra\b/i.test(rawPick)) return [];
+      return [{value,pick}];
+    });
+  };
+  const b=quotes(back,false).filter(x=>captureOddsMatch(back,x.value));
+  const l=quotes(lay,true);
+  const knownCompact=x=>/^(?:1|X|2|1X|X2|12)$/i.test(x);
+  const matches=b.flatMap(backQuote=>l.flatMap(layQuote=>layStakeValues
+    .filter(amount=>Math.abs(amount*(layQuote.value-1)-lay.stake)<=.0051)
+    .filter(()=>!(knownCompact(backQuote.pick)||knownCompact(layQuote.pick))||backQuote.pick.toUpperCase()===layQuote.pick.toUpperCase())
+    .map(amount=>({backQuote,layQuote,amount}))));
+  if (matches.length!==1) return base;
+  const {backQuote,layQuote,amount}=matches[0], bi=legRows.indexOf(back)+1;
+  return {...base,verified:true,fields:{...fields,
+    ['selection'+bi]:backQuote.pick,['odds'+bi]:backQuote.value,['stake'+bi]:back.stake,
+    ['selection'+li]:'En contra: '+layQuote.pick,['odds'+li]:layQuote.value,['stake'+li]:amount}};
+}
+function surebetLayoutLayHint(extracted) {
+  return extracted.verified
+    ? 'Surebet.com: importe y responsabilidad de Betfair comprobados por separado. Revisa las selecciones, la fecha y la comisión antes de guardar.'
+    : 'Surebet.com: he detectado una cobertura en contra, pero no cuadran cuota, importe y responsabilidad. Completa los campos en blanco sin usar la responsabilidad como importe.';
+}
 function parseWinamaxSupercuota(words, rawText, imageWidth) {
   const clean = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const raw = String(rawText || '');
@@ -2668,7 +2733,9 @@ function setupReceiptCapture() {
         const extracted=await readCapture({blob:raw[0]},kind===QUALIFYING_BONUS||explicitLay);
         calculatorFreebet=extracted.kind===MIXED_FREEBET && extracted.format==='vilibets-calculator';
         if (calculatorFreebet) {kind=MIXED_FREEBET; e.kind.value=kind;}
-        if (explicitLay && !calculatorFreebet) {
+        if (kind==='Surebet' && extracted.format==='surebet-layout-lay') {
+          draft=extracted.fields; text=extracted.text; hint=surebetLayoutLayHint(extracted);
+        } else if (explicitLay && !calculatorFreebet) {
           if (extracted.kind===QUALIFYING_BONUS && Number(extracted.fields?.backCommission)>0)
             throw new Error('La calculadora muestra comisión en la apuesta a favor. Usa los dos resguardos y revisa ese importe antes de registrar.');
           const safe=extracted.kind===QUALIFYING_BONUS?extracted.fields:{event:extracted.fields?.event,sport:extracted.fields?.sport,eventAt:extracted.fields?.eventAt};
@@ -2817,7 +2884,7 @@ async function readCapture(file, qualifyingMobile = false) {
     } });
     await worker.setParameters({ preserve_interword_spaces: '1', user_defined_dpi: '220' });
     const results = [];
-    let qualifying = null, winamax = null;
+    let qualifying = null, winamax = null, surebetLay = null;
     const calculatorPasses = [];
     for (const mode of qualifyingMobile ? ['6', '11'] : ['11', '6']) {
       await worker.setParameters({ tessedit_pageseg_mode: mode });
@@ -2834,6 +2901,9 @@ async function readCapture(file, qualifyingMobile = false) {
       if (candidate && (!qualifying || candidate.kind===MIXED_FREEBET && qualifying.kind!==MIXED_FREEBET ||
           candidate.kind===qualifying.kind && candidate.verified && !qualifying.verified)) qualifying = {...candidate,text:raw};
       const parsed = parseCaptureBet(words, result.data.text, canvas.width);
+      const layoutLay=parseSurebetLayoutLay(parsed);
+      if (layoutLay?.verified && layoutLay.fields.eventAt) return layoutLay;
+      if (layoutLay && (!surebetLay || layoutLay.verified&&!surebetLay.verified || layoutLay.verified===surebetLay.verified && Object.values(layoutLay.fields).filter(Boolean).length>Object.values(surebetLay.fields).filter(Boolean).length)) surebetLay=layoutLay;
       const text = String(result.data.text || '');
       const score = (parsed.legCount <= 2 ? parsed.legCount * 50 : 0) + [1,2].filter(i => parsed.fields[`odds${i}`]).length * 100 + (parsed.fields.event ? 25 : 0) + (parsed.fields.eventAt ? 12 : 0) +
         (parsed.fields.bookmaker1 ? 12 : 0) + (parsed.fields.bookmaker2 ? 12 : 0) +
@@ -2842,7 +2912,7 @@ async function readCapture(file, qualifyingMobile = false) {
         (/\\b(?:apuesta|cuota|beneficio)\\b/i.test(text) ? 3 : 0);
       results.push({ parsed, score });
       const checked = (mode === '6' || !parsed.legRows.some(leg=>/^H[12]\s*\(/i.test(leg.selection))) && parsed.legCount === 2 && ['event','eventAt','bookmaker1','bookmaker2','selection1','selection2','odds1','odds2','stake1','stake2'].every(key => parsed.fields[key]);
-      if (checked && !qualifying && !winamax) break;
+      if (checked && !qualifying && !winamax && !surebetLay) break;
     }
     if (qualifying?.kind===MIXED_FREEBET && !qualifying.verified) {
       // Sparse reading often separates a numeric input from its label. Combine
@@ -2853,14 +2923,14 @@ async function readCapture(file, qualifyingMobile = false) {
       }
     }
     if (qualifying) return qualifying;
-    if (winamax || results.every(({parsed})=>parsed.legCount===0) && canvas.height < canvas.width) {
+    if (!surebetLay && (winamax || results.every(({parsed})=>parsed.legCount===0) && canvas.height < canvas.width)) {
       const { canvas:fullCanvas } = await prepareCaptureImage(file.blob,true);
       await worker.setParameters({ tessedit_pageseg_mode: '6' });
       const result = await worker.recognize(fullCanvas);
       const fullTicket = parseWinamaxSupercuota(result.data.words || [],result.data.text,fullCanvas.width);
       if (fullTicket && (!winamax || Object.keys(fullTicket.fields).length > Object.keys(winamax.fields).length)) winamax = fullTicket;
     }
-    if (winamax) return winamax;
+    if (winamax && !surebetLay) return winamax;
     const parsed = results.sort((a, b) => b.score - a.score)[0].parsed;
     const cropRead = async (x0,y0,x1,y1,{mode='7',whitelist='',invert=false,source=canvas,scale=2.5,channel=-1,threshold=0}={}) => {
       x0=Math.max(0,x0); y0=Math.max(0,y0);
@@ -2889,6 +2959,25 @@ async function readCapture(file, qualifyingMobile = false) {
       const result=await worker.recognize(crop);
       return result.data.text.trim();
     };
+    if (surebetLay) {
+      const starts=new Set(results.map(r=>parseSurebetEventStart(r.parsed.text)).filter(Boolean));
+      if (starts.size===1) surebetLay.fields.eventAt=[...starts][0];
+      if (!starts.size && canvas.width>canvas.height) {
+        const bitmap=await createImageBitmap(file.blob);
+        try {
+          const seen=new Map();
+          for (const [channel,threshold] of [[-1,145],[0,140],[1,150]]) {
+            const header=await cropRead(bitmap.width*.70,0,bitmap.width*.99,bitmap.height*.07,
+              {source:bitmap,scale:4,invert:true,channel,threshold,whitelist:'0123456789-: +()'});
+            const iso=parseSurebetEventStart(header);
+            if (iso) seen.set(iso,(seen.get(iso)||0)+1);
+            if (seen.size===1 && seen.get(iso)>=2) break;
+          }
+          if (seen.size===1 && [...seen.values()][0]>=2) surebetLay.fields.eventAt=[...seen.keys()][0];
+        } finally { bitmap.close?.(); }
+      }
+      return surebetLay;
+    }
     if (parsed.legCount === 2 && /surebet/i.test(parsed.text)) {
       const dateWords=results.flatMap(({parsed:pass})=>pass.lines
         .filter(line=>line.y<parsed.legRows[0].y && /\b\d{1,2}:\d{2}\b/.test(line.text))
@@ -3041,6 +3130,11 @@ async function renderCaptures() {
         if (extracted.kind === MIXED_FREEBET && extracted.format === 'vilibets-calculator') {
           $('#capture-link-hint').textContent = freebetCalculatorHint(extracted);
           showCaptureToast('Surebet con freebet · revisa y completa los datos.');
+          return;
+        }
+        if (extracted.format==='surebet-layout-lay') {
+          $('#capture-link-hint').textContent=surebetLayoutLayHint(extracted);
+          showCaptureToast('Cobertura en contra detectada. Revisa antes de guardar.');
           return;
         }
         if (extracted.format === 'winamax-supercuota') {
