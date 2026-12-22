@@ -2011,8 +2011,8 @@ function loadTesseract() {
   if (!tesseractPromise) tesseractPromise = new Promise((resolve, reject) => {
     const script = document.createElement('script');
     script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-    script.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error('No se pudo iniciar el lector de imágenes.'));
-    script.onerror = () => reject(new Error('No se pudo cargar el lector de imágenes.'));
+    script.onload = () => { if (window.Tesseract) resolve(window.Tesseract); else { script.remove(); tesseractPromise = null; reject(new Error('No se pudo iniciar el lector de imágenes. Vuelve a intentarlo.')); } };
+    script.onerror = () => { script.remove(); tesseractPromise = null; reject(new Error('No se pudo cargar el lector de imágenes. Vuelve a pulsar Leer y revisar capturas.')); };
     document.head.append(script);
   });
   return tesseractPromise;
@@ -2191,31 +2191,45 @@ function parseCaptureBet(words, rawText, imageWidth) {
   }
   const total = legRows.length === 2 && legRows.every(leg => leg.stake > 0) ? legRows.reduce((n, leg) => n + leg.stake, 0) : NaN;
   const checkTotal = Number.isFinite(total) && (!Number.isFinite(printedTotal) || Math.abs(printedTotal-total)<.011);
-  // Short Surebet 1X2 markets compress the odds column towards the option.
-  // Require two complementary selections, aligned three-decimal quotes,
-  // and a cents check on both outcomes before accepting that earlier column.
-  if (checkTotal && legRows.length === 2 && legRows.every(leg => !leg.oddsWords.length)) {
+  // The quote column moves left on compact mobile markets (1X2 and
+  // handicaps). Locate literal quotes by BOTH observed outcomes, not a
+  // fixed percentage of the table. Require complementary selections.
+  if (checkTotal && legRows.length === 2 && legRows.some(leg =>
+      !leg.oddsWords.some(value => captureOddsMatch({...leg,total},value)))) {
     const compact = legRows.map(leg => {
       const row = lines.find(line => Math.abs(line.y - leg.y) < 12 &&
         line.words.some(word => normalizeBrand(word.text) === normalizeBrand(leg.bookmaker)))?.words || [];
-      const hits = row.filter(word => cx(word) >= selectionStart + .015 && cx(word) < oddsLeft &&
+      const hits = row.filter(word => cx(word) >= selectionStart + .015 && cx(word) < oddsRight &&
         /^(?:\d{1,3}[.,]\d{3}|\d{4,6})(?:[↑↓↗↘])?$/u.test(word.text));
       const matches = [];
       for (const quote of hits) {
-        const selection = row.filter(word => cx(word) >= selectionStart - .014 && right(word) < left(quote))
-          .map(word => word.text).join('').toUpperCase();
-        if (!/^(?:1|X|2|1X|X2|12)$/.test(selection)) continue;
+        const words = row.filter(word => cx(word) >= selectionStart - .014 && right(word) < left(quote));
+        const selection = words.map(word => word.text).join(' ').trim().replace(/−/g,'-');
+        const pick = selection.replace(/\s/g,'').toUpperCase();
+        if (!/^(?:1|X|2|1X|X2|12)$/.test(pick) && !/^H[12]\s*\(\s*[+-]\s*\d+(?:[.,]\d+)?\s*\)(?:\s+.*)?$/i.test(selection)) continue;
         const values = [...new Set(oddsCandidates(quote))].filter(value => captureOddsMatch({...leg,total},value));
-        if (values.length === 1) matches.push({selection,value:values[0],x:cx(quote)});
+        if (values.length === 1) matches.push({selection,pick,value:values[0],x:cx(quote),quote});
       }
       return matches.length === 1 ? matches[0] : null;
     });
     const opposites = { '1':'X2', 'X2':'1', '2':'1X', '1X':'2', 'X':'12', '12':'X' };
-    if (compact.every(Boolean) && opposites[compact[0].selection] === compact[1].selection &&
+    const handicap = selection => selection.match(/^H([12])\s*\(\s*([+-])\s*(\d+(?:[.,]\d+)?)\s*\)(.*)$/i);
+    const complementary = (a,b) => {
+      if(opposites[a.pick]===b.pick) return true;
+      const one=handicap(a.selection),two=handicap(b.selection);
+      return Boolean(one&&two&&one[1]!==two[1]&&one[2]!==two[2]&&
+        Number(one[3].replace(',','.'))===Number(two[3].replace(',','.'))&&
+        clean(one[4]).trim()===clean(two[4]).trim());
+    };
+    if (compact.every(Boolean) && complementary(compact[0],compact[1]) &&
         Math.abs(compact[0].x - compact[1].x) < .02) {
       legRows.forEach((leg,index) => {
-        leg.selection = compact[index].selection;
-        leg.oddsWords = [compact[index].value];
+        const item=compact[index];
+        leg.selection = /^(?:1|X|2|1X|X2|12)$/.test(item.pick)?item.pick:item.selection;
+        leg.oddsWords = [item.value];
+        leg.marketBox.x1 = item.quote.bbox.x0 - width*.008;
+        leg.oddsBox.x0 = item.quote.bbox.x0 - width*.003;
+        leg.oddsBox.x1 = item.quote.bbox.x1 + width*.003;
       });
     }
   }
@@ -2371,7 +2385,7 @@ function parseWinamaxSupercuota(words, rawText, imageWidth) {
   }
   return { kind:'Apuesta simple', format:'winamax-supercuota', fields, verified:Boolean(fields.selection1 && fields.stake1 && fields.odds1), text:raw };
 }
-async function prepareCaptureImage(blob, full = false) {
+async function prepareCaptureImage(blob, full = false, stronger = false) {
   const bitmap = await createImageBitmap(blob);
   // Phone screenshots contain status and browser bars plus a large blank page.
   // OCR the Surebet viewport at higher effective resolution when the image is portrait.
@@ -2392,7 +2406,7 @@ async function prepareCaptureImage(blob, full = false) {
   const image = context.getImageData(0, 0, canvas.width, canvas.height);
   for (let i = 0; i < image.data.length; i += 4) {
     const gray = image.data[i] * 0.299 + image.data[i + 1] * 0.587 + image.data[i + 2] * 0.114;
-    const contrast = Math.max(0, Math.min(255, (gray - 128) * 1.24 + 128));
+    const contrast = Math.max(0, Math.min(255, (gray - 128) * (stronger ? 1.8 : 1.24) + 128));
     image.data[i] = image.data[i + 1] = image.data[i + 2] = contrast;
   }
   context.putImageData(image, 0, 0);
@@ -2752,7 +2766,7 @@ function setupReceiptCapture() {
         draft=extracted.fields; text=extracted.text;
         hint=calculatorFreebet ? freebetCalculatorHint(extracted) : kind===QUALIFYING_BONUS
           ? 'Vilibets es una simulación, no un resguardo. Confirma los importes y completa la casa del bono, el evento, las selecciones y la fecha antes de guardar.'
-          : 'Captura conjunta leída. Comprueba los campos y completa los que falten antes de guardar.';
+          : 'Captura conjunta leída. Comprueba los campos'+(draft.eventAt ? ' y completa los que falten.' : '. La hora de inicio no se ha leído: introdúcela antes de guardar.');
         }
       } else {
         const tesseract=await loadTesseract();
@@ -2886,9 +2900,12 @@ async function readCapture(file, qualifyingMobile = false) {
     const results = [];
     let qualifying = null, winamax = null, surebetLay = null;
     const calculatorPasses = [];
-    for (const mode of qualifyingMobile ? ['6', '11'] : ['11', '6']) {
+    for (const [mode, stronger] of qualifyingMobile ? [['6',false],['11',false]] : [['11',false],['6',false],['6',true]]) {
+      // Third pass only when important entry fields remain unreadable.
+      if (stronger && (qualifying || winamax || surebetLay || results.some(({parsed})=>parsed.legCount===2 && ['event','bookmaker1','bookmaker2','selection1','selection2','odds1','odds2','stake1','stake2'].every(k=>parsed.fields[k])))) break;
+      const input=stronger ? (await prepareCaptureImage(file.blob,qualifyingMobile,true)).canvas : canvas;
       await worker.setParameters({ tessedit_pageseg_mode: mode });
-      const result = await worker.recognize(canvas);
+      const result = await worker.recognize(input);
       const words = (result.data.words || []).map(({text,bbox})=>({text,bbox}));
       const ticket = parseWinamaxSupercuota(words,result.data.text,canvas.width);
       if (ticket?.verified && ticket.fields.date) return ticket;
@@ -2900,7 +2917,7 @@ async function readCapture(file, qualifyingMobile = false) {
       if (candidate?.verified && candidate.kind===MIXED_FREEBET) return {...candidate,text:raw};
       if (candidate && (!qualifying || candidate.kind===MIXED_FREEBET && qualifying.kind!==MIXED_FREEBET ||
           candidate.kind===qualifying.kind && candidate.verified && !qualifying.verified)) qualifying = {...candidate,text:raw};
-      const parsed = parseCaptureBet(words, result.data.text, canvas.width);
+      const parsed = parseCaptureBet(words, result.data.text, input.width);
       const layoutLay=parseSurebetLayoutLay(parsed);
       if (layoutLay?.verified && layoutLay.fields.eventAt) return layoutLay;
       if (layoutLay && (!surebetLay || layoutLay.verified&&!surebetLay.verified || layoutLay.verified===surebetLay.verified && Object.values(layoutLay.fields).filter(Boolean).length>Object.values(surebetLay.fields).filter(Boolean).length)) surebetLay=layoutLay;
