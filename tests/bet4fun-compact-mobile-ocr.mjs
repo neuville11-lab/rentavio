@@ -34,3 +34,8 @@ test('compact 1X2 remains supported',()=>{
  const p=make({p1:'1',p2:'X2'}); assert.equal(p.fields.odds1,'2.35'); assert.equal(p.fields.odds2,'1.833');
  assert.equal(p.fields.selection1,'1'); assert.equal(p.fields.selection2,'X2');
 });
+test('compressed OCR: confused H1, glued arrow digit and missing decimal are validated',()=>{
+ const p=make({p1:'HI(-7.5)',o1:'2.3504',o2:'1833'});
+ assert.equal(p.fields.odds1,'2.35'); assert.equal(p.fields.odds2,'1.833');
+ assert.equal(p.fields.selection1,'H1(-7.5)'); assert.equal(p.fields.selection2,'H2(+7.5)');
+});

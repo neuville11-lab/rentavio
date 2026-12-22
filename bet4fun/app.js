@@ -2004,6 +2004,10 @@ async function captureRequest(mode, action) {
 }
 function showCaptureToast(message) {
   const toast = $('#toast'); toast.textContent = message; toast.classList.add('show');
+  const status=$('#receipt-import [data-receipt-status]');
+  if(captureReadInProgress && status && /^(?:Mejorando lectura|Preparando lectura|Comprobando cuotas)/.test(message)){
+    status.textContent=message;
+  }
 }
 let tesseractPromise;
 function loadTesseract() {
@@ -2200,11 +2204,11 @@ function parseCaptureBet(words, rawText, imageWidth) {
       const row = lines.find(line => Math.abs(line.y - leg.y) < 12 &&
         line.words.some(word => normalizeBrand(word.text) === normalizeBrand(leg.bookmaker)))?.words || [];
       const hits = row.filter(word => cx(word) >= selectionStart + .015 && cx(word) < oddsRight &&
-        /^(?:\d{1,3}[.,]\d{3}|\d{4,6})(?:[↑↓↗↘])?$/u.test(word.text));
+        /^(?:\d{1,3}[.,]\d{3,5}|\d{4,7})(?:[↑↓↗↘])?$/u.test(word.text));
       const matches = [];
       for (const quote of hits) {
         const words = row.filter(word => cx(word) >= selectionStart - .014 && right(word) < left(quote));
-        const selection = words.map(word => word.text).join(' ').trim().replace(/−/g,'-');
+        const selection = words.map(word => word.text).join(' ').trim().replace(/−/g,'-').replace(/^H[Iil]\s*\(/i,'H1(');
         const pick = selection.replace(/\s/g,'').toUpperCase();
         if (!/^(?:1|X|2|1X|X2|12)$/.test(pick) && !/^H[12]\s*\(\s*[+-]\s*\d+(?:[.,]\d+)?\s*\)(?:\s+.*)?$/i.test(selection)) continue;
         const values = [...new Set(oddsCandidates(quote))].filter(value => captureOddsMatch({...leg,total},value));
@@ -2390,9 +2394,26 @@ async function prepareCaptureImage(blob, full = false, stronger = false) {
   // Phone screenshots contain status and browser bars plus a large blank page.
   // OCR the Surebet viewport at higher effective resolution when the image is portrait.
   const portrait = bitmap.height > bitmap.width * 1.35;
-  const cropY = portrait && !full ? Math.round(bitmap.height * 0.105) : 0;
-  const cropHeight = portrait && !full ? Math.min(bitmap.height - cropY, Math.round(bitmap.height * 0.36)) : bitmap.height;
-  const scale = full ? Math.min(2.2, 2600 / Math.max(bitmap.width, cropHeight)) : Math.min(3, Math.max(2, 2200 / bitmap.width));
+  // The Android image picker can deliver a cropped screenshot without
+  // the browser chrome. Do not cut away the actual table in that case.
+  let hasTopChrome = portrait && !full;
+  if (hasTopChrome) {
+    const sample=document.createElement('canvas');
+    sample.width=96; sample.height=48;
+    const sc=sample.getContext('2d',{willReadFrequently:true});
+    sc.drawImage(bitmap,0,0,bitmap.width,Math.max(1,Math.round(bitmap.height*.065)),0,0,96,48);
+    const pixels=sc.getImageData(0,0,96,48).data;
+    let light=0,count=0;
+    for(let y=0;y<48;y++) for(let x=6;x<90;x++){
+      const i=(y*96+x)*4;
+      if(pixels[i]>218&&pixels[i+1]>218&&pixels[i+2]>218)light++;
+      count++;
+    }
+    if(light/count>.72)hasTopChrome=false;
+  }
+  const cropY = hasTopChrome ? Math.round(bitmap.height * 0.105) : 0;
+  const cropHeight = portrait && !full ? Math.min(bitmap.height - cropY, Math.round(Math.max(bitmap.height * .36,bitmap.width*.63))) : bitmap.height;
+  const scale = full ? Math.min(2.2, 2600 / Math.max(bitmap.width, cropHeight)) : Math.min(6, Math.max(2, 2200 / bitmap.width), 2600 / Math.max(bitmap.width, cropHeight));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(cropHeight * scale);
@@ -2410,7 +2431,7 @@ async function prepareCaptureImage(blob, full = false, stronger = false) {
     image.data[i] = image.data[i + 1] = image.data[i + 2] = contrast;
   }
   context.putImageData(image, 0, 0);
-  return { canvas, originalWidth: canvas.width / scale };
+  return { canvas, originalWidth: canvas.width / scale, cropY };
 }
 function receiptDatedEvent(dayText, now = new Date()) {
   const part=dayText.match(/\b(?:(dom|lun|mar|mie|jue|vie|sab)\.?\s+)?(\d{1,2})\s+(ene|feb|mar|abr|may|jun|jul|ago|sep(?:t)?|oct|nov|dic)\.?(?:\s+(20\d{2}))?\s+([01]\d|2[0-3]):([0-5]\d)\b/i);
@@ -2725,7 +2746,10 @@ function setupReceiptCapture() {
     e.first.disabled=!chosen; e.first.required=chosen; e.second.disabled=!two; e.second.required=two;
     button.disabled=!chosen;
   };
-  panel.addEventListener('change',update); update();
+  panel.addEventListener('change',event=>{
+    if(event.target===e.kind) e.format.value=e.kind.value==='Surebet'?'combined':'individual';
+    update();
+  }); update();
   panel.addEventListener('submit',async event=>{
     event.preventDefault();
     if (captureReadInProgress) {status.textContent='Ya hay una captura en lectura.';return;}
@@ -2762,11 +2786,12 @@ function setupReceiptCapture() {
         } else {
         if (extracted.kind===QUALIFYING_BONUS && kind!==QUALIFYING_BONUS) throw new Error('La imagen corresponde a una apuesta para obtener un bono. Selecciona ese tipo.');
         if (kind===QUALIFYING_BONUS && extracted.kind!==QUALIFYING_BONUS) throw new Error('No he reconocido la calculadora de bono. Puedes usar el importador clásico para revisarla a mano.');
-        if (!extracted.fields?.bookmaker2 && kind!==QUALIFYING_BONUS) throw new Error('La captura no identifica dos apuestas. Usa dos resguardos o el importador clásico.');
-        draft=extracted.fields; text=extracted.text;
+        if (!extracted.fields?.bookmaker2 && kind!==QUALIFYING_BONUS && kind!=='Surebet') throw new Error('La captura no identifica dos apuestas. Usa dos resguardos o el importador clásico.');
+        draft={...extracted.fields,eventAt:extracted.fields?.eventAt||''}; text=extracted.text;
+        const missing=['event','bookmaker1','bookmaker2','selection1','selection2','odds1','odds2','stake1','stake2'].filter(k=>!draft[k]);
         hint=calculatorFreebet ? freebetCalculatorHint(extracted) : kind===QUALIFYING_BONUS
           ? 'Vilibets es una simulación, no un resguardo. Confirma los importes y completa la casa del bono, el evento, las selecciones y la fecha antes de guardar.'
-          : 'Captura conjunta leída. Comprueba los campos'+(draft.eventAt ? ' y completa los que falten.' : '. La hora de inicio no se ha leído: introdúcela antes de guardar.');
+          : (missing.length ? 'Lectura parcial: '+missing.length+' campos no confirmados. Usa la captura original sin reducir si puedes; los datos que faltan se pueden completar aquí.' : 'Captura conjunta leída. Cuotas e importes contrastados. Revisa las selecciones.')+(draft.eventAt ? '' : ' Falta la hora de inicio: introdúcela antes de guardar.');
         }
       } else {
         const tesseract=await loadTesseract();
@@ -2891,7 +2916,7 @@ async function readCapture(file, qualifyingMobile = false) {
   const tesseract = await loadTesseract();
   let worker;
   try {
-    const { canvas, originalWidth } = await prepareCaptureImage(file.blob, qualifyingMobile);
+    const { canvas, originalWidth, cropY } = await prepareCaptureImage(file.blob, qualifyingMobile);
     worker = await tesseract.createWorker('spa+eng', 1, { logger: message => {
       if (message.status === 'recognizing text' && Number.isFinite(message.progress)) showCaptureToast(`Mejorando lectura · ${Math.round(message.progress * 100)}%`);
       else if (message.status === 'loading language traineddata') showCaptureToast('Preparando lectura de texto…');
@@ -3007,7 +3032,7 @@ async function readCapture(file, qualifyingMobile = false) {
         if(dates.size !== 1 || !validDate(parsed.fields.eventAt)) {
           const bitmap=await createImageBitmap(file.blob);
           const portrait=bitmap.height > bitmap.width*1.35;
-          const ratio=bitmap.width/canvas.width, offset=portrait ? Math.round(bitmap.height*.105) : 0;
+          const ratio=bitmap.width/canvas.width, offset=cropY;
           const {x0,y0,y1}=yearWord.bbox, h=y1-y0;
           const recovered=new Map();
           try {
@@ -3068,6 +3093,53 @@ async function readCapture(file, qualifyingMobile = false) {
           parsed.fields[field]=prior[0]+' Prórroga y penaltis';
         } else if(confirmedPair && !differentScope) {
           parsed.fields[field]='';
+        }
+      }
+    }
+    // If a compact handicap is recognized but the quote was merged into
+    // the selection (or lost a digit), crop the actual aligned quote cells.
+    // Preserve the market only when both sides and both printed returns agree.
+    if(parsed.legCount===2 && parsed.legRows.some((leg,i)=>!parsed.fields['odds'+(i+1)])) {
+      const pairs=parsed.legRows.map(leg=>{
+        const match=leg.selection.replace(/^H[Iil]\s*\(/i,'H1(').match(/^(H([12])\s*\(\s*([+−-])\s*(\d+(?:[.,]\d+)?)\s*\))\s+(\d{3,7}|\d{1,3}[.,]\d{2,5})$/i);
+        if(!match)return null;
+        const line=parsed.lines.find(line=>Math.abs(line.y-leg.y)<12&&line.words.some(w=>w.text===match[5]));
+        const word=line?.words.find(w=>w.text===match[5]&&w.bbox.x0>leg.marketBox.x0);
+        return word ? {match,word,leg}:null;
+      });
+      if(pairs.every(Boolean)&&pairs[0].match[2]!==pairs[1].match[2]&&
+          pairs[0].match[3].replace('−','-')!==pairs[1].match[3].replace('−','-')&&
+          Number(pairs[0].match[4].replace(',','.'))===Number(pairs[1].match[4].replace(',','.'))&&
+          Math.abs(pairs[0].word.bbox.x0-pairs[1].word.bbox.x0)<canvas.width*.035){
+        const x0=Math.min(...pairs.map(p=>p.word.bbox.x0))-canvas.width*.012;
+        const x1=Math.min(...pairs.map(p=>p.word.bbox.x1))+canvas.width*.003;
+        const recovered=[];
+        for(const {leg,word} of pairs){
+          const h=word.bbox.y1-word.bbox.y0;
+          const values=new Set();
+          const consider=raw=>{
+            const v=String(raw).replace(/\s/g,'').replace(',','.');
+            const all=[Number(v)];
+            if(/^\d{4,6}$/.test(v))for(let i=1;i<=3;i++)if(v.length-i===3)all.push(Number(v.slice(0,i)+'.'+v.slice(i)));
+            const trimmed=v.match(/^(\d{1,3}\.\d{3})\d{1,2}$/);
+            if(trimmed)all.push(Number(trimmed[1]));
+            for(const n of all)if(captureOddsMatch(leg,n))values.add(n);
+          };
+          consider(word.text);
+          for(const mode of ['7','13']){
+            if(values.size===1)break;
+            const raw=await cropRead(x0,word.bbox.y0-h*.25,x1,word.bbox.y1+h*.28,
+              {mode,scale:3.5,whitelist:'0123456789.,'});
+            consider(raw);
+          }
+          recovered.push(values.size===1?[...values][0]:null);
+        }
+        if(recovered.every(Boolean)){
+          pairs.forEach(({match,leg},i)=>{
+            parsed.fields['selection'+(i+1)]=match[1].replace('−','-');
+            parsed.fields['odds'+(i+1)]=String(recovered[i]);
+            leg.odds=recovered[i];
+          });
         }
       }
     }
