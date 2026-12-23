@@ -12,11 +12,11 @@ const n=v=>Number(v.toFixed(2));
 function reportData(month,rows,generated,prior,split){
  const inMonth=rows.filter(r=>r.date.startsWith(month));
  const real=confirmed(inMonth), held=inMonth.filter(r=>r.status==="pending"),saved=inMonth.filter(r=>savingsOnly(r)&&r.status!=="pending");
- const sources=["Surebets","Ventas","Cashback","Promociones","Otros"];
+ const sources=["Surebets","Cashback","Ventas","Promociones","Otros"];
  const flat=real.flatMap(r=>{
    const fallback=[{title:r.title,amountCents:r.amountCents}];
    let components=split(r);if(!Array.isArray(components)||components.reduce((s,c)=>s+c.amountCents,0)!==r.amountCents)components=fallback;
-   return components.map(c=>({date:r.date,monthOnly:!!r.monthOnly,source:r.source,title:c.title,amountCents:c.amountCents}))
+   return components.map(c=>({date:r.date,monthOnly:!!r.monthOnly,source:r.source,title:c.title,amountCents:c.amountCents,kind:r.fromBet4funCost?"Gasto acceso":r.fromBet4fun&&Array.isArray(r.components)&&r.components.length?(c.amountCents>0?"Ganada":c.amountCents<0?"Perdida":"Sin cambio"):(c.amountCents>0?"Ingreso":c.amountCents<0?"Gasto":"Sin cambio")}))
  });
  const categories=sources.map(key=>{
   const items=flat.filter(x=>x.source===key);
@@ -55,13 +55,52 @@ function generatePDF(d){
  text(M,721,"No se incluye en el balance:",9,muted,true);text(M,736,d.pendingCount+" pendientes ("+euro(d.pending)+") · "+d.savedCount+" ahorros no monetarios ("+euro(d.saved)+")",9,muted);
  if(d.monthOnlyCount)text(M,751,"Sin fecha exacta: "+d.monthOnlyCount+" movimientos ("+sign(d.monthOnly)+"), incluidos en el mes.",9,muted);
  text(M,769,"Resultados realizados; las apuestas abiertas y ventas no cobradas quedan excluidas.",8,muted);end();
- for(let offset=0;offset<d.detail.length;offset+=28){
-   begin("DETALLE DE MOVIMIENTOS");text(M,125,"Movimientos confirmados",21,ink,true);text(M,145,"Importes netos y componentes de ganancias o gastos. Sin datos bancarios.",9,muted);
-   const detail=d.detail.slice(offset,offset+28);
-   rect(M,163,W-2*M,23,ink);text(M+6,178,"FECHA",8,"#ffffff",true);text(M+84,178,"MOVIMIENTO",8,"#ffffff",true);right(W-M-6,178,"IMPORTE",8,"#ffffff",true);
-   detail.forEach((item,i)=>{const y=206+i*20;if(i%2===0)rect(M,y-13,W-2*M,20,paper);text(M+6,y,item.monthOnly?"Solo mes":item.date.slice(8)+"/"+item.date.slice(5,7),9,muted);text(M+84,y,short(sourceNames[item.source]||item.source,22)+": "+short(item.title,37),9,ink);right(W-M-6,y,sign(item.amountCents),9,cashColor(item.amountCents),true);});
-   end();
+ // Group confirmed rows by activity; repeat the activity heading on continuation pages.
+ function wrap(s,maxWidth,size){
+   const value=String(s??"").replace(/\s+/g," ").trim()||"Movimiento";
+   const lines=[];let current="";
+   for(const word of value.split(" ")){
+     if(current&&width(current+" "+word,size)>maxWidth){lines.push(current);current="";}
+     let rem=word;
+     while(width(rem,size)>maxWidth){let j=1;while(j<rem.length&&width(rem.slice(0,j+1),size)<=maxWidth)j++;lines.push(rem.slice(0,j));rem=rem.slice(j);}
+     if(rem)current=current?current+" "+rem:rem;
+   }
+   if(current)lines.push(current);return lines;
  }
+ let pos=0,detailOpen=false;
+ const openDetail=()=>{begin("DETALLE POR ACTIVIDAD");text(M,125,"Movimientos por categoría",21,ink,true);text(M,145,"Resultados confirmados, ordenados por fecha dentro de cada actividad.",9,muted);pos=164;detailOpen=true;};
+ const closeDetail=()=>{end();detailOpen=false;};
+ const section=(cat,items,continued)=>{
+   if(!detailOpen)openDetail();
+   const label=cat.key==="Surebets"?"Apuestas":cat.label;
+   rect(M,pos,W-2*M,49,paper,line);
+   text(M+10,pos+18,label+(continued?" · continuación":""),14,ink,true);
+   right(W-M-10,pos+18,"Neto "+sign(cat.net),14,cashColor(cat.net),true);
+   text(M+10,pos+36,items.length+" registros · Ganancias "+euro(cat.gross)+" · Gastos y pérdidas "+euro(cat.cost),9,muted);
+   pos+=54;rect(M,pos,W-2*M,22,ink);
+   text(M+6,pos+14,"FECHA",8,"#ffffff",true);text(M+64,pos+14,"MOVIMIENTO",8,"#ffffff",true);text(M+345,pos+14,"RESULTADO",8,"#ffffff",true);right(W-M-6,pos+14,"IMPORTE",8,"#ffffff",true);
+   pos+=22;
+ };
+ for(const cat of d.categories){
+   const items=d.detail.filter(x=>x.source===cat.key);
+   if(!items.length)continue;
+   if(!detailOpen)openDetail();
+   const firstLines=wrap(items[0].title,263,9);
+   if(pos+76+Math.max(20,firstLines.length*11+9)>780){closeDetail();openDetail();}
+   section(cat,items,false);
+   for(let i=0;i<items.length;i++){
+     const item=items[i],lines=wrap(item.title,263,9),rowHeight=Math.max(20,lines.length*11+9);
+     if(pos+rowHeight>780){closeDetail();openDetail();section(cat,items,true);}
+     if(i%2===0)rect(M,pos,W-2*M,rowHeight,paper);
+     text(M+6,pos+13,item.monthOnly?"Solo mes":item.date.slice(8)+"/"+item.date.slice(5,7),9,muted);
+     lines.forEach((value,j)=>text(M+64,pos+13+j*11,value,9,ink));
+     text(M+345,pos+13,item.kind||"Movimiento",8,muted,item.kind==="Ganada"||item.kind==="Perdida");
+     right(W-M-6,pos+13,sign(item.amountCents),9,cashColor(item.amountCents),true);
+     pos+=rowHeight;
+   }
+   pos+=17;
+ }
+ if(detailOpen)closeDetail();
  if(!pages.length)throw Error("Informe vacío.");
  const objects=["<< /Type /Catalog /Pages 2 0 R >>","", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>","<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"];
  const kids=[];for(const p of pages){let id=objects.length+1;kids.push(id+" 0 R");objects.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+W+" "+H+"] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents "+(id+1)+" 0 R >>","<< /Length "+p.length+" >>\nstream\n"+p+"endstream");}
