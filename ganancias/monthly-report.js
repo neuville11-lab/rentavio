@@ -26,6 +26,69 @@ function reportData(month,rows,generated,prior,split){
  const [y,m]=month.split("-").map(Number),days=Array.from({length:new Date(Date.UTC(y,m,0)).getUTCDate()},(_,i)=>({day:i+1,net:real.filter(x=>!x.monthOnly&&x.date===month+"-"+String(i+1).padStart(2,"0")).reduce((s,x)=>s+x.amountCents,0)}));
  return {month,generated,prior,categories,days,realCount:real.length,net:sum(inMonth),gross:categories.reduce((s,x)=>s+x.gross,0),cost:categories.reduce((s,x)=>s+x.cost,0),pending:held.reduce((s,x)=>s+x.amountCents,0),pendingCount:held.length,saved:saved.reduce((s,x)=>s+x.amountCents,0),savedCount:saved.length,monthOnly:real.filter(x=>x.monthOnly).reduce((s,x)=>s+x.amountCents,0),monthOnlyCount:real.filter(x=>x.monthOnly).length,detail:flat.sort((a,b)=>a.date.localeCompare(b.date)||a.source.localeCompare(b.source)||a.title.localeCompare(b.title))};
 }
+
+function normalizeSport(value){
+ const raw=String(value||"").trim(),v=raw.toLocaleLowerCase("es-ES").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+ const variants=[[/futbol americano|american football|\bnfl\b|\bcfl\b/,"Fútbol americano"],[/tenis de mesa|table tennis|ping pong/,"Tenis de mesa"],[/futbol|soccer|football|laliga|premier league|\bmls\b/,"Fútbol"],[/baloncesto|basket|\bnba\b|\bwnba\b|euroleague/,"Baloncesto"],[/tenis|tennis|\bwta\b|\batp\b/,"Tenis"],[/voleibol|volleyball/,"Voleibol"],[/balonmano|handball/,"Balonmano"],[/hockey|nhl/,"Hockey"],[/rugby/,"Rugby"],[/dardos|darts/,"Dardos"],[/beisbol|baseball|mlb/,"Béisbol"],[/mma|ufc|artes marciales/,"MMA"],[/cricket|criquet/,"Críquet"],[/golf/,"Golf"],[/snooker|billar/,"Snooker"],[/esport|e-sport|gaming/,"eSports"],[/badminton/,"Bádminton"],[/boxeo|boxing/,"Boxeo"],[/ciclismo|cycling/,"Ciclismo"]];
+ return variants.find(([re])=>re.test(v))?.[1]||(raw?raw.split("/")[0].trim().slice(0,55):"Sin especificar");
+}
+function safeMoney(v){return ((typeof v==="number"||(typeof v==="string"&&v.trim()))&&Number.isFinite(Number(v))&&Number(v)>=0)?Number(v):null;}
+function cashRisk(leg,bet){
+ if(bet.isFreebetSingle===true||safeMoney(leg.freebetAmount)>0)return 0;
+ const stake=safeMoney(leg.stake);if(stake===null)return null;
+ const lay=/betfair\s*exchange/i.test(String(leg.bookmaker||""))&&(leg.exchangeSide==="lay"||(leg.exchangeSide!=="back"&&/\b(?:contra|lay)\b/i.test(String(leg.selection||""))));
+ const freebet=bet.legs.some(l=>safeMoney(l?.freebetAmount)>0);
+ // Match the existing Bet4fun totalStake convention for historical records.
+ if(lay&&(leg.exchangeSide==="lay"||freebet)){
+  if(leg.exchangeSide!=="lay"){
+   const m=String(leg.selection||"").match(/\b(?:riesgo|obligaci[oó]n(?:es)?|liability)\s*(?::|de)?\s*(?:€|EUR)?\s*([\d.,]+)/i);
+   if(m){const clean=m[1].includes(",")?m[1].replace(/\./g,"").replace(",","."):m[1],v=safeMoney(clean);if(v!==null)return Math.round(v*100);}
+  }
+  const odds=safeMoney(leg.odds);if(odds===null||odds<1)return null;
+  return Math.round(stake*(odds-1)*100);
+ }
+ return Math.round(stake*100);
+}
+function reportBetStats(month,rows){
+ const seen=new Set(),houses=new Map(),sports=new Map(),daily=new Map();
+ let total=0,operations=0,legs=0,pending=0,voided=0,won=0,lost=0,unclassified=0,missing=0,freebet=0;
+ function add(map,label,cash,count=1){const key=label.toLocaleLowerCase("es-ES"),value=map.get(key)||{label,count:0,cash:0};value.count+=count;value.cash+=cash;map.set(key,value);}
+ for(const bet of rows){
+  if(!bet||!bet.id||seen.has(bet.id)||bet.placed===false||typeof bet.date!=="string"||!bet.date.startsWith(month+"-"))continue;
+  seen.add(bet.id);operations++;
+  if(bet.result==="pending")pending++;else if(bet.result==="void")voided++;else if(bet.result==="won")won++;else if(bet.result==="lost")lost++;else unclassified++;
+  const betLegs=Array.isArray(bet.legs)?bet.legs:[];let cash=0;
+  if(!betLegs.length)missing++;
+  const validBet={...bet,legs:betLegs};
+  if(bet.isFreebetSingle===true)freebet+=Math.round((safeMoney(bet.freebetValue)||0)*100);
+  for(const leg of betLegs){
+   if(!leg||typeof leg!=="object"){missing++;continue;}
+   legs++;
+   if(!bet.isFreebetSingle)freebet+=Math.round((safeMoney(leg.freebetAmount)||0)*100);
+   const v=cashRisk(leg,validBet);if(v===null)missing++;else cash+=v;
+   const name=String(leg.bookmaker||"").trim().slice(0,45)||"Sin especificar";
+   add(houses,name,v??0);
+  }
+  total+=cash;
+  add(sports,normalizeSport(bet.sport),cash);
+  daily.set(bet.date,(daily.get(bet.date)||0)+cash);
+ }
+ const sorted=m=>[...m.values()].sort((a,b)=>b.count-a.count||b.cash-a.cash||a.label.localeCompare(b.label,"es"));
+ return {total,operations,legs,pending,voided,won,lost,unclassified,missing,freebet,houses:sorted(houses),sports:sorted(sports),daily:[...daily.entries()].sort((a,b)=>a[0].localeCompare(b[0]))};
+}
+async function loadReportBetStats(month,uid,marker){
+ const rows=[],size=250,start=month+"-01",end=offsetMonth(month,1)+"-01";
+ for(let offset=0;;offset+=size){
+   const {data,error}=await client.from("bets")
+     .select("id,date:payload->>date,sport:payload->>sport,result:payload->>result,placed:payload->placed,legs:payload->legs,isFreebetSingle:payload->isFreebetSingle,freebetValue:payload->freebetValue")
+     .eq("user_id",uid).gte("payload->>date",start).lt("payload->>date",end).order("id").range(offset,offset+size-1);
+   if(marker!==epoch||user?.id!==uid)return null;
+   if(error||!Array.isArray(data))throw Error("No se pudieron leer las estadísticas de Bet4fun.");
+   rows.push(...data);if(data.length<size)break;
+ }
+ return reportBetStats(month,rows);
+}
+
 function generatePDF(d){
  const pages=[];let stream="";
  const add=s=>{stream+=s+"\n"};
@@ -41,7 +104,7 @@ function generatePDF(d){
  begin("RESUMEN MENSUAL");
  text(M,126,"Informe de ganancias",25,ink,true);text(M,147,formatMonth(d.month)+"  ·  Generado el "+d.generated,10,muted);
  rect(M,169,W-2*M,94,ink);text(M+18,191,"BALANCE NETO CONFIRMADO",10,"#d9dfda",true);text(M+18,233,sign(d.net),35,gold,true);
- right(W-M-18,195,"Resultado del mes anterior",9,"#d9dfda");right(W-M-18,215,sign(d.prior),16,"#ffffff",true);right(W-M-18,239,d.realCount+" movimientos confirmados",10,"#d9dfda");
+ right(W-M-18,195,"Resultado del mes anterior",9,"#d9dfda");right(W-M-18,215,sign(d.prior),16,"#ffffff",true);right(W-M-18,239,d.detail.length+" movimientos desglosados",10,"#d9dfda");
  const gap=10,cw=(W-2*M-gap*2)/3;
  [{label:"GANANCIAS",value:sign(d.gross),color:green},{label:"GASTOS Y PÉRDIDAS",value:sign(d.cost),color:red},{label:"PENDIENTE (NO SUMADO)",value:euro(d.pending),color:muted}].forEach((a,i)=>{const x=M+i*(cw+gap);rect(x,275,cw,63,paper,line);text(x+10,295,a.label,8,muted,true);text(x+10,320,a.value,16,a.color,true);});
  text(M,367,"De dónde viene el resultado",17,ink,true);text(M,383,"Ganancias, pérdidas y balance neto por actividad",9,muted);
@@ -55,6 +118,63 @@ function generatePDF(d){
  text(M,721,"No se incluye en el balance:",9,muted,true);text(M,736,d.pendingCount+" pendientes ("+euro(d.pending)+") · "+d.savedCount+" ahorros no monetarios ("+euro(d.saved)+")",9,muted);
  if(d.monthOnlyCount)text(M,751,"Sin fecha exacta: "+d.monthOnlyCount+" movimientos ("+sign(d.monthOnly)+"), incluidos en el mes.",9,muted);
  text(M,769,"Resultados realizados; las apuestas abiertas y ventas no cobradas quedan excluidas.",8,muted);end();
+
+ // Activity statistics by registration date, separate from the realised balance.
+ if(d.betStats){
+   const st=d.betStats,pct=(v,den)=>den?new Intl.NumberFormat("es-ES",{style:"percent",maximumFractionDigits:1}).format(v/den):"0 %";
+   const startSummary=()=>{
+    begin("ACTIVIDAD DE APUESTAS");
+    text(M,126,"Estadísticas de Bet4fun",24,ink,true);
+    text(M,146,"Operaciones registradas durante el mes seleccionado · Incluye pendientes y anuladas.",9,muted);
+    rect(M,163,W-2*M,82,ink);
+    text(M+14,184,st.missing?"IMPORTE APOSTADO CONOCIDO":"DINERO TOTAL APOSTADO",9,"#d4d7da",true);
+    text(M+14,220,euro(st.total),28,gold,true);
+    right(W-M-14,185,"Operaciones registradas",9,"#d4d7da");
+    right(W-M-14,208,String(st.operations),22,"#ffffff",true);
+    right(W-M-14,228,st.legs+" selecciones individuales",9,"#d4d7da");
+    const gap=8,cw=(W-2*M-gap*2)/3;
+    [{label:"FINALIZADAS",val:String(st.won+st.lost),color:green},{label:"PENDIENTES",val:String(st.pending),color:muted},{label:"ANULADAS",val:String(st.voided),color:muted}].forEach((a,i)=>{const x=M+i*(cw+gap);rect(x,256,cw,53,paper,line);text(x+9,273,a.label,8,muted,true);text(x+9,293,a.val,16,a.color,true);});
+    text(M,328,"Volumen de dinero real acumulado, no saldo inmovilizado; puede reutilizarse.",9,muted);
+    text(M,342,"Incluye obligaciones lay cuando corresponde; freebets no sumadas al dinero real.",9,muted);
+    if(st.freebet)text(M,356,"Freebets registradas (importe nominal conocido): "+euro(st.freebet)+".",9,muted);
+    if(st.missing||st.unclassified)text(M,370,(st.missing?st.missing+" importes o selecciones incompletos; ":"")+(st.unclassified?st.unclassified+" resultados sin clasificar.":""),9,red,true);
+   };
+   const startContinuation=()=>{begin("ACTIVIDAD DE APUESTAS");text(M,126,"Estadísticas de Bet4fun",23,ink,true);text(M,146,"Distribución de las operaciones registradas durante el mes.",9,muted);};
+   let top=386;startSummary();
+   function drawDistribution(title,subtitle,rows,den){
+    const rowHeight=22;
+    const tableHeight=47;
+    let offset=0;
+    do{
+     if(top+tableHeight+(rows.length?rowHeight:20)>775){end();startContinuation();top=170;}
+     text(M,top,title+(offset?" · continuación":""),15,ink,true);
+     text(M,top+15,subtitle,9,muted);
+     rect(M,top+22,W-2*M,20,ink);
+     text(M+6,top+36,"CATEGORÍA",8,"#ffffff",true);
+     text(M+167,top+36,"USO (%)",8,"#ffffff",true);
+     right(W-M-106,top+36,"NÚM. / %",8,"#ffffff",true);
+     right(W-M-10,top+36,"IMPORTE",8,"#ffffff",true);
+     top+=47;
+     if(!rows.length){text(M+6,top+12,"Sin operaciones registradas.",9,muted);top+=25;break;}
+     while(offset<rows.length&&top+rowHeight<=775){
+      const r=rows[offset++],share=den?r.count/den:0;
+      if(offset%2===1)rect(M,top,W-2*M,rowHeight,paper);
+      text(M+6,top+14,short(r.label,26),10,ink,true);
+      rect(M+167,top+7,155,8,"#dfe5df");if(share)rect(M+167,top+7,155*share,8,green);
+      right(W-M-106,top+14,r.count+" / "+pct(r.count,den),9,ink,true);
+      right(W-M-6,top+14,euro(r.cash),9,ink);
+      top+=rowHeight;
+     }
+     if(offset<rows.length){end();startContinuation();top=170;}
+    }while(offset<rows.length);
+    top+=31;
+   }
+   drawDistribution("Uso de casas de apuestas","Por selecciones individuales: una operación puede utilizar varias casas.",st.houses,st.legs);
+   drawDistribution("Deportes utilizados","Por operaciones registradas: cada apuesta o surebet cuenta una vez.",st.sports,st.operations);
+   if(top+28>785){end();startContinuation();top=176;}
+   text(M,top,"Importes agrupados según Bet4fun; el balance confirmado sigue en la primera página.",9,muted);end();
+ }
+
  // Group confirmed rows by activity; repeat the activity heading on continuation pages.
  function wrap(s,maxWidth,size){
    const value=String(s??"").replace(/\s+/g," ").trim()||"Movimiento";
@@ -117,7 +237,9 @@ async function download(){
    if(bet4funSync!=="ready"){toast("No se pudo sincronizar Bet4fun. Reintenta antes de descargar el informe.");return;}
    const prior=sum(entries.filter(x=>x.date.startsWith(offsetMonth(reportMonth,-1))));
    const generated=new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Madrid",dateStyle:"short",timeStyle:"short"}).format(new Date());
-   const d=reportData(reportMonth,entries,generated,prior,r=>dailyBreakdownItems([r]));
+   const betStats=await loadReportBetStats(reportMonth,uid,marker);
+   if(!betStats||marker!==epoch||user?.id!==uid)return;
+   const d=reportData(reportMonth,entries,generated,prior,r=>dailyBreakdownItems([r]));d.betStats=betStats;
    const pdf=generatePDF(d),url=URL.createObjectURL(new Blob([pdf],{type:"application/pdf"})),link=document.createElement("a");
    link.href=url;link.download="Rentavio-informe-"+reportMonth+".pdf";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);toast("Informe mensual generado.");
  }catch(e){toast("No se pudo generar el PDF. "+(e.message||"Inténtalo de nuevo."));}
