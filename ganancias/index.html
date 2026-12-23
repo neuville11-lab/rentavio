@@ -246,6 +246,7 @@
 .g-share-percent{font-weight:750;color:#202633;white-space:nowrap}
 @media (max-width:390px){.g-share-group{--g-ring-size:84px;gap:9px;padding:8px}.g-share-row{gap:4px}.g-share-legend h5{font-size:.76rem}}
 
+.g-month-report{min-height:44px;padding:10px 15px;border-radius:8px;background:#202833;color:#fff;border:1px solid #202833;font:700 13px "DM Sans",sans-serif;cursor:pointer;white-space:nowrap;box-shadow:0 2px 0 #d9d4c8}.g-month-report:hover{background:#33453e}.g-month-report:focus-visible{outline:3px solid #edb665;outline-offset:3px}.g-month-report:disabled{opacity:.55;cursor:wait}@media(max-width:620px){.month-bar{flex-wrap:wrap;gap:12px}.g-month-report{width:100%;text-align:center;min-height:46px}}
 </style>
 </head>
 <body data-rv="ganancias">
@@ -266,7 +267,7 @@
         <div class="gain-tools"><span>Registro privado de tu cuenta <b id="gain-today"></b></span></div>
         <div id="overview-view">
         <section id="resumen" class="welcome-row"><div><span class="eyebrow dark-eyebrow">PANEL DE CONTROL <span class="eyebrow-stars">✳</span></span><h1>Ganancias</h1><p>Tu esfuerzo, convertido en una imagen clara.</p></div></section>
-        <section class="month-bar"><div class="month-controls"><button id="month-prev" aria-label="Mes anterior">←</button><h2 id="month-label">Este mes</h2><button id="month-next" aria-label="Mes siguiente">→</button></div><span class="month-caption">VISTA MENSUAL</span></section>
+        <section class="month-bar"><div class="month-controls"><button id="month-prev" aria-label="Mes anterior">←</button><h2 id="month-label">Este mes</h2><button id="month-next" aria-label="Mes siguiente">→</button></div><button type="button" class="g-month-report" id="monthly-report" aria-label="Descargar informe del mes seleccionado en PDF">Descargar informe PDF</button></section>
         <section class="stats-grid stats-grid-net-only">
           <article class="hero-stat" aria-labelledby="daily-hero-heading"><div class="stat-head"><span id="daily-hero-heading">BALANCE NETO DEL DÍA</span><span class="stat-spark" aria-hidden="true">✳</span></div><div aria-live="polite"><div id="daily-hero-value" class="total-value g-daily-hero-value">—</div><div class="stat-foot"><span id="daily-hero-date"></span></div></div><div class="hero-doodle" aria-hidden="true">€</div><div class="hero-lines" aria-hidden="true"></div><span class="float-token token-a" aria-hidden="true">＋</span><span class="float-token token-b" aria-hidden="true">✳</span></article>
           <article class="hero-stat"><div class="stat-head"><span>BALANCE NETO DEL MES</span><span class="stat-spark">✳</span></div><div id="total-value" class="total-value">0,00 €</div><div class="stat-foot" hidden><span id="change-chip" class="change-chip">—</span><span>vs. mes anterior</span></div><div class="hero-doodle">€</div><div class="hero-lines"></div><span class="float-token token-a">＋</span><span class="float-token token-b">✳</span></article>
@@ -539,5 +540,6 @@
 <script defer src="./auth-config.js?v=1"></script>
 
 <script defer src="./app-v36.js?v=deslizar-dia"></script>
+<script defer src="./monthly-report.js?v=1"></script>
 </body>
 </html>
