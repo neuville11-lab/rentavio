@@ -94,6 +94,84 @@ async function loadReportBetStats(month,uid,marker){
  return reportBetStats(month,rows);
 }
 
+
+function monthKeyOffset(month,delta){const [y,m]=month.split("-").map(Number),d=new Date(Date.UTC(y,m-1+delta,1));return d.toISOString().slice(0,7);}
+function comparativeData(month,rows,split){
+ const periods=Array.from({length:6},(_,i)=>{const key=monthKeyOffset(month,i-5),v=reportData(key,rows,"",0,split);return {month:key,net:v.net,gross:v.gross,cost:v.cost,count:v.realCount,categories:v.categories};});
+ return {periods,goal:100000,previous:periods[4],current:periods[5]};
+}
+function salesReportStats(month,items,book,cost,days){
+ const sold=items.filter(x=>x.status==="sold"&&book(x)?.startsWith(month+"-"));
+ const valid=sold.filter(x=>Number.isFinite(x.saleCents)&&Number.isFinite(cost(x)));
+ const rev=valid.reduce((a,x)=>a+x.saleCents,0),expenses=valid.reduce((a,x)=>a+cost(x),0);
+ const margins=valid.filter(x=>x.saleCents>0).map(x=>(x.saleCents-cost(x))/x.saleCents),durations=valid.map(days).filter(x=>Number.isFinite(x)&&x>=0);
+ return {count:sold.length,known:valid.length,revenue:rev,cost:expenses,profit:rev-expenses,avgMargin:margins.length?margins.reduce((a,b)=>a+b,0)/margins.length:null,marginCount:margins.length,avgDays:durations.length?durations.reduce((a,b)=>a+b,0)/durations.length:null,daysCount:durations.length};
+}
+function cashbackReportStats(month,rows,providerLabel){
+ const map=new Map();
+ for(const x of rows){
+  if(x.source!=="Cashback"||!x.date.startsWith(month+"-"))continue;
+  const label=providerLabel(x)||"Sin plataforma",key=label.toLocaleLowerCase("es-ES"),a=map.get(key)||{label,collected:0,cost:0,net:0,pending:0,count:0,waiting:0};
+  const gross=x.cashExpense&&Number.isFinite(x.grossCents)?x.grossCents:x.amountCents;
+  if(x.status==="pending"){a.pending+=gross;a.waiting++;}
+  else{a.collected+=gross;a.cost+=x.amountCents-gross;a.net+=x.amountCents;a.count++;}
+  map.set(key,a);
+ }
+ return [...map.values()].sort((a,b)=>b.net-a.net||a.label.localeCompare(b.label,"es"));
+}
+function settledDay(row){
+ if(validDate(row.finished))return row.finished;
+ const t=typeof row.start==="string"?Date.parse(row.start):NaN;
+ return Number.isFinite(t)?madridDayFmt.format(t):validDate(row.day)?row.day:"";
+}
+function settleStats(month,meta,legRows,reportEntries){
+ const eligible=new Map();
+ const days=new Set(reportEntries.filter(x=>x.fromBet4fun&&!x.fromBet4funCost&&x.date.startsWith(month+"-")).map(x=>x.date));
+ for(const r of meta){
+  const day=settledDay(r),amount=(typeof r.profit==="number"||(typeof r.profit==="string"&&r.profit.trim()))?Math.round(Number(r.profit)*100):NaN;
+  if(!validId(r.id)||r.placed===false||!["won","lost"].includes(r.result)||!days.has(day)||!cents(amount))continue;
+  eligible.set(r.id,{amount,day});
+ }
+ const found=new Map(legRows.map(x=>[x.id,x]));
+ let capital=0,grossNet=0,unknown=0;
+ for(const [id,value] of eligible){
+  grossNet+=value.amount;
+  const bet=found.get(id);
+  if(!bet||!Array.isArray(bet.legs)||!bet.legs.length){unknown++;continue;}
+  let total=0,bad=false;
+  for(const leg of bet.legs){
+   const v=leg&&cashRisk(leg,bet);
+   if(v===null||!Number.isFinite(v)){bad=true;continue;}total+=v;
+  }
+  if(bad)unknown++;
+  else capital+=total;
+ }
+ const access=reportEntries.filter(x=>x.fromBet4funCost&&x.date.startsWith(month+"-")).reduce((a,x)=>a+x.amountCents,0);
+ const booked=reportEntries.filter(x=>x.fromBet4fun&&!x.fromBet4funCost&&x.date.startsWith(month+"-")).reduce((a,x)=>a+x.amountCents,0);
+ const net=grossNet+access,coherent=grossNet===booked;
+ return {capital,grossNet,access,net,number:eligible.size,unknown,coherent,roi:!unknown&&coherent&&capital>0?net/capital:null};
+}
+async function loadReportSettlement(month,uid,marker,reportEntries){
+ const meta=[],size=250;
+ for(let offset=0;;offset+=size){
+  const {data,error}=await client.from("bets")
+   .select("id,result:payload->>result,profit:payload->actualProfit,finished:payload->>eventFinishedDate,start:payload->>eventAt,day:payload->>eventDate,placed:payload->placed")
+   .eq("user_id",uid).in("payload->>result",["won","lost"]).order("id").range(offset,offset+size-1);
+  if(marker!==epoch||user?.id!==uid)return null;
+  if(error||!Array.isArray(data))throw Error("No se pudieron leer las liquidaciones de Bet4fun.");
+  meta.push(...data);if(data.length<size)break;
+ }
+ const dates=new Set(reportEntries.filter(x=>x.fromBet4fun&&!x.fromBet4funCost&&x.date.startsWith(month+"-")).map(x=>x.date));
+ const ids=[...new Set(meta.filter(x=>x.placed!==false&&validId(x.id)&&dates.has(settledDay(x))).map(x=>x.id))],details=[];
+ for(let i=0;i<ids.length;i+=75){
+  const {data,error}=await client.from("bets").select("id,legs:payload->legs,isFreebetSingle:payload->isFreebetSingle").eq("user_id",uid).in("id",ids.slice(i,i+75));
+  if(marker!==epoch||user?.id!==uid)return null;
+  if(error||!Array.isArray(data))throw Error("No se pudieron leer los importes de las apuestas liquidadas.");
+  details.push(...data);
+ }
+ return settleStats(month,meta,details,reportEntries);
+}
+
 function generatePDF(d){
  const pages=[];let stream="";
  const add=s=>{stream+=s+"\n"};
@@ -123,6 +201,78 @@ function generatePDF(d){
  text(M,721,"No se incluye en el balance:",9,muted,true);text(M,736,d.pendingCount+" pendientes ("+euro(d.pending)+") · "+d.savedCount+" ahorros no monetarios ("+euro(d.saved)+")",9,muted);
  if(d.monthOnlyCount)text(M,751,"Sin fecha exacta: "+d.monthOnlyCount+" movimientos ("+sign(d.monthOnly)+"), incluidos en el mes.",9,muted);
  text(M,769,"Resultados realizados; las apuestas abiertas y ventas no cobradas quedan excluidas.",8,muted);end();
+
+
+ if(d.comparison){
+  const c=d.comparison,progress=c.goal?d.net/c.goal:0,percent=v=>new Intl.NumberFormat("es-ES",{style:"percent",maximumFractionDigits:1}).format(v);
+  begin("OBJETIVO Y EVOLUCIÓN");
+  text(M,126,"Objetivo mensual",25,ink,true);text(M,146,"Progreso hacia la meta de "+euro(c.goal)+" en ganancias netas confirmadas.",10,muted);
+  rect(M,169,W-2*M,111,ink);text(M+14,191,"GANADO HASTA AHORA",9,"#d4d7da",true);
+  text(M+14,222,sign(d.net),26,gold,true);right(W-M-14,191,"Progreso de la meta",9,"#d4d7da");right(W-M-14,222,percent(progress),24,"#ffffff",true);
+  rect(M+14,237,W-2*M-28,10,"#56616b");if(progress>0)rect(M+14,237,(W-2*M-28)*Math.min(1,progress),10,gold);
+  text(M+14,266,d.net>=c.goal?"Objetivo alcanzado · Superado en "+euro(d.net-c.goal):"Faltan "+euro(Math.max(0,c.goal-d.net))+" para alcanzar la meta.",10,"#ffffff");
+  text(M,307,"Evolución de seis meses",16,ink,true);text(M,322,"Balance confirmado de cada mes; sin movimientos donde no hay registros.",9,muted);
+  const x=M+42,y=351,h=126,w=W-2*M-48,max=Math.max(100,...c.periods.map(p=>Math.abs(p.net))),base=y+h/2,step=w/6;
+  hline(x,base,w,"#a6b8ad");right(x-5,base+3,"0 €",8,muted);
+  c.periods.forEach((p,i)=>{
+    const cx=x+i*step+step/2,bar=Math.abs(p.net)/max*(h/2-13),val=p.net>=0?base-bar:base;
+    if(bar>0)rect(cx-step*.24,val,step*.48,Math.max(1,bar),p.net>=0?green:red);
+    else if(p.count)rect(cx-step*.24,base-1,step*.48,2,muted);
+    const label=p.count?euro(p.net):"Sin datos";
+    text(cx-width(label,8)/2,p.net>=0?base-bar-6:base+bar+11,label,8,p.count?cashColor(p.net):muted,true);
+    const m=formatMonth(p.month).split(" ")[0].slice(0,3);text(cx-width(m,9)/2,y+h+9,m,9,ink,true);
+  });
+  const a=c.previous,b=c.current;
+  text(M,515,"Comparación con el mes anterior",16,ink,true);
+  text(M,532,formatMonth(a.month)+" frente a "+formatMonth(b.month)+" · Neto por fuente de ingreso.",9,muted);
+  rect(M,546,W-2*M,23,ink);text(M+6,561,"ACTIVIDAD",8,"#ffffff",true);right(340,561,"ANTERIOR",8,"#ffffff",true);right(438,561,"ACTUAL",8,"#ffffff",true);right(W-M-12,561,"CAMBIO",8,"#ffffff",true);
+  b.categories.forEach((v,i)=>{const py=582+i*27,prev=a.categories.find(z=>z.key===v.key)?.net??0,delta=v.net-prev;if(i%2===0)rect(M,py-13,W-2*M,26,paper);text(M+6,py,v.label,10,ink,true);right(340,py,sign(prev),10,cashColor(prev));right(438,py,sign(v.net),10,cashColor(v.net));right(W-M-7,py,sign(delta),10,cashColor(delta),true);});
+  hline(M,711,W-2*M);text(M+6,729,"Total",12,ink,true);right(340,729,sign(a.net),11,cashColor(a.net),true);right(438,729,sign(b.net),11,cashColor(b.net),true);right(W-M-7,729,sign(b.net-a.net),11,cashColor(b.net-a.net),true);
+  text(M,764,"Comparación hasta la fecha de generación; el mes actual puede no estar cerrado.",9,muted);end();
+ }
+ if(d.salesStats&&d.cashbackStats){
+  const s=d.salesStats,p=(v)=>v===null?"N/D":new Intl.NumberFormat("es-ES",{style:"percent",maximumFractionDigits:1}).format(v),num=(v)=>v===null?"N/D":new Intl.NumberFormat("es-ES",{maximumFractionDigits:1}).format(v);
+  begin("VENTAS Y CASHBACK");
+  text(M,126,"Actividad comercial",23,ink,true);text(M,147,"Ventas finalizadas y cashback del mes, separados del dinero todavía pendiente.",9,muted);
+  text(M,176,"Ventas online",16,ink,true);
+  rect(M,190,W-2*M,63,ink);text(M+13,211,"BENEFICIO NETO DE VENTAS",9,"#d4d7da",true);text(M+13,237,sign(s.profit),24,gold,true);right(W-M-13,210,s.count+" productos vendidos",10,"#ffffff",true);right(W-M-13,235,"Ingresos: "+euro(s.revenue),11,"#ffffff");
+  const gap=10,cw=(W-2*M-gap*2)/3;
+  [{label:"COSTE TOTAL",v:euro(s.cost),note:"Incluye gastos y descuentos"},{label:"MARGEN MEDIO",v:p(s.avgMargin),note:s.marginCount+" ventas con importe"},{label:"TIEMPO MEDIO",v:num(s.avgDays)+(s.avgDays===null?"":" días"),note:s.daysCount+" ventas con fechas"}].forEach((a,i)=>{const x=M+i*(cw+gap);rect(x,265,cw,63,paper,line);text(x+9,282,a.label,8,muted,true);text(x+9,306,a.v,16,ink,true);text(x+9,320,a.note,7,muted);});
+  text(M,348,"Margen por artículo = beneficio / precio de venta. Tiempo: compra a venta.",9,muted);
+  if(s.known!==s.count)text(M,362,(s.count-s.known)+" artículos sin importes suficientes; cálculo parcial.",9,red);
+  let top=388,offset=0,rows=d.cashbackStats;
+  const total=rows.reduce((z,a)=>({collected:z.collected+a.collected,cost:z.cost+a.cost,net:z.net+a.net,pending:z.pending+a.pending}),{collected:0,cost:0,net:0,pending:0});
+  function cashbackHeader(continued){
+   text(M,top,"Cashback por plataforma"+(continued?" · continuación":""),16,ink,true);text(M,top+15,"Cobrado bruto, gastos confirmados, neto y pendiente bruto.",9,muted);
+   rect(M,top+24,W-2*M,23,ink);text(M+6,top+39,"PLATAFORMA",8,"#ffffff",true);right(235,top+39,"COBRADO",8,"#ffffff",true);right(330,top+39,"GASTOS",8,"#ffffff",true);right(430,top+39,"NETO",8,"#ffffff",true);right(W-M-17,top+39,"PENDIENTE",7,"#ffffff",true);top+=47;
+  }
+  cashbackHeader(false);
+  for(;offset<rows.length;offset++){
+   if(top+24>741){end();begin("VENTAS Y CASHBACK");text(M,126,"Actividad comercial",23,ink,true);top=160;cashbackHeader(true);}
+   const a=rows[offset];if(offset%2===0)rect(M,top,W-2*M,24,paper);text(M+6,top+15,short(a.label,26),10,ink,true);right(235,top+15,euro(a.collected),9,ink);right(330,top+15,euro(a.cost),9,red);right(430,top+15,sign(a.net),10,cashColor(a.net),true);right(W-M-7,top+15,euro(a.pending),9,muted);top+=24;
+  }
+  if(!rows.length){text(M+6,top+15,"Sin cashback registrado.",9,muted);top+=24;}
+  hline(M,top+2,W-2*M);text(M+6,top+19,"Total",10,ink,true);right(235,top+19,euro(total.collected),10,ink,true);right(330,top+19,euro(total.cost),10,red,true);right(430,top+19,sign(total.net),10,cashColor(total.net),true);right(W-M-7,top+19,euro(total.pending),10,muted,true);
+  text(M,top+40,"El pendiente no se añade al balance. Cashback asociado a ventas no se duplica.",8,muted);end();
+ }
+ if(d.settlement){
+  const a=d.settlement,p=a.roi===null?"N/D":new Intl.NumberFormat("es-ES",{style:"percent",maximumFractionDigits:2}).format(a.roi);
+  begin("RESULTADOS DE APUESTAS");
+  text(M,126,"Rentabilidad de apuestas liquidadas",22,ink,true);
+  text(M,147,"Se compara el beneficio realizado con el capital de esas mismas operaciones.",9,muted);
+  rect(M,169,W-2*M,92,ink);text(M+14,191,"RENTABILIDAD NETA REALIZADA",9,"#d4d7da",true);text(M+14,233,p,34,gold,true);
+  right(W-M-14,193,a.number+" operaciones liquidadas",10,"#ffffff");right(W-M-14,218,"Resultado neto "+sign(a.net),15,"#ffffff",true);
+  const vals=[["Capital de operaciones liquidadas",euro(a.capital)],["Resultado de operaciones registradas",sign(a.grossNet)],["Gastos de acceso del mes",euro(a.access)],["Resultado neto tras gastos",sign(a.net)]];
+  vals.forEach(([label,value],i)=>{const py=300+i*42;if(i%2===0)rect(M,py-17,W-2*M,40,paper);text(M+9,py+5,label,11,ink,true);right(W-M-10,py+5,value,14,i===3?cashColor(a.net):ink,true);});
+  text(M,485,"Criterio",15,ink,true);
+  text(M,505,"Se usan operaciones con resultado confirmado en el mes, no aquellas aún pendientes.",10,muted);
+  text(M,522,"El importe es el capital real registrado; una freebet no cuenta como dinero aportado.",10,muted);
+  text(M,539,"No se incluyen movimientos manuales sin capital asociado ni apuestas duplicadas.",10,muted);
+  text(M,556,"Se restan los gastos de acceso contabilizados ese mes (Surebet.com, Vilibets, etc.).",10,muted);
+  if(a.unknown||!a.coherent)text(M,587,"Sin rentabilidad calculada: faltan importes o no coinciden con el balance.",10,red,true);
+  else if(a.capital<=0)text(M,587,"Sin rentabilidad calculada: no consta capital real liquidado.",10,muted,true);
+  text(M,620,"Indicador histórico de actividad, no previsión de resultados futuros.",9,muted);end();
+ }
 
  // Activity statistics by registration date, separate from the realised balance.
  if(d.betStats){
@@ -245,7 +395,11 @@ async function download(){
    const generated=new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Madrid",dateStyle:"short",timeStyle:"short"}).format(new Date());
    const betStats=await loadReportBetStats(reportMonth,uid,marker);
    if(!betStats||marker!==epoch||user?.id!==uid)return;
-   const d=reportData(reportMonth,entries,generated,prior,r=>dailyBreakdownItems([r]));d.betStats=betStats;
+   const snapshot=entries.slice(),saleSnapshot=salesItems.slice();
+   const settlement=await loadReportSettlement(reportMonth,uid,marker,snapshot);
+   if(!settlement||marker!==epoch||user?.id!==uid)return;
+   const split=r=>dailyBreakdownItems([r]);
+   const d=reportData(reportMonth,snapshot,generated,prior,split);d.betStats=betStats;d.comparison=comparativeData(reportMonth,snapshot,split);d.salesStats=salesReportStats(reportMonth,saleSnapshot,bookedOn,netCost,saleDuration);d.cashbackStats=cashbackReportStats(reportMonth,snapshot,x=>{const p=entryCashProviderFor(x);return p?cashbackName(p):"Sin plataforma";});d.settlement=settlement;
    const pdf=generatePDF(d),url=URL.createObjectURL(new Blob([pdf],{type:"application/pdf"})),link=document.createElement("a");
    link.href=url;link.download="Rentavio-informe-"+reportMonth+".pdf";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);toast("Informe mensual generado.");
  }catch(e){toast("No se pudo generar el PDF. "+(e.message||"Inténtalo de nuevo."));}
