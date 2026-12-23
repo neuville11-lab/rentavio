@@ -29,8 +29,13 @@ function reportData(month,rows,generated,prior,split){
 
 function normalizeSport(value){
  const raw=String(value||"").trim(),v=raw.toLocaleLowerCase("es-ES").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
- const variants=[[/futbol americano|american football|\bnfl\b|\bcfl\b/,"Fútbol americano"],[/tenis de mesa|table tennis|ping pong/,"Tenis de mesa"],[/futbol|soccer|football|laliga|premier league|\bmls\b/,"Fútbol"],[/baloncesto|basket|\bnba\b|\bwnba\b|euroleague/,"Baloncesto"],[/tenis|tennis|\bwta\b|\batp\b/,"Tenis"],[/voleibol|volleyball/,"Voleibol"],[/balonmano|handball/,"Balonmano"],[/hockey|nhl/,"Hockey"],[/rugby/,"Rugby"],[/dardos|darts/,"Dardos"],[/beisbol|baseball|mlb/,"Béisbol"],[/mma|ufc|artes marciales/,"MMA"],[/cricket|criquet/,"Críquet"],[/golf/,"Golf"],[/snooker|billar/,"Snooker"],[/esport|e-sport|gaming/,"eSports"],[/badminton/,"Bádminton"],[/boxeo|boxing/,"Boxeo"],[/ciclismo|cycling/,"Ciclismo"]];
- return variants.find(([re])=>re.test(v))?.[1]||(raw?raw.split("/")[0].trim().slice(0,55):"Sin especificar");
+ const variants=[[/futbol americano|american football|\bnfl\b|\bcfl\b/,"Fútbol americano"],[/tenis de mesa|table tennis|ping pong/,"Tenis de mesa"],[/futbol|soccer|football|laliga|premier league|\bmls\b/,"Fútbol"],[/baloncesto|basket|\bnba\b|\bwnba\b|euroleague/,"Baloncesto"],[/tenis|tennis|\bwta\b|\batp\b/,"Tenis"],[/voleibol|volleyball/,"Voleibol"],[/balonmano|handball/,"Balonmano"],[/hockey|nhl/,"Hockey"],[/rugby/,"Rugby"],[/dardos|darts/,"Dardos"],[/beisbol|baseball|mlb/,"Béisbol"],[/mma|ufc|artes marciales/,"MMA"],[/cricket|criquet/,"Críquet"],[/golf/,"Golf"],[/snooker|billar/,"Snooker"],[/esport|e-sport|gaming/,"eSports"],[/badminton/,"Bádminton"],[/boxeo|boxing/,"Boxeo"],[/ciclismo|cycling/,"Ciclismo"],[/padel|paddle/,"Pádel"],[/waterpolo/,"Waterpolo"],[/natacion|swimming/,"Natación"],[/futsal|futbol sala/,"Fútbol sala"],[/automovilismo|formula 1|motogp/,"Motor"]];
+ return variants.find(([re])=>re.test(v))?.[1]||"Sin especificar";
+}
+function normalizeHouse(value){
+ const clean=String(value||"").trim().replace(/\s*\(\s*ES\s*\)\s*$/i,"").trim(),key=clean.toLocaleLowerCase("es-ES").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+ const known={winamax:"Winamax",jokerbet:"Jokerbet",pokerstars:"PokerStars",betfairexchange:"Betfair Exchange",betfair:"Betfair",olybet:"OlyBet",yosport:"YoSports",yosports:"YoSports",yaascasino:"Yaass Casino",yaasscasino:"Yaass Casino",jaascasino:"Yaass Casino",casinobarcelona:"Casino Barcelona",enracha:"Enracha"};
+ return known[key]||clean.slice(0,45)||"Sin especificar";
 }
 function safeMoney(v){return ((typeof v==="number"||(typeof v==="string"&&v.trim()))&&Number.isFinite(Number(v))&&Number(v)>=0)?Number(v):null;}
 function cashRisk(leg,bet){
@@ -66,7 +71,7 @@ function reportBetStats(month,rows){
    legs++;
    if(!bet.isFreebetSingle)freebet+=Math.round((safeMoney(leg.freebetAmount)||0)*100);
    const v=cashRisk(leg,validBet);if(v===null)missing++;else cash+=v;
-   const name=String(leg.bookmaker||"").trim().slice(0,45)||"Sin especificar";
+   const name=normalizeHouse(leg.bookmaker);
    add(houses,name,v??0);
   }
   total+=cash;
@@ -145,6 +150,7 @@ function generatePDF(d){
     const rowHeight=22;
     const tableHeight=47;
     let offset=0;
+    if(top>386&&top+tableHeight+rows.length*rowHeight>775&&tableHeight+rows.length*rowHeight<=605){end();startContinuation();top=170;}
     do{
      if(top+tableHeight+(rows.length?rowHeight:20)>775){end();startContinuation();top=170;}
      text(M,top,title+(offset?" · continuación":""),15,ink,true);
