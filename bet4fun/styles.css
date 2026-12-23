@@ -406,3 +406,5 @@ a.sb-bookmaker-link:hover{color:#5d762b;border-color:#8ba244}
   #receipt-import select,
   #receipt-import button[type="submit"] { min-block-size: 44px; }
 }
+
+.capture-toolbar{flex-wrap:wrap}.capture-toolbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%}.capture-delete-all{color:#963d35;border-color:#c49c91;white-space:normal}.capture-delete-all:disabled{opacity:.55;cursor:not-allowed}

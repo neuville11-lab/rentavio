@@ -2287,6 +2287,66 @@ function parseSurebetLayoutLay(parsed) {
   const layStakeValues=[...new Set(lines.filter(l=>l.y>obligation.y&&l.y<stakeLabel.y).flatMap(l=>l.words)
     .filter(w=>mid(w)>=stakeCenter-24&&mid(w)<(stakeCenter+stakeRight)/2&&/^\d{1,6}(?:[.,]\d{1,2})?$/.test(w.text))
     .map(w=>number(w.text)).filter(n=>n>0))];
+  // When "Con comisión" is shown, Surebet displays TWO quotes: the
+  // house's original quote at the left and a commission-adjusted equivalent
+  // beside the stake. Never use the equivalent as a Betfair lay quote.
+  // Read each commission from its own column and verify both net outcomes.
+  const commissionHeader=header.words.find(w=>/^comisi[oóeé][nñ]$/i.test(w.text));
+  const conHeader=header.words.find(w=>clean(w.text)==='con');
+  if (commissionHeader || conHeader) {
+    const commissionLeft=(conHeader||commissionHeader).bbox.x0;
+    const commissionRight=commissionLeft+(stakeCenter-commissionLeft)*.55;
+    const rowFor=leg=>lines.reduce((best,l)=>Math.abs(l.y-leg.y)<Math.abs((best?.y??Infinity)-leg.y)?l:best,null)?.words||[];
+    const readRate=row=>{
+      const words=row.filter(w=>mid(w)>=commissionLeft-12 && mid(w)<commissionRight);
+      const rates=[];
+      for(let i=0;i<words.length;i++){
+        const literal=String(words[i].text).trim().match(/^(\d{1,3}(?:[.,]\d{1,2})?)\s*%$/)?.[1] ||
+          (words[i+1]?.text.trim()==='%' && String(words[i].text).trim().match(/^(\d{1,3}(?:[.,]\d{1,2})?)$/)?.[1]);
+        if(literal) rates.push(number(literal));
+      }
+      const unique=[...new Set(rates.filter(n=>Number.isFinite(n)&&n>=0&&n<=100))];
+      return unique.length===1?unique[0]:NaN;
+    };
+    const quoteCandidates=word=>{
+      // OCR sometimes reads a red/green arrow as 4, 1 or %. Consider
+      // only a literal 3-decimal quote (or its missing-separator form).
+      const raw=String(word.text).trim().replace(/[↑↓↗↘%]+$/u,'');
+      const values=[];
+      const decimal=raw.match(/^(\d{1,3}[.,]\d{3})\d{0,2}$/);
+      if(decimal) values.push(number(decimal[1]));
+      if(/^\d{4,7}$/.test(raw)) for(let i=1;i<=3;i++){
+        const tail=raw.length-i-3;
+        if(tail>=0&&tail<=2)values.push(Number(raw.slice(0,i)+'.'+raw.slice(i,i+3)));
+      }
+      return [...new Set(values.filter(n=>n>1&&n<=1000))];
+    };
+    const quoteRows=(row,isLay)=>row.flatMap(w=>{
+      if(mid(w)<marketLeft||mid(w)>=commissionLeft-5)return [];
+      const rawPick=row.filter(x=>mid(x)>=marketLeft-12 && x.bbox.x1<=w.bbox.x0).map(x=>x.text).join(' ').trim();
+      const contra=/[-–—]?\s*contra\b/i;
+      if(!rawPick || isLay&&!contra.test(rawPick) || !isLay&&contra.test(rawPick))return [];
+      const pick=isLay?rawPick.replace(contra,'').trim():rawPick;
+      return quoteCandidates(w).map(value=>({value,pick}));
+    });
+    const backRow=rowFor(back),layRow=rowFor(lay),backRate=readRate(backRow),layRate=readRate(layRow);
+    const normalizePick=value=>clean(value).replace(/[,]/g,'.').replace(/\s+/g,'').replace(/[-–—]+$/,'');
+    // Ordinary sportsbook back legs in the simple-Surebet form cannot
+    // represent a nonzero back commission; leave the draft for review.
+    if(backRate!==0||!Number.isFinite(layRate))return base;
+    const candidates=quoteRows(backRow,false).filter(x=>captureOddsMatch(back,x.value)).flatMap(backQuote=>
+      quoteRows(layRow,true).filter(x=>normalizePick(x.pick)===normalizePick(backQuote.pick)).flatMap(layQuote=>
+        layStakeValues.filter(amount=>Math.abs(amount*(layQuote.value-1)-lay.stake)<=.0051 &&
+          Number.isFinite(lay.profit)&&Math.abs(amount*(1-layRate/100)-back.stake-lay.profit)<=.011)
+          .map(amount=>({backQuote,layQuote,amount}))));
+    const unique=new Map(candidates.map(x=>[JSON.stringify([x.backQuote.value,x.layQuote.value,x.amount,normalizePick(x.backQuote.pick)]),x]));
+    if(unique.size!==1)return base;
+    const {backQuote,layQuote,amount}=[...unique.values()][0],bi=legRows.indexOf(back)+1;
+    return {...base,verified:true,fields:{...fields,
+      ['selection'+bi]:backQuote.pick,['odds'+bi]:backQuote.value,['stake'+bi]:back.stake,
+      ['selection'+li]:'En contra: '+layQuote.pick,['odds'+li]:layQuote.value,
+      ['stake'+li]:amount,['exchangeCommission'+li]:layRate}};
+  }
   const quotes=(leg,isLay)=>{
     const row=lines.reduce((best,l)=>Math.abs(l.y-leg.y)<Math.abs((best?.y??Infinity)-leg.y)?l:best,null);
     if (!row) return [];
@@ -2927,7 +2987,7 @@ async function readCapture(file, qualifyingMobile = false) {
     const calculatorPasses = [];
     for (const [mode, stronger] of qualifyingMobile ? [['6',false],['11',false]] : [['11',false],['6',false],['6',true]]) {
       // Third pass only when important entry fields remain unreadable.
-      if (stronger && (qualifying || winamax || surebetLay || results.some(({parsed})=>parsed.legCount===2 && ['event','bookmaker1','bookmaker2','selection1','selection2','odds1','odds2','stake1','stake2'].every(k=>parsed.fields[k])))) break;
+      if (stronger && (qualifying || winamax || surebetLay?.verified || !surebetLay && results.some(({parsed})=>parsed.legCount===2 && ['event','bookmaker1','bookmaker2','selection1','selection2','odds1','odds2','stake1','stake2'].every(k=>parsed.fields[k])))) break;
       const input=stronger ? (await prepareCaptureImage(file.blob,qualifyingMobile,true)).canvas : canvas;
       await worker.setParameters({ tessedit_pageseg_mode: mode });
       const result = await worker.recognize(input);
@@ -3167,13 +3227,90 @@ async function readCapture(file, qualifyingMobile = false) {
   }
 }
 
+// Remove only image references, never the bet, legs, result or fingerprint.
+function detachDeletedCaptures(items, localIds, remoteIds, remotePaths) {
+  let changed=false;
+  for(const bet of items){
+    if(localIds.has(bet.captureId)||remoteIds.has(bet.captureId)){bet.captureId=null;changed=true;}
+    if(remoteIds.has(bet.captureFileId)||remotePaths.has(bet.capturePath)){
+      bet.capturePath=null;bet.captureFileId=null;changed=true;
+    }
+    if(Array.isArray(bet.receiptCaptureIds)){
+      const retained=bet.receiptCaptureIds.filter(id=>!localIds.has(id)&&!remoteIds.has(id));
+      if(retained.length!==bet.receiptCaptureIds.length){bet.receiptCaptureIds=retained;changed=true;}
+    }
+  }
+  return changed;
+}
+async function ownCloudCaptures(client,userId){
+  const files=[];
+  for(let offset=0;;offset+=500){
+    const {data,error}=await client.from('captures').select('id,object_path').eq('user_id',userId).order('id').range(offset,offset+499);
+    if(error)throw error;
+    if(!Array.isArray(data))throw new Error('No se pudo comprobar el archivo privado.');
+    files.push(...data);
+    if(data.length<500)return files;
+  }
+}
+let captureDeleteInProgress=false;
+async function deleteAllCaptures(){
+  const button=$('#delete-all-captures');
+  if(captureDeleteInProgress||captureReadInProgress||!button)return;
+  captureDeleteInProgress=true;button.disabled=true;
+  const account=cloudUser?.id||null, client=cloud;
+  const localIds=new Set(),remoteIds=new Set(),remotePaths=new Set();
+  let total=0,problems=[],confirmed=false;
+  try {
+    if(account&&!cloudLoaded)throw new Error('Espera a que termine la sincronización.');
+    const local=await captureRequest('readonly',store=>store.getAll());
+    const remote=account&&client?await ownCloudCaptures(client,account):[];
+    if((cloudUser?.id||null)!==account)throw new Error('La cuenta ha cambiado; vuelve a intentarlo.');
+    total=local.length+remote.length;
+    if(!total)return;
+    const where=account?'de este dispositivo y de tu nube privada':'de este dispositivo';
+    if(!window.confirm(`¿Borrar las ${total} capturas ${where}? Se eliminarán las imágenes y sus enlaces, pero no las apuestas, los resultados ni las estadísticas. Esta acción no se puede deshacer.`))return;
+    confirmed=true;captureReadInProgress=true;
+    $$('[data-delete-capture],[data-delete-cloud-capture],[data-incorporate-capture]').forEach(control=>{control.disabled=true;});
+    for(const file of local){
+      if((cloudUser?.id||null)!==account){problems.push('La cuenta ha cambiado.');break;}
+      try {await captureRequest('readwrite',store=>store.delete(file.id));localIds.add(file.id);}
+      catch(error){problems.push(error.message||'No se pudo borrar una imagen local.');}
+    }
+    // Only delete IDs from the confirmed snapshot, and scope every remote
+    // request to this account. Never delete an entire bucket or a bets row.
+    for(const file of remote){
+      if(cloudUser?.id!==account){problems.push('La cuenta ha cambiado.');break;}
+      if(typeof file.object_path!=='string'||!file.object_path.startsWith(account+'/')){
+        problems.push('Ruta privada no confirmada.');continue;
+      }
+      try {
+        const {error:storageError}=await client.storage.from('bet-captures').remove([file.object_path]);
+        if(storageError)throw storageError;
+        const {data,error}=await client.from('captures').delete().eq('user_id',account).eq('id',file.id).select('id');
+        if(error)throw error;
+        if(!data?.some(row=>row.id===file.id))throw new Error('No se pudo confirmar el borrado del registro.');
+        remoteIds.add(file.id);remotePaths.add(file.object_path);
+      } catch(error){problems.push(error.message||'No se pudo borrar una imagen de la nube.');}
+    }
+    if((cloudUser?.id||null)===account && detachDeletedCaptures(bets,localIds,remoteIds,remotePaths)){
+      try {await save();} catch(error){problems.push('No se pudieron sincronizar todos los enlaces.');}
+    }
+    const deleted=localIds.size+remoteIds.size;
+    showCaptureToast(problems.length?`Borradas ${deleted} de ${total}. Quedan capturas o enlaces pendientes. Tus apuestas se conservan.`:`Borradas ${deleted} capturas. Tus apuestas se conservan.`);
+  }catch(error){showCaptureToast('No se pudo borrar: '+(error.message||'error de acceso'));}
+  finally{
+    if(confirmed)captureReadInProgress=false;
+    captureDeleteInProgress=false;
+    await renderCaptures();
+  }
+}
 async function renderCaptures() {
   const grid = $('#capture-grid'); if (!grid) return;
   try {
     const files = await captureRequest('readonly', store => store.getAll());
     let remoteCaptures = [];
     if (cloud && cloudUser) {
-      const { data, error } = await cloud.from('captures').select('id,bet_id,object_path,file_name,mime_type,size_bytes,created_at').order('created_at', { ascending: false });
+      const { data, error } = await cloud.from('captures').select('id,bet_id,object_path,file_name,mime_type,size_bytes,created_at').eq('user_id',cloudUser.id).order('created_at', { ascending: false });
       if (error) throw error;
       remoteCaptures = await Promise.all((data || []).map(async capture => {
         const { data: signed, error: signError } = await cloud.storage.from('bet-captures').createSignedUrl(capture.object_path, 3600);
@@ -3183,7 +3320,9 @@ async function renderCaptures() {
     captureObjectUrls.forEach(url => URL.revokeObjectURL(url)); captureObjectUrls = [];
     const totalFiles = files.length + remoteCaptures.length;
     $('#capture-count').textContent = `${totalFiles} ${totalFiles === 1 ? 'archivo' : 'archivos'}`;
+    $('#capture-empty').textContent = 'Todavía no has subido capturas.';
     $('#capture-empty').classList.toggle('visible', !totalFiles);
+    $('#delete-all-captures').disabled = !totalFiles || captureDeleteInProgress;
     const localCards = files.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(file => {
       const url = URL.createObjectURL(file.blob); captureObjectUrls.push(url);
       const linkedBet = bets.find(bet => bet.captureId === file.id || bet.captureFileId === file.id || bet.receiptCaptureIds?.includes(file.id));
@@ -3264,6 +3403,7 @@ async function renderCaptures() {
       await save(); renderCaptures();
     }));
   } catch (error) {
+    $('#delete-all-captures').disabled = true;
     $('#capture-empty').textContent = 'No se pudieron cargar las capturas en este navegador.';
     $('#capture-empty').classList.add('visible');
   }
@@ -3297,6 +3437,7 @@ async function addCaptureFiles(fileList) {
   for (const file of files) await captureRequest('readwrite', store => store.add({ id: crypto.randomUUID(), name: file.name, type: file.type, blob: file, createdAt: new Date().toISOString() }));
   if (files.length) { renderCaptures(); const toast = $('#toast'); toast.textContent = `${files.length} captura${files.length === 1 ? '' : 's'} guardada${files.length === 1 ? '' : 's'} en este navegador`; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 2600); }
 }
+$('#delete-all-captures').addEventListener('click', deleteAllCaptures);
 const fileInput = $('#screenshot-files'), uploadZone = $('#upload-zone');
 $('#choose-captures').addEventListener('click', () => fileInput.click());
 fileInput.addEventListener('change', () => { addCaptureFiles(fileInput.files); fileInput.value = ''; });
