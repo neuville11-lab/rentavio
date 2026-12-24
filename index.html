@@ -1491,7 +1491,7 @@ const DATA =[
         "Sin mínimo ni máximo indicado"
       ]
     ],
-    "verdict": "El 3,00% es TIN y dura solo hasta el 31/03/2027. La TAE del 2,61% es un ejemplo anualizado con una hipótesis para el tipo posterior, que no está garantizado.",
+    "verdict": "La ventana de alta terminó el 02/12/2026. Consulta la Cuenta Contigo vigente.",
     "deadline": "Alta hasta 02/12/2026",
     "top": false,
     "sinCondicion": false,
@@ -1507,32 +1507,37 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://renaultbank.es/cuenta-contigo-nuevos-clientes/",
-    "actualizado": "20/11/2026"
+    "actualizado": "24/12/2026",
+    "status": "expired"
   },
   {
     "cat": "remunerada",
     "tipo": "tradicional",
     "entidad": "Cajamar",
-    "producto": "Cuenta Online (sin condiciones)",
-    "rate": 2.01,
+    "producto": "Cuenta Ahorro Wefferent (sin nómina)",
+    "rate": 1.76,
     "rateLabel": "TAE hasta 50.000€",
-    "desc": "2,01% TAE hasta 50.000€ (2,00% TIN); sobre el exceso, 1,25% TIN. Sin nómina.",
-    "cap": "2,01% TAE hasta 50.000€; 1,25% TIN sobre el exceso",
+    "desc": "1,76% TAE (1,75% TIN) para los primeros 50.000 €; el exceso al 1,00% TIN. Sin nómina.",
+    "cap": "1,76% TAE hasta 50.000 €; 1,00% TIN sobre el exceso",
     "condiciones": [
       [
-        "Hasta 50.000€",
-        "2,01% TAE (2,00% TIN)"
+        "Hasta 50.000 €",
+        "1,76% TAE / 1,75% TIN"
       ],
       [
         "Exceso",
-        "1,25% TIN"
+        "1,00% TIN"
       ],
       [
-        "Nómina",
-        "No"
+        "Liquidación",
+        "Mensual"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "El tipo efectivo depende del saldo: el exceso sobre 50.000€ recibe una remuneración menor.",
+    "verdict": "La remuneración efectiva depende del saldo.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
@@ -1548,7 +1553,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.grupocooperativocajamar.es/es/particulares/productos-y-servicios/cuentas/cuenta-wefferent-ahorro/",
-    "actualizado": "16/11/2026"
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "remunerada",
@@ -1557,23 +1562,27 @@ const DATA =[
     "producto": "Cuenta Remunerada",
     "rate": 2.02,
     "rateLabel": "TAE",
-    "desc": "2,02% TAE indicado en la documentación facilitada. Pibank es una marca de Banco Pichincha; no son dos entidades para calcular la cobertura del FGD.",
-    "cap": "Consultar límite vigente",
+    "desc": "2,02% TAE (2,00% TIN) sobre el saldo diario, con pago mensual. Sin máximo remunerado ni comisiones. Pibank es marca de Banco Pichincha España.",
+    "cap": "Sin límite máximo remunerado",
     "condiciones": [
       [
-        "TAE",
-        "2,02%"
+        "TAE / TIN",
+        "2,02% / 2,00%"
       ],
       [
         "Nómina",
         "No"
       ],
       [
-        "Entidad",
-        "Banco Pichincha"
+        "Liquidación",
+        "Mensual"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € conjuntamente para Pibank y Banco Pichincha España"
       ]
     ],
-    "verdict": "Pibank y Banco Pichincha pertenecen a la misma entidad; considera sus saldos conjuntamente para la cobertura.",
+    "verdict": "No confundir saldo remunerado ilimitado con cobertura ilimitada.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
@@ -1589,37 +1598,45 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.pibank.es/cuenta-remunerada/",
-    "actualizado": "30/10/2026"
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "remunerada",
     "tipo": "neobanco",
     "entidad": "Indexa Capital",
     "producto": "Cuenta Remunerada (A&G Banco)",
-    "rate": 2,
-    "rateLabel": "TAE",
-    "desc": "Gestionada por A&G Banco S.A.U. El tipo se referencia al BCE menos 0,50 puntos, así que varía con la política monetaria.",
-    "cap": "Desde 20.000€",
+    "rate": 2.25,
+    "rateLabel": "TAE variable",
+    "desc": "Cuenta abierta en A&G Banco, remuneración indexada al BCE menos 0,50 puntos: 2,25% TAE y TIN actualmente. Sin comisiones ni permanencia, retirada en un día hábil.",
+    "cap": "5.000 €–450.000 €",
     "condiciones": [
       [
-        "Mínimo",
-        "20.000€"
+        "TAE / TIN",
+        "2,25% variable"
       ],
       [
-        "Permanencia",
-        "No"
+        "Saldo",
+        "5.000–450.000 €"
       ],
       [
-        "Referenciado a",
-        "BCE - 0,50%"
+        "Requisitos",
+        "Residente en España, 18–85 años, un titular"
+      ],
+      [
+        "Liquidación",
+        "Trimestral"
+      ],
+      [
+        "Garantía",
+        "FGD español en A&G hasta 100.000 €"
       ]
     ],
-    "verdict": "Subió a 2,00% TAE en septiembre. El mínimo de 20.000€ la descarta para ahorro pequeño, pero el tipo flotante referenciado al BCE es más transparente que una promoción con fecha de caducidad oculta.",
+    "verdict": "Tipo variable según facilidad de depósito del BCE.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
-    "montoMin": 20000,
-    "montoMax": 999999999,
+    "montoMin": 5000,
+    "montoMax": 450000,
     "plazos": [
       "disponible",
       "corto",
@@ -1630,7 +1647,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 2,
     "url": "https://indexacapital.com/es/esp/yield",
-    "actualizado": "30/10/2026"
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "remunerada",
@@ -1924,36 +1941,36 @@ const DATA =[
     "tipo": "neobanco",
     "entidad": "MyInvestor",
     "producto": "Cuenta Remunerada (nuevos clientes)",
-    "rate": 2.5,
-    "rateLabel": "TAE hasta 70.000€ de saldo nuevo",
-    "desc": "Las FAQ oficiales mezclan la remuneración base con una campaña de saldo nuevo cuya adhesión fue en julio/agosto de 2026. La vigencia de una oferta del 2,50% para nuevas altas hoy no está acreditada; confirma la oferta aplicable con MyInvestor.",
-    "cap": "Hasta 70.000€ de saldo nuevo",
+    "rate": 2.75,
+    "rateLabel": "TAE variable primeros 6 meses",
+    "desc": "Para cuentas abiertas desde el 01/09/2026, 2,75% TAE (2,716% TIN) los primeros seis meses, referenciada a la facilidad de depósito del BCE. Después 0,30% TAE sin inversión elegible o plan. Sin comisiones ni nómina; hasta 70.000 €.",
+    "cap": "Hasta 70.000 €",
     "condiciones": [
       [
-        "Nuevo cliente o saldo nuevo",
-        "2,50% TAE"
+        "Primeros 6 meses",
+        "2,75% TAE / 2,716% TIN variable"
       ],
       [
-        "Incremento mínimo",
-        "1.000€"
+        "Después",
+        "0,30% TAE sin inversión elegible"
       ],
       [
-        "Saldo máximo bonificado",
-        "70.000€"
+        "Saldo máximo",
+        "70.000 €"
       ],
       [
-        "Plan Premium",
-        "2,60%; 7,99€/mes"
+        "Liquidación",
+        "Mensual"
       ],
       [
-        "Base",
-        "0,30%"
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "Promoción pendiente de verificación documental; no se considera disponible hasta confirmar sus bases actuales.",
+    "verdict": "Tipo de referencia actualizado el 23/12/2026. No es 2,75% fijo durante un año.",
     "deadline": null,
     "top": false,
-    "sinCondicion": false,
+    "sinCondicion": true,
     "montoMin": 0,
     "montoMax": 70000,
     "plazos": [
@@ -1966,8 +1983,8 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://myinvestor.es/cuentas-tarjetas/cuentas/",
-    "actualizado": "16/11/2026",
-    "status": "pending"
+    "actualizado": "24/12/2026",
+    "status": "active"
   },
   {
     "cat": "remunerada",
@@ -2061,30 +2078,38 @@ const DATA =[
     "tipo": "neobanco",
     "entidad": "Trade Republic",
     "producto": "Cuenta Remunerada (nuevos clientes)",
-    "rate": 3.04,
-    "rateLabel": "TAE hasta 50.000€",
-    "desc": "Tipo indicado 3,04% para nuevos clientes y hasta 50.000€. El efectivo puede distribuirse entre bancos asociados; consulta dónde queda depositado y qué protección aplica a cada saldo.",
-    "cap": "Hasta 50.000€",
+    "rate": 4.07,
+    "rateLabel": "TAE promocional hasta 20.000 €",
+    "desc": "Nuevos clientes desde el 12/11/2026: 4,07% TAE (4% TIN) sobre hasta 20.000 € hasta el 01/03/2027. Después, tipo vigente del BCE (actualmente 2,75% TIN / 2,78% TAE). IBAN español y activación de intereses. Cobertura según el banco depositario efectivo.",
+    "cap": "Hasta 20.000 € al tipo promocional",
     "condiciones": [
       [
-        "Nuevo cliente",
-        "Sí"
+        "TAE / TIN promocional",
+        "4,07% / 4%"
       ],
       [
-        "Saldo al tipo",
-        "Hasta 50.000€"
+        "Vigencia",
+        "Hasta 01/03/2027"
       ],
       [
-        "Distribución",
-        "Bancos asociados, según asignación"
+        "Saldo promocional",
+        "Hasta 20.000 €"
+      ],
+      [
+        "Después",
+        "Tipo del BCE vigente; actualmente 2,78% TAE"
+      ],
+      [
+        "Garantía",
+        "Hasta 100.000 € por depositante y banco asociado según asignación del efectivo"
       ]
     ],
-    "verdict": "La oferta no se presenta como ilimitada; verifica la entidad depositaria asignada.",
-    "deadline": null,
+    "verdict": "No extrapolar el 4,07% al saldo superior o al año completo. Verificar banco depositario.",
+    "deadline": "Tipo promocional hasta 01/03/2027",
     "top": true,
     "sinCondicion": true,
     "montoMin": 0,
-    "montoMax": 999999999,
+    "montoMax": 20000,
     "plazos": [
       "disponible",
       "corto",
@@ -2094,8 +2119,8 @@ const DATA =[
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 2,
-    "url": "https://traderepublic.com/es-es/interes",
-    "actualizado": "30/10/2026"
+    "url": "https://traderepublic.com/es-es/support?openModal=pricing-scheme",
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "remunerada",
@@ -2195,44 +2220,40 @@ const DATA =[
     "producto": "Cuenta Digital (nuevos clientes)",
     "rate": 3,
     "rateLabel": "3,00% TAE sin límite de saldo",
-    "desc": "Nueva oferta de Cuenta Digital para nuevos clientes: 3,00% TAE (2,96% TIN), desde el primer euro y sin límite máximo de saldo. Contratación hasta el 16/12/2026. El tipo TIN queda garantizado hasta el 16/12/2027. Sin comisiones, sin requisitos de vinculación y con liquidez inmediata. El comunicado de Bankinter confirma estas condiciones; la ficha general del producto aún puede mostrar el límite anterior, así que revisa las condiciones visibles al contratar.",
-    "cap": "Sin límite máximo de saldo, según comunicado oficial del 12/11/2026",
+    "desc": "Nuevos clientes que contraten entre el 17/12/2026 y el 13/01/2027: 3,00% TAE (2,96% TIN), sin máximo remunerado, sin comisiones ni domiciliaciones. TIN garantizado hasta el 13/01/2028 según comunicado oficial del 17/12.",
+    "cap": "Desde el primer euro, sin máximo remunerado",
     "condiciones": [
       [
-        "TAE",
-        "3,00%"
+        "TAE / TIN",
+        "3,00% / 2,96%"
       ],
       [
-        "TIN",
-        "2,96%"
-      ],
-      [
-        "Saldo remunerado",
-        "Desde el primer euro, sin límite máximo"
+        "Saldo",
+        "Sin máximo remunerado"
       ],
       [
         "Fin de contratación",
-        "16/12/2026"
+        "13/01/2027"
       ],
       [
-        "Tipo garantizado",
-        "Hasta 16/12/2027"
+        "TIN garantizado",
+        "Hasta 13/01/2028"
       ],
       [
         "Requisitos",
-        "Nuevos clientes; sin nómina ni recibos"
+        "Nuevos clientes; sin vinculación"
       ],
       [
-        "Comisiones y liquidez",
-        "Sin comisiones; dinero disponible"
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "Oferta anunciada para nuevos clientes. La nota oficial de Bankinter del 12/11/2026 elimina el anterior tope de 100.000€. Comprueba el resumen contractual que aparezca en el proceso de alta.",
-    "deadline": "Contratación hasta 16/12/2026",
+    "verdict": "Tipo garantizado de la nueva campaña; revisa las condiciones contractuales. Cobertura no ilimitada.",
+    "deadline": "Contratación hasta 13/01/2027",
     "top": true,
     "sinCondicion": false,
     "montoMin": 0,
-    "montoMax": 100000,
+    "montoMax": 999999999,
     "plazos": [
       "disponible",
       "corto",
@@ -2242,8 +2263,8 @@ const DATA =[
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 3,
-    "url": "https://www.bankinter.com/webcorporativa/sala-de-comunicacion/noticias/negocio/bankinter-renueva-la-cuenta-digital-con-una-remuneracion-del-3-tae-eliminando-el-limite-de-saldo",
-    "actualizado": "13/11/2026"
+    "url": "https://www.bankinter.com/webcorporativa/sala-de-comunicacion/noticias/negocio/bankinter-prorroga-hasta-el-13-de-enero-la-contratacion-de-su-cuenta-digital-remunerada-al-3--tae",
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "remunerada",
@@ -2384,58 +2405,58 @@ const DATA =[
     "cat": "remunerada",
     "tipo": "tradicional",
     "entidad": "Banco Sabadell",
-    "producto": "Cuenta Online Sabadell (promoción noviembre)",
-    "rate": 2.75,
-    "rateLabel": "2,75% TAE durante el primer año",
-    "desc": "Para nuevos clientes que abran la cuenta entre el 13/11/2026 y el 02/12/2026: 2,75% TAE (2,7201% TIN) sobre el saldo medio conjunto de la Cuenta Online y las Cuentas Ahorro Sabadell vinculadas, hasta 100.000€. Liquidación mensual; desde el segundo año se aplica la remuneración vigente en ese momento.",
-    "cap": "Hasta 100.000€ de saldo medio conjunto durante el primer año",
+    "producto": "Cuenta Online Sabadell (promoción diciembre)",
+    "rate": 3,
+    "rateLabel": "3% TAE anunciada primer año",
+    "desc": "Altas del 25/11/2026 al 07/01/2027: promoción del 3% TAE hasta 50.000 € del saldo medio conjunto de Cuenta Online y ahorro vinculadas. Sabadell ilustra 3% TIN y 3,04% TAE en su ejemplo de un año; no exige nómina para remunerar el saldo.",
+    "cap": "Hasta 50.000 € de saldo medio conjunto",
     "condiciones": [
       [
-        "TAE",
-        "2,75%"
+        "TAE anunciada",
+        "3% primer año"
       ],
       [
-        "TIN",
-        "2,7201%"
+        "Ejemplo oficial",
+        "3% TIN / 3,04% TAE"
       ],
       [
         "Saldo máximo",
-        "100.000€ conjunto"
+        "50.000 €"
       ],
       [
-        "Duración",
-        "Primer año"
+        "Alta",
+        "25/11/2026–07/01/2027"
       ],
       [
         "Liquidación",
-        "Mensual; abono el día 15 del mes siguiente"
+        "Mensual"
       ],
       [
-        "Alta válida",
-        "13/11/2026–02/12/2026"
+        "Nómina",
+        "Opcional para incentivo separado"
       ],
       [
-        "Elegibilidad",
-        "Nuevos clientes; uso particular"
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "La remuneración promocional se aplica durante el primer año. A partir del segundo, se aplican las condiciones de remuneración vigentes en ese momento. La oferta oficial no anuncia devolución de recibos en esta campaña.",
-    "deadline": "Alta entre 13/11/2026 y 02/12/2026",
+    "verdict": "Sube el tipo pero baja el máximo remunerado. Después se aplican las condiciones vigentes del banco.",
+    "deadline": "Alta hasta 07/01/2027",
     "top": false,
     "sinCondicion": false,
     "montoMin": 0,
-    "montoMax": 100000,
+    "montoMax": 50000,
     "plazos": [
       "disponible",
       "corto",
       "medio",
       "largo"
     ],
-    "requiereNomina": "recomendada",
+    "requiereNomina": false,
     "extranjero": false,
     "dificultad": 4,
-    "url": "https://www.bancsabadell.com/cs/Satellite/SabAtl/Indexed_Deposits/1191332203017/en/",
-    "actualizado": "14/11/2026"
+    "url": "https://www.bancsabadell.com/bsnacional/es/particulares/cuentas-bancarias/calculadora-remuneracion-cuenta-bancaria/",
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "remunerada",
@@ -2609,7 +2630,7 @@ const DATA =[
     "producto": "Cuenta Online (nuevos clientes)",
     "rate": 3.1,
     "rateLabel": "TAE año 1 hasta 100.000€; 0,75% año 2",
-    "desc": "3,10% TAE los primeros 12 meses hasta 100.000€ y 0,75% el segundo año. Solo nuevas altas digitales dentro de la ventana publicada, del 05/10/2026 al 22/11/2026.",
+    "desc": "3,10% TAE (3,056% TIN) durante 12 meses hasta 100.000 €; segundo año 0,75% TAE (0,747% TIN). Sin comisiones. Altas digitales del 05/10/2026 al 17/01/2027, sin relación comercial vigente ni estudio de financiación en curso.",
     "cap": "Hasta 100.000€",
     "condiciones": [
       [
@@ -2621,16 +2642,24 @@ const DATA =[
         "0,75% TAE"
       ],
       [
+        "Saldo",
+        "Hasta 100.000 €"
+      ],
+      [
         "Alta digital",
-        "05/10–22/11/2026"
+        "05/10/2026–17/01/2027"
       ],
       [
         "Nuevo cliente",
         "Sí"
+      ],
+      [
+        "Liquidación",
+        "Mensual"
       ]
     ],
-    "verdict": "La ventana de alta tiene fecha de fin; la campaña de nómina de Kutxabank es una promoción distinta.",
-    "deadline": "Alta hasta 22/11/2026",
+    "verdict": "Campaña prorrogada. La bonificación por nómina es independiente.",
+    "deadline": "Alta hasta 17/01/2027",
     "top": false,
     "sinCondicion": true,
     "montoMin": 0,
@@ -2645,7 +2674,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 2,
     "url": "https://portal.kutxabank.es/cs/Satellite/kb/es/particulares/cuenta-remunerada/pys",
-    "actualizado": "04/11/2026"
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "remunerada",
@@ -2734,33 +2763,37 @@ const DATA =[
     "tipo": "neobanco",
     "entidad": "MyInvestor",
     "producto": "Cuenta Remunerada (plan premium o inversión)",
-    "rate": 2.6,
-    "rateLabel": "Hasta 2,60% TAE hasta 70.000€",
-    "desc": "Plan Premium: 2,60% TAE sobre saldo nuevo si se incrementa al menos 1.000€, hasta 70.000€; el plan cuesta 7,99€/mes. Sin Premium: 2,50% para nuevos clientes o saldo nuevo y hasta 2,50% si se invierte más de 900€/mes en productos elegibles; el tipo base sin condiciones es 0,30%.",
+    "rate": 2.85,
+    "rateLabel": "TAE Premium, hasta 70.000 €",
+    "desc": "Plan Premium: 2,85% TAE en la cuenta asociada, hasta 70.000 €, cuota 7,99 €/mes. Sin Premium, inversión elegible mensual de 300/600/900 € remunerada al 1,50/2,00/2,75% TAE respectivamente; tipo base 0,30% después de la bienvenida.",
     "cap": "Hasta 70.000€ de saldo elegible",
     "condiciones": [
       [
         "Premium",
-        "2,60%; cuota 7,99€/mes"
+        "2,85% TAE; 7,99 €/mes"
       ],
       [
-        "Incremento mínimo",
-        "1.000€ de saldo"
+        "Saldo máximo",
+        "70.000 €"
       ],
       [
-        "Nuevos clientes/saldo nuevo",
-        "2,50%"
+        "Inversión 300 €/mes",
+        "1,50% TAE (o póliza elegible vigente)"
       ],
       [
-        "Inversión >900€/mes",
-        "Hasta 2,50%"
+        "Inversión 600 €/mes",
+        "2,00% TAE"
       ],
       [
-        "Base sin condiciones",
-        "0,30%"
+        "Inversión 900 €/mes",
+        "2,75% TAE"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "No pagues ni inviertas solo para mejorar el tipo: compara el coste y riesgo de esos productos con el interés adicional.",
+    "verdict": "La cuota supone 95,88 € por doce meses; compara el interés adicional con el coste y el riesgo de las inversiones.",
     "deadline": null,
     "top": false,
     "sinCondicion": false,
@@ -2775,8 +2808,8 @@ const DATA =[
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 3,
-    "url": "https://myinvestor.es/cuentas-tarjetas/cuentas/",
-    "actualizado": "30/10/2026"
+    "url": "https://myinvestor.es/premium/",
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "remunerada",
@@ -2830,20 +2863,28 @@ const DATA =[
     "producto": "Cuenta Online (con nómina)",
     "rate": 2.55,
     "rateLabel": "TAE hasta 50.000€",
-    "desc": "Cuenta Online: 2,55% TAE hasta 50.000€, garantizada hasta el 31/03/2027 para nuevos clientes que abran hasta el 31/01/2027. El bono de nómina y el cashback Bizum se muestran en el apartado de nómina.",
+    "desc": "Cuenta Online: 2,55% TAE (2,5207% TIN) sobre un máximo de 50.000 €, garantizada hasta el 31/03/2027 para nuevos clientes que abran hasta el 31/01/2027. Nómina y cashback Bizum son promociones independientes.",
     "cap": "Hasta 50.000€",
     "condiciones": [
       [
         "Saldo máximo",
-        "50.000€"
+        "50.000 €"
       ],
       [
-        "Promoción",
-        "2,55% TAE"
+        "TAE / TIN",
+        "2,55% / 2,5207%"
       ],
       [
         "Garantizada hasta",
         "31/03/2027"
+      ],
+      [
+        "Alta",
+        "Hasta 31/01/2027"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
     "verdict": "La TAE es independiente de la bonificación de nómina y del cashback Bizum, que se detallan en Cuentas con bonificación.",
@@ -2851,7 +2892,7 @@ const DATA =[
     "top": false,
     "sinCondicion": false,
     "montoMin": 0,
-    "montoMax": 20000,
+    "montoMax": 50000,
     "plazos": [
       "disponible",
       "corto",
@@ -2862,7 +2903,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 3,
     "url": "https://www.unicajabanco.es/es/cuenta-online",
-    "actualizado": "04/11/2026"
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "remunerada",
@@ -3071,39 +3112,39 @@ const DATA =[
     "cat": "deposito",
     "tipo": "neobanco",
     "entidad": "Renault Bank",
-    "producto": "Depósito 3 años",
-    "rate": 3.55,
+    "producto": "Depósito Tú+ 36 meses",
+    "rate": 3.65,
     "rateLabel": "TAE 36 meses",
-    "desc": "Depósito Tú+ a 36 meses: 3,55% TAE, con abono trimestral de intereses. Mínimo 500€, máximo 1.000.000€. Condiciones válidas hasta el 02/12/2026.",
-    "cap": "500€–1.000.000€",
+    "desc": "3,65% TAE (3,60% TIN) durante 36 meses, abono trimestral, desde 500 € hasta 1.000.000 €. Condiciones válidas hasta el 19/01/2027.",
+    "cap": "500 €–1.000.000 €",
     "condiciones": [
       [
-        "TAE",
-        "3,55%"
+        "TAE / TIN",
+        "3,65% / 3,60%"
       ],
       [
         "Plazo",
         "36 meses"
       ],
       [
-        "Mínimo",
-        "500€"
+        "Importe",
+        "500 €–1.000.000 €"
       ],
       [
-        "Máximo",
-        "1.000.000€"
-      ],
-      [
-        "Abono de intereses",
+        "Liquidación",
         "Trimestral"
       ],
       [
         "Vigencia",
-        "Hasta 02/12/2026"
+        "Hasta 19/01/2027"
+      ],
+      [
+        "Garantía",
+        "FGDR francés: 100.000 € por depositante en RCI Banque"
       ]
     ],
-    "verdict": "Tipo promocional según la ficha oficial de Renault Bank; revisa las condiciones de cancelación y contratación antes de inmovilizar el dinero.",
-    "deadline": "Condiciones hasta 02/12/2026",
+    "verdict": "No admite cancelación anticipada ordinaria; revisa el contrato. La cobertura del fondo no supera 100.000 € conjuntos.",
+    "deadline": "Condiciones hasta 19/01/2027",
     "top": false,
     "sinCondicion": true,
     "montoMin": 500,
@@ -3114,50 +3155,46 @@ const DATA =[
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
-    "url": "https://renaultbank.es/",
-    "actualizado": "20/11/2026"
+    "url": "https://renaultbank.es/productos/",
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
     "tipo": "tradicional",
     "entidad": "EBN Banco",
     "producto": "Depósito 48 meses",
-    "rate": 3.1,
-    "rateLabel": "TAE 48 meses",
-    "desc": "Tipos comunicados: 2,40% a 3 meses; 2,50% a 6; 2,75% a 12/18; 2,80% a 24/36; 2,90% a 42; 3,10% a 48 meses. Mínimo 5.000€.",
-    "cap": "Desde 5.000€",
+    "rate": 3.4,
+    "rateLabel": "TAE 48 meses, pago trimestral",
+    "desc": "Depósito Sinycon Plus a 48 meses: 3,40% TAE (3,36% TIN) con pago trimestral. 3,20% TAE al vencimiento. Entre 5.000 y 400.000 €, no cancelable. Sin nómina, inversión vinculada ni dinero nuevo.",
+    "cap": "5.000 €–400.000 €",
     "condiciones": [
       [
-        "3 meses",
-        "2,40%"
+        "TAE / TIN",
+        "3,40% / 3,36%"
       ],
       [
-        "6 meses",
-        "2,50%"
+        "Plazo",
+        "48 meses"
       ],
       [
-        "12/18",
-        "2,75%"
+        "Importe",
+        "5.000–400.000 €"
       ],
       [
-        "24/36",
-        "2,80%"
+        "Cancelación anticipada",
+        "No"
       ],
       [
-        "42",
-        "2,90%"
-      ],
-      [
-        "48",
-        "3,10%"
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "El plazo y la liquidez dependen del producto concreto; compruébalos en la contratación.",
+    "verdict": "TAE según modalidad de pago. No hay liquidez anticipada; el depósito combinado al 3,50% es distinto.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
     "montoMin": 5000,
-    "montoMax": 999999999,
+    "montoMax": 400000,
     "plazos": [
       "largo"
     ],
@@ -3165,7 +3202,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.ebnbanco.com/ahorro/deposito-sinycon-plus/",
-    "actualizado": "30/10/2026"
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
@@ -3290,28 +3327,40 @@ const DATA =[
     "tipo": "tradicional",
     "entidad": "Cajamar",
     "producto": "Depósito Hola 12 meses",
-    "rate": 2.27,
+    "rate": 2.78,
     "rateLabel": "TAE 12 meses",
-    "desc": "Depósito ¡Hola! a 12 meses, mínimo 6.000€, cancelable con penalización. Tipo sin exigir nómina.",
+    "desc": "Depósito ¡Hola! a 12 meses: 2,78% TAE (2,75% TIN) con liquidación trimestral; desde 6.000 €, sin máximo. Dinero de otra entidad recibido en los 15 días hábiles anteriores. No se renueva automáticamente; comisión de cancelación anticipada 0,50%.",
     "cap": "Desde 6.000€",
     "condiciones": [
+      [
+        "TAE / TIN",
+        "2,78% / 2,75%"
+      ],
       [
         "Plazo",
         "12 meses"
       ],
       [
         "Mínimo",
-        "6.000€"
+        "6.000 €"
+      ],
+      [
+        "Origen",
+        "SEPA o cheques de otra entidad, 15 días hábiles previos"
       ],
       [
         "Cancelación",
-        "Con penalización"
+        "Comisión 0,50%"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "No confundas el tipo del depósito general con el tipo preferente para nuevas pensiones.",
+    "verdict": "Requiere fondos externos; TAE de ejemplo con pago trimestral.",
     "deadline": null,
     "top": false,
-    "sinCondicion": true,
+    "sinCondicion": false,
     "montoMin": 6000,
     "montoMax": 999999999,
     "plazos": [
@@ -3321,7 +3370,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.cajamar.es/es/particulares/productos-y-servicios/ahorro-e-inversion/depositos/deposito-hola/",
-    "actualizado": "30/10/2026"
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
@@ -3481,70 +3530,86 @@ const DATA =[
     "entidad": "MyInvestor",
     "producto": "Depósito cancelable 1 mes",
     "rate": 2.25,
-    "rateLabel": "TAE 1 mes",
-    "desc": "Depósito MyInvestor a 1 mes al 2,25% TAE, de 10.000€ a 100.000€. Cancelable sin comisión; si cancelas, recuperas el capital pero renuncias a los intereses.",
-    "cap": "10.000€ – 100.000€",
+    "rateLabel": "TAE 1 mes sin cartera",
+    "desc": "Depósito a 1 mes al 2,25% TAE sin vinculación; 2,50% TAE con cartera automatizada de al menos 150 € contratada 15 días antes de vencer. 10.000–100.000 €, intereses a vencimiento; cancelación anticipada sin intereses.",
+    "cap": "10.000 €–100.000 €",
     "condiciones": [
+      [
+        "TAE sin cartera",
+        "2,25%"
+      ],
+      [
+        "TAE con cartera de 150 €",
+        "2,50%"
+      ],
       [
         "Plazo",
         "1 mes"
       ],
       [
-        "Mínimo",
-        "10.000€"
+        "Intereses",
+        "Al vencimiento"
       ],
       [
-        "Máximo",
-        "100.000€"
+        "Cancelación",
+        "Devuelve capital, pierde intereses"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "Adecuado para un plazo muy corto; no recibirás intereses si lo cancelas antes de vencimiento.",
+    "verdict": "El rendimiento de la cartera no está garantizado; la tasa de la ficha es la modalidad sin inversión.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
     "montoMin": 10000,
-    "montoMax": 999999999,
+    "montoMax": 100000,
     "plazos": [
       "corto"
     ],
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
-    "url": "https://myinvestor.es/cuentas-tarjetas/depositos/",
-    "actualizado": "30/10/2026"
+    "url": "https://myinvestor.es/depositos/",
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
     "tipo": "tradicional",
     "entidad": "Self Bank",
     "producto": "Depósito cancelable 12 meses",
-    "rate": 2.5,
+    "rate": 2.75,
     "rateLabel": "TAE 12 meses",
-    "desc": "2,55% TAE a 3 y 6 meses, 2,50% a 12 meses y 2,75% a 24 meses, con importes de 1.000€ a 1.000.000€, según la documentación recibida.",
-    "cap": "1.000€–1.000.000€",
+    "desc": "Depósito ordinario a 12 meses: 2,75% TAE (2,72% TIN), sin vinculaciones, de 6.000 € a 1.000.000 €. Abono trimestral.",
+    "cap": "6.000 €–1.000.000 €",
     "condiciones": [
       [
-        "3 meses",
-        "2,55%"
+        "TAE / TIN",
+        "2,75% / 2,72%"
       ],
       [
-        "6 meses",
-        "2,55%"
+        "Plazo",
+        "12 meses"
       ],
       [
-        "12 meses",
-        "2,50%"
+        "Importe",
+        "6.000–1.000.000 €"
       ],
       [
-        "24 meses",
-        "2,75%"
+        "Liquidación",
+        "Trimestral"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "El tipo cambia con el plazo; esta tarjeta muestra 12 meses.",
+    "verdict": "No confundir depósito ordinario con oferta de dinero nuevo.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
-    "montoMin": 1000,
+    "montoMin": 6000,
     "montoMax": 1000000,
     "plazos": [
       "medio"
@@ -3553,7 +3618,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.selfbank.es/ahorrar/depositos",
-    "actualizado": "30/10/2026"
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
@@ -3919,31 +3984,43 @@ const DATA =[
     "cat": "deposito",
     "tipo": "tradicional",
     "entidad": "Self Bank",
-    "producto": "Depósito nuevos clientes 12 meses",
-    "rate": 2.75,
+    "producto": "Depósito 12 meses (dinero nuevo)",
+    "rate": 3.15,
     "rateLabel": "TAE 12 meses",
-    "desc": "Depósito Self Bank de 12 meses para dinero nuevo; mínimo 6.000€ y máximo 1.000.000€. El tipo vigente publicado es 2,75% TAE.",
+    "desc": "3,15% TAE (3,11% TIN) a 12 meses para clientes nuevos o existentes que aumenten su posición con fondos externos. Mínimo 6.000 €, máximo 1.000.000 €, intereses trimestrales, sin renovación automática. Si no acredita dinero externo, el último trimestre se remunera con TIN inferior (TAE total 3,02% según ejemplo).",
     "cap": "6.000€ – 1.000.000€",
     "condiciones": [
+      [
+        "TAE / TIN",
+        "3,15% / 3,11%"
+      ],
       [
         "Plazo",
         "12 meses"
       ],
       [
-        "Mínimo",
-        "6.000€"
+        "Importe",
+        "6.000–1.000.000 €"
       ],
       [
         "Dinero nuevo",
         "Sí"
+      ],
+      [
+        "Liquidación",
+        "Trimestral"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "El tipo depende de traer dinero nuevo; si ya eres cliente, confirma qué saldos se consideran nuevos.",
+    "verdict": "Requiere aumento de saldo procedente de otra entidad y comprobación de su origen.",
     "deadline": null,
     "top": false,
-    "sinCondicion": true,
+    "sinCondicion": false,
     "montoMin": 6000,
-    "montoMax": 100000,
+    "montoMax": 1000000,
     "plazos": [
       "medio"
     ],
@@ -3951,7 +4028,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 2,
     "url": "https://www.selfbank.es/ahorrar/depositos/deposito-12-meses-nuevos-clientes",
-    "actualizado": "30/10/2026"
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
@@ -4131,8 +4208,8 @@ const DATA =[
         "Hasta 30/11/2026"
       ]
     ],
-    "verdict": "La tasa máxima no es incondicional: la vinculación debe cumplirse en el mes anterior al vencimiento. La cancelación total anticipada deja los intereses en 0%.",
-    "deadline": "Oferta hasta 30/11/2026",
+    "verdict": "La última campaña anunciada terminó el 30/11/2026. No hemos verificado una prórroga ni un tipo actual.",
+    "deadline": "Campaña anterior hasta 30/11/2026; sin nueva vigencia confirmada",
     "top": false,
     "sinCondicion": false,
     "montoMin": 10000,
@@ -4144,7 +4221,8 @@ const DATA =[
     "extranjero": false,
     "dificultad": 2,
     "url": "https://www.arquia.com/particulares/depositos/deposito-respira",
-    "actualizado": "08/11/2026"
+    "actualizado": "08/11/2026",
+    "status": "pending"
   },
   {
     "cat": "deposito",
@@ -4192,7 +4270,7 @@ const DATA =[
     "producto": "Depósito Premium 12 meses",
     "rate": 3.5,
     "rateLabel": "TAE 12 meses; hasta 25.000€",
-    "desc": "Depósito Premium MyInvestor a 12 meses al 3,50% TAE, desde 1.000€ hasta 25.000€. La página oficial anuncia disponibilidad hasta el 30/11/2026. Requiere suscripción Premium; comprueba su coste y los términos aplicables antes de contratar.",
+    "desc": "Depósito Premium a 12 meses al 3,50% TAE desde 1.000 a 25.000 €. Plan de 7,99 €/mes activo durante toda la duración; intereses al vencimiento. La ficha de depósitos lo indica disponible hasta el 31/12/2026; revisar al contratar.",
     "cap": "1.000€–25.000€; requiere Premium",
     "condiciones": [
       [
@@ -4205,23 +4283,23 @@ const DATA =[
       ],
       [
         "Importe",
-        "1.000€–25.000€"
+        "1.000–25.000 €"
       ],
       [
         "Requisito",
-        "Suscripción Premium (coste a comprobar)"
+        "Premium activo (7,99 €/mes)"
       ],
       [
-        "Campaña",
-        "Hasta 30/11/2026"
+        "Vigencia confirmada",
+        "Hasta 31/12/2026"
       ],
       [
-        "Intereses",
-        "Al vencimiento"
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "Oferta temporal actualizada hasta el 30/11/2026. Valora el coste de la suscripción Premium frente a los intereses que obtendrías.",
-    "deadline": "Hasta el 30/11/2026",
+    "verdict": "Deducir la cuota del beneficio adicional. Consultar condiciones y disponibilidad antes de contratar.",
+    "deadline": "Vigencia confirmada hasta 31/12/2026",
     "top": true,
     "sinCondicion": false,
     "montoMin": 1000,
@@ -4234,7 +4312,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 3,
     "url": "https://myinvestor.es/depositos/",
-    "actualizado": "16/11/2026"
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
@@ -5145,47 +5223,60 @@ const DATA =[
     "tipo": "neobanco",
     "entidad": "Banca Sistema",
     "producto": "Depósito Banca Sistema a 12 meses (vía Raisin)",
-    "rate": 3.25,
+    "rate": 3.55,
     "rateLabel": "TAE 12 meses",
-    "desc": "Raisin publica un depósito de Banca Sistema al 3,25% TAE a 12 meses. Comprueba en la ficha vigente el importe mínimo y máximo, la cancelación y la cobertura aplicable antes de contratar.",
-    "cap": "Ver importe mínimo y máximo en Raisin",
+    "desc": "Banca Sistema a 12 meses vía Raisin España: 3,55% TAE, entre 5.000 € y 100.000 €, pago al vencimiento. Sin retención de impuestos en origen según Raisin; declarar en España cuando corresponda.",
+    "cap": "5.000–100.000 €",
     "condiciones": [
+      [
+        "TAE",
+        "3,55%"
+      ],
       [
         "Plazo",
         "12 meses"
       ],
       [
-        "Entidad",
-        "Banca Sistema (Italia)"
+        "Importe",
+        "5.000–100.000 €"
+      ],
+      [
+        "Pago",
+        "Al vencimiento"
+      ],
+      [
+        "Garantía",
+        "FITD italiano, 100.000 € por depositante y banco"
       ],
       [
         "Contratación",
-        "A través de Raisin"
+        "Raisin España"
       ]
     ],
-    "verdict": "El depósito lo emite Banca Sistema (Italia) y se distribuye a través de Raisin; verifica las condiciones y la garantía de depósitos de esa entidad.",
+    "verdict": "El depósito lo emite el banco italiano; no Raisin. Verifica las condiciones de liquidez antes de formalizar.",
     "deadline": null,
     "top": true,
     "sinCondicion": true,
-    "montoMin": 0,
-    "montoMax": 999999999,
+    "montoMin": 5000,
+    "montoMax": 100000,
     "plazos": [
       "largo"
     ],
     "requiereNomina": false,
-    "extranjero": false,
+    "extranjero": true,
     "dificultad": 1,
-    "url": "https://www.raisin.es/"
+    "url": "https://www.raisin.com/es-es/bancos/banca-sistema/",
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
     "tipo": "neobanco",
     "entidad": "Volkswagen Bank",
-    "producto": "Depósito VW Bank",
+    "producto": "Depósito VW Bank (resumen)",
     "rate": 3.15,
-    "rateLabel": "TAE hasta 12 meses",
-    "desc": "Depósitos cancelables indicados: 1,90% TAE a 6 meses y 3,15% TAE a 12 meses; mínimo de 5.000€ para el plazo de 12 meses según la documentación recibida.",
-    "cap": "Desde 5.000€ a 12 meses",
+    "rateLabel": "TAE 12 meses",
+    "desc": "Volkswagen Bank ofrece 1,90% TAE a 6 meses, 3,15% a 12 y 3,50% a 24; importes de 5.000 € a 1.000.000 €. Cada plazo tiene condiciones de cancelación propias.",
+    "cap": "5.000–1.000.000 €",
     "condiciones": [
       [
         "6 meses",
@@ -5196,16 +5287,24 @@ const DATA =[
         "3,15%"
       ],
       [
-        "Liquidez",
-        "Cancelable según condiciones"
+        "24 meses",
+        "3,50%"
+      ],
+      [
+        "Importe",
+        "5.000–1.000.000 €"
+      ],
+      [
+        "Garantía",
+        "FGD alemán, 100.000 € por depositante y entidad"
       ]
     ],
-    "verdict": "Cada plazo tiene tipo y condiciones propios; confirma los términos de cancelación en la ficha oficial.",
+    "verdict": "El plazo y la tasa cambian; verificar la penalización de cancelación.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
-    "montoMin": 0,
-    "montoMax": 999999999,
+    "montoMin": 5000,
+    "montoMax": 1000000,
     "plazos": [
       "corto",
       "medio"
@@ -5214,7 +5313,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.vwfs.es/banca/deposito-vw-bank.html",
-    "actualizado": "30/10/2026"
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
@@ -5572,103 +5671,101 @@ const DATA =[
     "cat": "deposito",
     "tipo": "neobanco",
     "entidad": "Renault Bank",
-    "producto": "Depósito 12 meses",
-    "rate": 3.24,
+    "producto": "Depósito Tú+ 12 meses",
+    "rate": 3.34,
     "rateLabel": "TAE 12 meses",
-    "desc": "Depósito Tú+ a 12 meses: 3,24% TAE, con abono trimestral de intereses. Mínimo 500€, máximo 1.000.000€. Condiciones válidas hasta el 02/12/2026.",
-    "cap": "500€–1.000.000€",
+    "desc": "3,34% TAE (3,30% TIN) durante 12 meses, abono trimestral, desde 500 € hasta 1.000.000 €. Condiciones válidas hasta el 19/01/2027.",
+    "cap": "500 €–1.000.000 €",
     "condiciones": [
       [
-        "TAE",
-        "3,24%"
+        "TAE / TIN",
+        "3,34% / 3,30%"
       ],
       [
         "Plazo",
         "12 meses"
       ],
       [
-        "Mínimo",
-        "500€"
+        "Importe",
+        "500 €–1.000.000 €"
       ],
       [
-        "Máximo",
-        "1.000.000€"
-      ],
-      [
-        "Abono de intereses",
+        "Liquidación",
         "Trimestral"
       ],
       [
         "Vigencia",
-        "Hasta 02/12/2026"
+        "Hasta 19/01/2027"
+      ],
+      [
+        "Garantía",
+        "FGDR francés: 100.000 € por depositante en RCI Banque"
       ]
     ],
-    "verdict": "Tipo promocional según la ficha oficial de Renault Bank; revisa las condiciones de cancelación y contratación antes de inmovilizar el dinero.",
-    "deadline": "Condiciones hasta 02/12/2026",
+    "verdict": "No admite cancelación anticipada ordinaria; revisa el contrato. La cobertura del fondo no supera 100.000 € conjuntos.",
+    "deadline": "Condiciones hasta 19/01/2027",
     "top": false,
     "sinCondicion": true,
     "montoMin": 500,
     "montoMax": 1000000,
     "plazos": [
-      "medio",
-      "largo"
+      "medio"
     ],
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
-    "url": "https://renaultbank.es/",
-    "actualizado": "20/11/2026"
+    "url": "https://renaultbank.es/productos/",
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
     "tipo": "neobanco",
     "entidad": "Renault Bank",
-    "producto": "Depósito 24 meses",
-    "rate": 3.44,
+    "producto": "Depósito Tú+ 24 meses",
+    "rate": 3.55,
     "rateLabel": "TAE 24 meses",
-    "desc": "Depósito Tú+ a 24 meses: 3,44% TAE, con abono trimestral de intereses. Mínimo 500€, máximo 1.000.000€. Condiciones válidas hasta el 02/12/2026.",
-    "cap": "500€–1.000.000€",
+    "desc": "3,55% TAE (3,50% TIN) durante 24 meses, abono trimestral, desde 500 € hasta 1.000.000 €. Condiciones válidas hasta el 19/01/2027.",
+    "cap": "500 €–1.000.000 €",
     "condiciones": [
       [
-        "TAE",
-        "3,44%"
+        "TAE / TIN",
+        "3,55% / 3,50%"
       ],
       [
         "Plazo",
         "24 meses"
       ],
       [
-        "Mínimo",
-        "500€"
+        "Importe",
+        "500 €–1.000.000 €"
       ],
       [
-        "Máximo",
-        "1.000.000€"
-      ],
-      [
-        "Abono de intereses",
+        "Liquidación",
         "Trimestral"
       ],
       [
         "Vigencia",
-        "Hasta 02/12/2026"
+        "Hasta 19/01/2027"
+      ],
+      [
+        "Garantía",
+        "FGDR francés: 100.000 € por depositante en RCI Banque"
       ]
     ],
-    "verdict": "Tipo promocional según la ficha oficial de Renault Bank; revisa las condiciones de cancelación y contratación antes de inmovilizar el dinero.",
-    "deadline": "Condiciones hasta 02/12/2026",
+    "verdict": "No admite cancelación anticipada ordinaria; revisa el contrato. La cobertura del fondo no supera 100.000 € conjuntos.",
+    "deadline": "Condiciones hasta 19/01/2027",
     "top": false,
     "sinCondicion": true,
     "montoMin": 500,
     "montoMax": 1000000,
     "plazos": [
-      "medio",
       "largo"
     ],
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
-    "url": "https://renaultbank.es/",
-    "actualizado": "20/11/2026"
+    "url": "https://renaultbank.es/productos/",
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
@@ -5803,42 +5900,50 @@ const DATA =[
     "tipo": "neobanco",
     "entidad": "MyInvestor",
     "producto": "Depósito 3 meses",
-    "rate": 2.25,
-    "rateLabel": "TAE 3 meses",
-    "desc": "Oferta indicada en la documentación recibida: 2.25% TAE a 3 meses; mínimo 10.000€. Cancelable según ficha.",
-    "cap": "Mínimo 10.000€",
+    "rate": 2.5,
+    "rateLabel": "TAE 3 meses sin cartera",
+    "desc": "Depósito a 3 meses al 2,50% TAE sin vinculación; 2,75% TAE con cartera automatizada de al menos 150 € contratada 15 días antes de vencer. 10.000–100.000 €, intereses a vencimiento; cancelación anticipada sin intereses.",
+    "cap": "10.000 €–100.000 €",
     "condiciones": [
       [
-        "TAE",
-        "2.25%"
+        "TAE sin cartera",
+        "2,50%"
+      ],
+      [
+        "TAE con cartera de 150 €",
+        "2,75%"
       ],
       [
         "Plazo",
         "3 meses"
       ],
       [
-        "Mínimo",
-        "10.000€"
+        "Intereses",
+        "Al vencimiento"
       ],
       [
-        "Liquidez",
-        "Cancelable según ficha"
+        "Cancelación",
+        "Devuelve capital, pierde intereses"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "Confirma en la ficha oficial el plazo, el importe mínimo, la liquidación y las condiciones de cancelación antes de contratar.",
+    "verdict": "El rendimiento de la cartera no está garantizado; la tasa de la ficha es la modalidad sin inversión.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
     "montoMin": 10000,
-    "montoMax": 999999999,
+    "montoMax": 100000,
     "plazos": [
       "corto"
     ],
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
-    "url": "https://myinvestor.es/cuentas-tarjetas/depositos/",
-    "actualizado": "30/10/2026"
+    "url": "https://myinvestor.es/depositos/",
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
@@ -5846,33 +5951,41 @@ const DATA =[
     "entidad": "MyInvestor",
     "producto": "Depósito 6 meses",
     "rate": 2.75,
-    "rateLabel": "TAE 6 meses",
-    "desc": "Oferta indicada en la documentación recibida: 2.75% TAE a 6 meses; mínimo 10.000€. Cancelable según ficha.",
-    "cap": "Mínimo 10.000€",
+    "rateLabel": "TAE 6 meses sin cartera",
+    "desc": "Depósito a 6 meses al 2,75% TAE sin vinculación; 3,00% TAE con cartera automatizada de al menos 150 € contratada 15 días antes de vencer. 10.000–100.000 €, intereses a vencimiento; cancelación anticipada sin intereses.",
+    "cap": "10.000 €–100.000 €",
     "condiciones": [
       [
-        "TAE",
-        "2.75%"
+        "TAE sin cartera",
+        "2,75%"
+      ],
+      [
+        "TAE con cartera de 150 €",
+        "3,00%"
       ],
       [
         "Plazo",
         "6 meses"
       ],
       [
-        "Mínimo",
-        "10.000€"
+        "Intereses",
+        "Al vencimiento"
       ],
       [
-        "Liquidez",
-        "Cancelable según ficha"
+        "Cancelación",
+        "Devuelve capital, pierde intereses"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "Confirma en la ficha oficial el plazo, el importe mínimo, la liquidación y las condiciones de cancelación antes de contratar.",
+    "verdict": "El rendimiento de la cartera no está garantizado; la tasa de la ficha es la modalidad sin inversión.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
     "montoMin": 10000,
-    "montoMax": 999999999,
+    "montoMax": 100000,
     "plazos": [
       "corto",
       "medio"
@@ -5880,8 +5993,8 @@ const DATA =[
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
-    "url": "https://myinvestor.es/cuentas-tarjetas/depositos/",
-    "actualizado": "30/10/2026"
+    "url": "https://myinvestor.es/depositos/",
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
@@ -5889,33 +6002,41 @@ const DATA =[
     "entidad": "MyInvestor",
     "producto": "Depósito 12 meses",
     "rate": 3,
-    "rateLabel": "TAE 12 meses",
-    "desc": "Oferta indicada en la documentación recibida: 3% TAE a 12 meses; mínimo 10.000€. Cancelable según ficha.",
-    "cap": "Mínimo 10.000€",
+    "rateLabel": "TAE 12 meses sin cartera",
+    "desc": "Depósito a 12 meses al 3,00% TAE sin vinculación; 3,10% TAE con cartera automatizada de al menos 150 € contratada 15 días antes de vencer. 10.000–100.000 €, intereses a vencimiento; cancelación anticipada sin intereses.",
+    "cap": "10.000 €–100.000 €",
     "condiciones": [
       [
-        "TAE",
-        "3%"
+        "TAE sin cartera",
+        "3,00%"
+      ],
+      [
+        "TAE con cartera de 150 €",
+        "3,10%"
       ],
       [
         "Plazo",
         "12 meses"
       ],
       [
-        "Mínimo",
-        "10.000€"
+        "Intereses",
+        "Al vencimiento"
       ],
       [
-        "Liquidez",
-        "Cancelable según ficha"
+        "Cancelación",
+        "Devuelve capital, pierde intereses"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "Confirma en la ficha oficial el plazo, el importe mínimo, la liquidación y las condiciones de cancelación antes de contratar.",
+    "verdict": "El rendimiento de la cartera no está garantizado; la tasa de la ficha es la modalidad sin inversión.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
     "montoMin": 10000,
-    "montoMax": 999999999,
+    "montoMax": 100000,
     "plazos": [
       "medio",
       "largo"
@@ -5923,8 +6044,8 @@ const DATA =[
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
-    "url": "https://myinvestor.es/cuentas-tarjetas/depositos/",
-    "actualizado": "30/10/2026"
+    "url": "https://myinvestor.es/depositos/",
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
@@ -6102,34 +6223,38 @@ const DATA =[
     "tipo": "tradicional",
     "entidad": "EBN Banco",
     "producto": "Depósito 3 meses",
-    "rate": 2.4,
-    "rateLabel": "TAE 3 meses",
-    "desc": "Oferta indicada en la documentación recibida: 2.4% TAE a 3 meses; mínimo 5.000€. Consultar liquidez.",
-    "cap": "Mínimo 5.000€",
+    "rate": 3,
+    "rateLabel": "TAE 3 meses, pago trimestral",
+    "desc": "Depósito Sinycon Plus a 3 meses: 3,00% TAE (2,97% TIN) con pago trimestral. Entre 5.000 y 400.000 €, no cancelable. Sin nómina, inversión vinculada ni dinero nuevo.",
+    "cap": "5.000 €–400.000 €",
     "condiciones": [
       [
-        "TAE",
-        "2.4%"
+        "TAE / TIN",
+        "3,00% / 2,97%"
       ],
       [
         "Plazo",
         "3 meses"
       ],
       [
-        "Mínimo",
-        "5.000€"
+        "Importe",
+        "5.000–400.000 €"
       ],
       [
-        "Liquidez",
-        "Consultar liquidez"
+        "Cancelación anticipada",
+        "No"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "Confirma en la ficha oficial el plazo, el importe mínimo, la liquidación y las condiciones de cancelación antes de contratar.",
+    "verdict": "TAE según modalidad de pago. No hay liquidez anticipada; el depósito combinado al 3,50% es distinto.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
     "montoMin": 5000,
-    "montoMax": 999999999,
+    "montoMax": 400000,
     "plazos": [
       "corto"
     ],
@@ -6137,41 +6262,45 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.ebnbanco.com/ahorro/deposito-sinycon-plus/",
-    "actualizado": "30/10/2026"
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
     "tipo": "tradicional",
     "entidad": "EBN Banco",
     "producto": "Depósito 6 meses",
-    "rate": 2.5,
-    "rateLabel": "TAE 6 meses",
-    "desc": "Oferta indicada en la documentación recibida: 2.5% TAE a 6 meses; mínimo 5.000€. Consultar liquidez.",
-    "cap": "Mínimo 5.000€",
+    "rate": 3.05,
+    "rateLabel": "TAE 6 meses, pago trimestral",
+    "desc": "Depósito Sinycon Plus a 6 meses: 3,05% TAE (3,02% TIN) con pago trimestral. 3,04% TAE al vencimiento. Entre 5.000 y 400.000 €, no cancelable. Sin nómina, inversión vinculada ni dinero nuevo.",
+    "cap": "5.000 €–400.000 €",
     "condiciones": [
       [
-        "TAE",
-        "2.5%"
+        "TAE / TIN",
+        "3,05% / 3,02%"
       ],
       [
         "Plazo",
         "6 meses"
       ],
       [
-        "Mínimo",
-        "5.000€"
+        "Importe",
+        "5.000–400.000 €"
       ],
       [
-        "Liquidez",
-        "Consultar liquidez"
+        "Cancelación anticipada",
+        "No"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "Confirma en la ficha oficial el plazo, el importe mínimo, la liquidación y las condiciones de cancelación antes de contratar.",
+    "verdict": "TAE según modalidad de pago. No hay liquidez anticipada; el depósito combinado al 3,50% es distinto.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
     "montoMin": 5000,
-    "montoMax": 999999999,
+    "montoMax": 400000,
     "plazos": [
       "corto",
       "medio"
@@ -6180,50 +6309,53 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.ebnbanco.com/ahorro/deposito-sinycon-plus/",
-    "actualizado": "30/10/2026"
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
     "tipo": "tradicional",
     "entidad": "EBN Banco",
     "producto": "Depósito 12 meses",
-    "rate": 2.75,
-    "rateLabel": "TAE 12 meses",
-    "desc": "Oferta indicada en la documentación recibida: 2.75% TAE a 12 meses; mínimo 5.000€. Consultar liquidez.",
-    "cap": "Mínimo 5.000€",
+    "rate": 3.3,
+    "rateLabel": "TAE 12 meses, pago trimestral",
+    "desc": "Depósito Sinycon Plus a 12 meses: 3,30% TAE (3,26% TIN) con pago trimestral. 3,26% TAE al vencimiento. Entre 5.000 y 400.000 €, no cancelable. Sin nómina, inversión vinculada ni dinero nuevo.",
+    "cap": "5.000 €–400.000 €",
     "condiciones": [
       [
-        "TAE",
-        "2.75%"
+        "TAE / TIN",
+        "3,30% / 3,26%"
       ],
       [
         "Plazo",
         "12 meses"
       ],
       [
-        "Mínimo",
-        "5.000€"
+        "Importe",
+        "5.000–400.000 €"
       ],
       [
-        "Liquidez",
-        "Consultar liquidez"
+        "Cancelación anticipada",
+        "No"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "Confirma en la ficha oficial el plazo, el importe mínimo, la liquidación y las condiciones de cancelación antes de contratar.",
+    "verdict": "TAE según modalidad de pago. No hay liquidez anticipada; el depósito combinado al 3,50% es distinto.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
     "montoMin": 5000,
-    "montoMax": 999999999,
+    "montoMax": 400000,
     "plazos": [
-      "medio",
-      "largo"
+      "medio"
     ],
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.ebnbanco.com/ahorro/deposito-sinycon-plus/",
-    "actualizado": "30/10/2026"
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
@@ -6231,42 +6363,45 @@ const DATA =[
     "entidad": "EBN Banco",
     "producto": "Depósito 18 meses",
     "rate": 2.75,
-    "rateLabel": "TAE 18 meses",
-    "desc": "Oferta indicada en la documentación recibida: 2.75% TAE a 18 meses; mínimo 5.000€. Consultar liquidez.",
-    "cap": "Mínimo 5.000€",
+    "rateLabel": "TAE 18 meses, pago trimestral",
+    "desc": "Depósito Sinycon Plus a 18 meses: 2,75% TAE (2,72% TIN) con pago trimestral. Entre 5.000 y 400.000 €, no cancelable. Sin nómina, inversión vinculada ni dinero nuevo.",
+    "cap": "5.000 €–400.000 €",
     "condiciones": [
       [
-        "TAE",
-        "2.75%"
+        "TAE / TIN",
+        "2,75% / 2,72%"
       ],
       [
         "Plazo",
         "18 meses"
       ],
       [
-        "Mínimo",
-        "5.000€"
+        "Importe",
+        "5.000–400.000 €"
       ],
       [
-        "Liquidez",
-        "Consultar liquidez"
+        "Cancelación anticipada",
+        "No"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "Confirma en la ficha oficial el plazo, el importe mínimo, la liquidación y las condiciones de cancelación antes de contratar.",
+    "verdict": "TAE según modalidad de pago. No hay liquidez anticipada; el depósito combinado al 3,50% es distinto.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
     "montoMin": 5000,
-    "montoMax": 999999999,
+    "montoMax": 400000,
     "plazos": [
-      "medio",
       "largo"
     ],
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.ebnbanco.com/ahorro/deposito-sinycon-plus/",
-    "actualizado": "30/10/2026"
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
@@ -6274,42 +6409,45 @@ const DATA =[
     "entidad": "EBN Banco",
     "producto": "Depósito 24 meses",
     "rate": 2.8,
-    "rateLabel": "TAE 24 meses",
-    "desc": "Oferta indicada en la documentación recibida: 2.8% TAE a 24 meses; mínimo 5.000€. Consultar liquidez.",
-    "cap": "Mínimo 5.000€",
+    "rateLabel": "TAE 24 meses, pago trimestral",
+    "desc": "Depósito Sinycon Plus a 24 meses: 2,80% TAE (2,77% TIN) con pago trimestral. Entre 5.000 y 400.000 €, no cancelable. Sin nómina, inversión vinculada ni dinero nuevo.",
+    "cap": "5.000 €–400.000 €",
     "condiciones": [
       [
-        "TAE",
-        "2.8%"
+        "TAE / TIN",
+        "2,80% / 2,77%"
       ],
       [
         "Plazo",
         "24 meses"
       ],
       [
-        "Mínimo",
-        "5.000€"
+        "Importe",
+        "5.000–400.000 €"
       ],
       [
-        "Liquidez",
-        "Consultar liquidez"
+        "Cancelación anticipada",
+        "No"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "Confirma en la ficha oficial el plazo, el importe mínimo, la liquidación y las condiciones de cancelación antes de contratar.",
+    "verdict": "TAE según modalidad de pago. No hay liquidez anticipada; el depósito combinado al 3,50% es distinto.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
     "montoMin": 5000,
-    "montoMax": 999999999,
+    "montoMax": 400000,
     "plazos": [
-      "medio",
       "largo"
     ],
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.ebnbanco.com/ahorro/deposito-sinycon-plus/",
-    "actualizado": "30/10/2026"
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
@@ -6317,76 +6455,37 @@ const DATA =[
     "entidad": "EBN Banco",
     "producto": "Depósito 36 meses",
     "rate": 2.8,
-    "rateLabel": "TAE 36 meses",
-    "desc": "Oferta indicada en la documentación recibida: 2.8% TAE a 36 meses; mínimo 5.000€. Consultar liquidez.",
-    "cap": "Mínimo 5.000€",
+    "rateLabel": "TAE 36 meses, pago trimestral",
+    "desc": "Depósito Sinycon Plus a 36 meses: 2,80% TAE (2,77% TIN) con pago trimestral. Entre 5.000 y 400.000 €, no cancelable. Sin nómina, inversión vinculada ni dinero nuevo.",
+    "cap": "5.000 €–400.000 €",
     "condiciones": [
       [
-        "TAE",
-        "2.8%"
+        "TAE / TIN",
+        "2,80% / 2,77%"
       ],
       [
         "Plazo",
         "36 meses"
       ],
       [
-        "Mínimo",
-        "5.000€"
+        "Importe",
+        "5.000–400.000 €"
       ],
       [
-        "Liquidez",
-        "Consultar liquidez"
+        "Cancelación anticipada",
+        "No"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "Confirma en la ficha oficial el plazo, el importe mínimo, la liquidación y las condiciones de cancelación antes de contratar.",
+    "verdict": "TAE según modalidad de pago. No hay liquidez anticipada; el depósito combinado al 3,50% es distinto.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
     "montoMin": 5000,
-    "montoMax": 999999999,
-    "plazos": [
-      "corto",
-      "medio"
-    ],
-    "requiereNomina": false,
-    "extranjero": false,
-    "dificultad": 1,
-    "url": "https://www.ebnbanco.com/ahorro/deposito-sinycon-plus/",
-    "actualizado": "30/10/2026"
-  },
-  {
-    "cat": "deposito",
-    "tipo": "tradicional",
-    "entidad": "EBN Banco",
-    "producto": "Depósito 42 meses",
-    "rate": 2.9,
-    "rateLabel": "TAE 42 meses",
-    "desc": "Oferta indicada en la documentación recibida: 2.9% TAE a 42 meses; mínimo 5.000€. Consultar liquidez.",
-    "cap": "Mínimo 5.000€",
-    "condiciones": [
-      [
-        "TAE",
-        "2.9%"
-      ],
-      [
-        "Plazo",
-        "42 meses"
-      ],
-      [
-        "Mínimo",
-        "5.000€"
-      ],
-      [
-        "Liquidez",
-        "Consultar liquidez"
-      ]
-    ],
-    "verdict": "Confirma en la ficha oficial el plazo, el importe mínimo, la liquidación y las condiciones de cancelación antes de contratar.",
-    "deadline": null,
-    "top": false,
-    "sinCondicion": true,
-    "montoMin": 5000,
-    "montoMax": 999999999,
+    "montoMax": 400000,
     "plazos": [
       "largo"
     ],
@@ -6394,41 +6493,91 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.ebnbanco.com/ahorro/deposito-sinycon-plus/",
-    "actualizado": "30/10/2026"
+    "actualizado": "24/12/2026"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "entidad": "EBN Banco",
+    "producto": "Depósito 42 meses",
+    "rate": 2.9,
+    "rateLabel": "TAE 42 meses, pago trimestral",
+    "desc": "Depósito Sinycon Plus a 42 meses: 2,90% TAE (2,87% TIN) con pago trimestral. Entre 5.000 y 400.000 €, no cancelable. Sin nómina, inversión vinculada ni dinero nuevo.",
+    "cap": "5.000 €–400.000 €",
+    "condiciones": [
+      [
+        "TAE / TIN",
+        "2,90% / 2,87%"
+      ],
+      [
+        "Plazo",
+        "42 meses"
+      ],
+      [
+        "Importe",
+        "5.000–400.000 €"
+      ],
+      [
+        "Cancelación anticipada",
+        "No"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
+      ]
+    ],
+    "verdict": "TAE según modalidad de pago. No hay liquidez anticipada; el depósito combinado al 3,50% es distinto.",
+    "deadline": null,
+    "top": false,
+    "sinCondicion": true,
+    "montoMin": 5000,
+    "montoMax": 400000,
+    "plazos": [
+      "largo"
+    ],
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 1,
+    "url": "https://www.ebnbanco.com/ahorro/deposito-sinycon-plus/",
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
     "tipo": "neobanco",
     "entidad": "Volkswagen Bank",
-    "producto": "Depósito cancelable 6 meses",
+    "producto": "Depósito VW Bank 6 meses",
     "rate": 1.9,
     "rateLabel": "TAE 6 meses",
-    "desc": "Oferta indicada en la documentación recibida: 1.9% TAE a 6 meses; mínimo Consultar mínimo. Cancelable.",
-    "cap": "Mínimo Consultar mínimo",
+    "desc": "Depósito Volkswagen Bank a 6 meses: 1,90% TAE / 1,891% TIN. 5.000–1.000.000 €. Sin comisiones; cancelación anticipada remunera al 1% TAE. También disponible depósito a 24 meses al 3,50% TAE.",
+    "cap": "5.000–1.000.000 €",
     "condiciones": [
       [
         "TAE",
-        "1.9%"
+        "1,90%"
       ],
       [
         "Plazo",
         "6 meses"
       ],
       [
-        "Mínimo",
-        "Consultar mínimo"
+        "Importe",
+        "5.000–1.000.000 €"
       ],
       [
-        "Liquidez",
-        "Cancelable"
+        "Cancelación",
+        "1% TAE"
+      ],
+      [
+        "Garantía",
+        "FGD alemán, 100.000 € por depositante y entidad"
       ]
     ],
-    "verdict": "Confirma en la ficha oficial el plazo, el importe mínimo, la liquidación y las condiciones de cancelación antes de contratar.",
+    "verdict": "El plazo y la tasa cambian; verificar la penalización de cancelación.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
-    "montoMin": 0,
-    "montoMax": 999999999,
+    "montoMin": 5000,
+    "montoMax": 1000000,
     "plazos": [
       "corto",
       "medio"
@@ -6437,41 +6586,45 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.vwfs.es/banca/deposito-vw-bank.html",
-    "actualizado": "30/10/2026"
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "deposito",
     "tipo": "neobanco",
     "entidad": "Volkswagen Bank",
-    "producto": "Depósito cancelable 12 meses",
+    "producto": "Depósito VW Bank 12 meses",
     "rate": 3.15,
     "rateLabel": "TAE 12 meses",
-    "desc": "Oferta indicada en la documentación recibida: 3.15% TAE a 12 meses; mínimo 5.000€. Cancelable según ficha.",
-    "cap": "Mínimo 5.000€",
+    "desc": "Depósito Volkswagen Bank a 12 meses: 3,15% TAE / 3,15% TIN. 5.000–1.000.000 €. Sin comisiones; cancelación anticipada remunera al 1% TAE. También disponible depósito a 24 meses al 3,50% TAE.",
+    "cap": "5.000–1.000.000 €",
     "condiciones": [
       [
         "TAE",
-        "3.15%"
+        "3,15%"
       ],
       [
         "Plazo",
         "12 meses"
       ],
       [
-        "Mínimo",
-        "5.000€"
+        "Importe",
+        "5.000–1.000.000 €"
       ],
       [
-        "Liquidez",
-        "Cancelable según ficha"
+        "Cancelación",
+        "1% TAE"
+      ],
+      [
+        "Garantía",
+        "FGD alemán, 100.000 € por depositante y entidad"
       ]
     ],
-    "verdict": "Confirma en la ficha oficial el plazo, el importe mínimo, la liquidación y las condiciones de cancelación antes de contratar.",
+    "verdict": "El plazo y la tasa cambian; verificar la penalización de cancelación.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
     "montoMin": 5000,
-    "montoMax": 999999999,
+    "montoMax": 1000000,
     "plazos": [
       "medio",
       "largo"
@@ -6480,40 +6633,49 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.vwfs.es/banca/deposito-vw-bank.html",
-    "actualizado": "30/10/2026"
+    "actualizado": "24/12/2026"
   },
   {
     "cat": "remunerada",
     "tipo": "neobanco",
     "entidad": "Renault Bank",
-    "producto": "Cuenta Remunerada (tipo base)",
-    "rate": 2.27,
+    "producto": "Cuenta Contigo",
+    "rate": 2.63,
     "rateLabel": "TAE sin condiciones",
-    "desc": "Cuenta remunerada al 2,27% TAE, sin nómina según la documentación recibida. Es el tipo base, diferente de la campaña temporal de Cuenta Contigo.",
-    "cap": "Consultar saldo máximo",
+    "desc": "2,63% TAE (2,60% TIN), interés sobre saldo diario, abono mensual. Sin comisiones de mantenimiento ni administración, no admite domiciliación de recibos ni pagos con tarjeta.",
+    "cap": "Sin límite máximo anunciado en la ficha",
     "condiciones": [
       [
-        "TAE",
-        "2,27%"
+        "TAE / TIN",
+        "2,63% / 2,60%"
+      ],
+      [
+        "Liquidación",
+        "Mensual"
       ],
       [
         "Nómina",
         "No"
       ],
       [
-        "Límite",
-        "Consultar ficha oficial"
+        "Vigencia",
+        "19/01/2027"
+      ],
+      [
+        "Garantía",
+        "FGDR francés, 100.000 € por depositante en RCI Banque"
       ]
     ],
-    "verdict": "Confirma el saldo máximo y el tipo actual en la ficha oficial.",
-    "deadline": null,
+    "verdict": "Tipo variable tras la vigencia anunciada; no confundirlo con los depósitos Tú+.",
+    "deadline": "Condiciones hasta 19/01/2027",
     "url": "https://renaultbank.es/productos/",
-    "actualizado": "30/10/2026",
+    "actualizado": "24/12/2026",
     "top": false,
     "sinCondicion": true,
     "montoMin": 0,
     "montoMax": 999999999,
     "plazos": [
+      "disponible",
       "corto",
       "medio",
       "largo"
@@ -6529,30 +6691,30 @@ const DATA =[
     "producto": "Cuenta Remunerada (tipo base)",
     "rate": 0.3,
     "rateLabel": "TAE hasta 70.000€",
-    "desc": "Tipo base sin plan ni inversión: 0,30% TAE hasta 70.000€. Los tipos superiores requieren nuevo cliente, aumento del saldo, inversión elegible o contratar Premium.",
+    "desc": "0,30% TAE sin condiciones una vez finalizado el plazo inicial aplicable. Hasta 70.000 €. Los tipos superiores dependen de la fecha de apertura, inversión elegible o plan Premium.",
     "cap": "Hasta 70.000€",
     "condiciones": [
       [
-        "Tipo base",
-        "0,30%"
+        "Tipo base tras bienvenida",
+        "0,30% TAE/TIN"
       ],
       [
         "Saldo máximo",
-        "70.000€"
+        "70.000 €"
       ],
       [
-        "Mejoras",
-        "Nuevos clientes/saldo nuevo, inversión o Premium"
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
     "verdict": "El tipo base sin condiciones se separa de las promociones y tramos con inversión.",
     "deadline": null,
     "url": "https://myinvestor.es/cuentas-tarjetas/cuentas/",
-    "actualizado": "16/11/2026",
+    "actualizado": "24/12/2026",
     "top": false,
     "sinCondicion": true,
     "montoMin": 0,
-    "montoMax": 999999999,
+    "montoMax": 70000,
     "plazos": [
       "corto",
       "medio",
@@ -6613,7 +6775,7 @@ const DATA =[
     "producto": "Depósito Premium 3 meses",
     "rate": 3.25,
     "rateLabel": "TAE 3 meses hasta 25.000€",
-    "desc": "Depósito Premium MyInvestor a 3 meses al 3,25% TAE, desde 1.000€ hasta 25.000€. La página oficial anuncia disponibilidad hasta el 30/11/2026. Requiere suscripción Premium; comprueba su coste y los términos aplicables antes de contratar.",
+    "desc": "Depósito Premium a 3 meses al 3,25% TAE desde 1.000 a 25.000 €. Plan de 7,99 €/mes activo durante toda la duración; intereses al vencimiento. La ficha de depósitos lo indica disponible hasta el 31/12/2026; revisar al contratar.",
     "cap": "1.000€–25.000€; requiere Premium",
     "condiciones": [
       [
@@ -6626,25 +6788,25 @@ const DATA =[
       ],
       [
         "Importe",
-        "1.000€–25.000€"
+        "1.000–25.000 €"
       ],
       [
         "Requisito",
-        "Suscripción Premium (coste a comprobar)"
+        "Premium activo (7,99 €/mes)"
       ],
       [
-        "Campaña",
-        "Hasta 30/11/2026"
+        "Vigencia confirmada",
+        "Hasta 31/12/2026"
       ],
       [
-        "Intereses",
-        "Al vencimiento"
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "Oferta temporal actualizada hasta el 30/11/2026. Valora el coste de la suscripción Premium frente a los intereses que obtendrías.",
-    "deadline": "Hasta el 30/11/2026",
+    "verdict": "Deducir la cuota del beneficio adicional. Consultar condiciones y disponibilidad antes de contratar.",
+    "deadline": "Vigencia confirmada hasta 31/12/2026",
     "url": "https://myinvestor.es/depositos/",
-    "actualizado": "16/11/2026",
+    "actualizado": "24/12/2026",
     "top": false,
     "sinCondicion": false,
     "montoMin": 1000,
@@ -7327,7 +7489,7 @@ const DATA =[
     "producto": "Nuevo Depósito 3,25% a 6 meses",
     "rate": 3.25,
     "rateLabel": "TAE 6 meses",
-    "desc": "Nuevo depósito CBNK a 6 meses: 3,25% TAE (3,22% TIN), desde 10.000€ y sin máximo. Solo para nuevos ingresos desde otra entidad, sin vinculación. Intereses al vencimiento, sin renovación automática. Contratable por personas físicas.",
+    "desc": "Nuevo depósito CBNK a 6 meses: 3,25% TAE (3,22% TIN), desde 10.000€ y sin máximo. Solo para nuevos ingresos desde otra entidad, sin vinculación. Intereses al vencimiento, sin renovación automática. Contratable por personas físicas. Comercialización hasta el 31/12/2026 o hasta agotar la emisión de 250 millones de euros.",
     "cap": "Desde 10.000€; sin máximo",
     "condiciones": [
       [
@@ -7357,10 +7519,18 @@ const DATA =[
       [
         "Cancelación",
         "Pérdida del 75% de los intereses percibidos"
+      ],
+      [
+        "Vigencia",
+        "31/12/2026 o límite de emisión"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
     "verdict": "Tipo fijo por seis meses y sin vinculación, pero exige dinero nuevo. La cancelación anticipada implica perder el 75% de los intereses ya percibidos sobre el importe cancelado.",
-    "deadline": null,
+    "deadline": "Hasta 31/12/2026 o emisión de 250 M € agotada",
     "top": false,
     "sinCondicion": false,
     "montoMin": 10000,
@@ -7373,7 +7543,208 @@ const DATA =[
     "extranjero": false,
     "dificultad": 2,
     "url": "https://www.cbnk.es/personas/depositos/nuevo-deposito-325",
-    "actualizado": "16/11/2026"
+    "actualizado": "24/12/2026"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "neobanco",
+    "entidad": "Renault Bank",
+    "producto": "Depósito Tú+ 48 meses",
+    "rate": 3.75,
+    "rateLabel": "TAE 48 meses",
+    "desc": "3,75% TAE (3,70% TIN) durante 48 meses, abono trimestral, desde 500 € hasta 1.000.000 €. Condiciones válidas hasta el 19/01/2027.",
+    "cap": "500 €–1.000.000 €",
+    "condiciones": [
+      [
+        "TAE / TIN",
+        "3,75% / 3,70%"
+      ],
+      [
+        "Plazo",
+        "48 meses"
+      ],
+      [
+        "Importe",
+        "500 €–1.000.000 €"
+      ],
+      [
+        "Liquidación",
+        "Trimestral"
+      ],
+      [
+        "Vigencia",
+        "Hasta 19/01/2027"
+      ],
+      [
+        "Garantía",
+        "FGDR francés: 100.000 € por depositante en RCI Banque"
+      ]
+    ],
+    "verdict": "No admite cancelación anticipada ordinaria; revisa el contrato. La cobertura del fondo no supera 100.000 € conjuntos.",
+    "deadline": "Condiciones hasta 19/01/2027",
+    "top": false,
+    "sinCondicion": true,
+    "montoMin": 500,
+    "montoMax": 1000000,
+    "plazos": [
+      "largo"
+    ],
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 1,
+    "url": "https://renaultbank.es/productos/",
+    "actualizado": "24/12/2026"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "neobanco",
+    "entidad": "Renault Bank",
+    "producto": "Depósito Tú+ 60 meses",
+    "rate": 3.85,
+    "rateLabel": "TAE 60 meses",
+    "desc": "3,85% TAE (3,80% TIN) durante 60 meses, abono trimestral, desde 500 € hasta 1.000.000 €. Condiciones válidas hasta el 19/01/2027.",
+    "cap": "500 €–1.000.000 €",
+    "condiciones": [
+      [
+        "TAE / TIN",
+        "3,85% / 3,80%"
+      ],
+      [
+        "Plazo",
+        "60 meses"
+      ],
+      [
+        "Importe",
+        "500 €–1.000.000 €"
+      ],
+      [
+        "Liquidación",
+        "Trimestral"
+      ],
+      [
+        "Vigencia",
+        "Hasta 19/01/2027"
+      ],
+      [
+        "Garantía",
+        "FGDR francés: 100.000 € por depositante en RCI Banque"
+      ]
+    ],
+    "verdict": "No admite cancelación anticipada ordinaria; revisa el contrato. La cobertura del fondo no supera 100.000 € conjuntos.",
+    "deadline": "Condiciones hasta 19/01/2027",
+    "top": false,
+    "sinCondicion": true,
+    "montoMin": 500,
+    "montoMax": 1000000,
+    "plazos": [
+      "largo"
+    ],
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 1,
+    "url": "https://renaultbank.es/productos/",
+    "actualizado": "24/12/2026"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "neobanco",
+    "entidad": "Volkswagen Bank",
+    "producto": "Depósito VW Bank 24 meses",
+    "rate": 3.5,
+    "rateLabel": "TAE 24 meses",
+    "desc": "3,50% TAE (3,561% TIN) a 24 meses. Mínimo 5.000 €, máximo 1.000.000 €. Si cancelas antes del vencimiento, 0,99% TAE.",
+    "cap": "5.000–1.000.000 €",
+    "condiciones": [
+      [
+        "TAE / TIN",
+        "3,50% / 3,561%"
+      ],
+      [
+        "Plazo",
+        "24 meses"
+      ],
+      [
+        "Importe",
+        "5.000–1.000.000 €"
+      ],
+      [
+        "Cancelación",
+        "0,99% TAE"
+      ],
+      [
+        "Garantía",
+        "FGD alemán, 100.000 € por depositante y entidad"
+      ]
+    ],
+    "verdict": "El plazo y la tasa cambian; verificar la penalización de cancelación.",
+    "deadline": null,
+    "top": false,
+    "sinCondicion": true,
+    "montoMin": 5000,
+    "montoMax": 1000000,
+    "plazos": [
+      "largo"
+    ],
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 1,
+    "url": "https://www.vwfs.es/banca/deposito-vw-bank.html",
+    "actualizado": "24/12/2026"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "entidad": "SME Bank",
+    "producto": "Depósito a 12 meses (vía Raisin)",
+    "rate": 3.9,
+    "rateLabel": "TAE 12 meses",
+    "desc": "SME Bank, entidad lituana, ofrece en Raisin España 3,90% TAE a 12 meses; su ficha anuncia que bajará al 3,80% el 30/12/2026. Entre 20.000 € y 100.000 €, intereses al vencimiento. Sin cancelación anticipada. El tipo se confirma al formalizar.",
+    "cap": "20.000–100.000 €",
+    "condiciones": [
+      [
+        "TAE actual",
+        "3,90% a 12 meses"
+      ],
+      [
+        "Cambio anunciado",
+        "3,80% desde 30/12/2026"
+      ],
+      [
+        "Importe",
+        "20.000–100.000 €"
+      ],
+      [
+        "Pago",
+        "Vencimiento"
+      ],
+      [
+        "Cancelación anticipada",
+        "No"
+      ],
+      [
+        "Garantía",
+        "FGD de Lituania: hasta 100.000 € por depositante y banco"
+      ],
+      [
+        "Fiscalidad",
+        "Retención en origen, consulte reducción y declaración en España"
+      ]
+    ],
+    "verdict": "La contratación es vía Raisin, la entidad depositaria es SME Bank. Compara el importe mínimo y la falta de liquidez.",
+    "deadline": "3,90% hasta 29/12; 3,80% desde 30/12",
+    "top": true,
+    "sinCondicion": true,
+    "montoMin": 20000,
+    "montoMax": 100000,
+    "plazos": [
+      "medio"
+    ],
+    "requiereNomina": false,
+    "extranjero": true,
+    "dificultad": 2,
+    "url": "https://www.raisin.com/es-es/bancos/sme-bank/",
+    "guideUrl": "/deposito-sme-bank-raisin.html",
+    "actualizado": "24/12/2026"
   }
 ].filter(item => !["expired", "unverified"].includes(item.status));
 
@@ -7545,6 +7916,7 @@ function render(){
           <div class="fgd-flag"><span class="fgd-dot"></span>${catLabel}</div>
           ${item.deadline ? `<div class="deadline">${item.deadline}</div>` : '<div class="no-deadline">Sin fecha límite anunciada</div>'}
           ${item.url ? `<a class="offer-btn" href="${item.url}" target="_blank" rel="noopener noreferrer">Ver oferta →</a>` : ''}
+          ${item.guideUrl ? `<a class="offer-btn" href="${item.guideUrl}">Conoce el banco y sus condiciones →</a>` : ''}
         </div>
       </div>
     `;
