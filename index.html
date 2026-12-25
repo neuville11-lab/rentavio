@@ -1515,18 +1515,18 @@ const DATA =[
     "tipo": "tradicional",
     "entidad": "Cajamar",
     "producto": "Cuenta Ahorro Wefferent (sin nómina)",
-    "rate": 1.76,
-    "rateLabel": "TAE hasta 50.000€",
-    "desc": "1,76% TAE (1,75% TIN) para los primeros 50.000 €; el exceso al 1,00% TIN. Sin nómina.",
-    "cap": "1,76% TAE hasta 50.000 €; 1,00% TIN sobre el exceso",
+    "rate": 2.01,
+    "rateLabel": "TAE hasta 50.000 €",
+    "desc": "La ficha general de Grupo Cajamar indica un 2,01% TAE (2,00% TIN) sobre los primeros 50.000 € y un 1,25% TIN sobre el saldo adicional. Algunas cajas del grupo pueden aplicar tarifas distintas: comprueba la entidad concreta.",
+    "cap": "2,01% TAE hasta 50.000 €; exceso al 1,25% TIN",
     "condiciones": [
       [
         "Hasta 50.000 €",
-        "1,76% TAE / 1,75% TIN"
+        "2,01% TAE / 2,00% TIN"
       ],
       [
         "Exceso",
-        "1,00% TIN"
+        "1,25% TIN"
       ],
       [
         "Liquidación",
@@ -1537,7 +1537,7 @@ const DATA =[
         "FGD español: 100.000 € por depositante y entidad."
       ]
     ],
-    "verdict": "La remuneración efectiva depende del saldo.",
+    "verdict": "Tipo de la ficha general; las cajas del grupo pueden tener condiciones diferentes.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
@@ -1553,7 +1553,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.grupocooperativocajamar.es/es/particulares/productos-y-servicios/cuentas/cuenta-wefferent-ahorro/",
-    "actualizado": "24/12/2026"
+    "actualizado": "25/12/2026"
   },
   {
     "cat": "remunerada",
@@ -2170,33 +2170,45 @@ const DATA =[
     "producto": "Cuenta Remunerada (nuevos clientes)",
     "rate": 3.25,
     "rateLabel": "TAE durante 1 año",
-    "desc": "Promoción de captación al 3,25% TAE (3,20% TIN) durante un año con Bizum y hasta 200€ netos por recibos. La contratación con código OPEN325 terminó el 30/11/2026. No se ha verificado una prórroga; comprueba la campaña vigente antes de abrir cuenta.",
+    "desc": "Openbank anuncia actualmente 3,25% TAE (3,20% TIN) durante los primeros 12 meses para nuevos clientes que abran con OPEN325 (o seleccionen la cuenta remunerada en la app) y usen Bizum al menos una vez al mes. Sin límite de saldo remunerado; pago mensual. Si un mes no se cumple, no se remunera ese mes. Después, pasa al tipo vigente de la Cuenta Ahorro.",
     "cap": "Desde 1€ y sin límite máximo",
     "condiciones": [
       [
-        "TAE",
-        "3,25% durante 1 año"
+        "TAE/TIN",
+        "3,25% / 3,20%"
       ],
       [
-        "Nuevo cliente",
+        "Duración",
+        "12 meses"
+      ],
+      [
+        "Cliente nuevo",
         "Sí"
       ],
       [
         "Bizum",
-        "Requerido"
+        "Traer y usar al menos una vez al mes"
       ],
       [
         "Código",
-        "OPEN325 hasta 30/11/2026"
+        "OPEN325 o selección en la app"
       ],
       [
-        "Recibos",
-        "Hasta 200€ netos; 2 recibos mensuales cargados; alta hasta 30/11/2026"
+        "Saldo",
+        "Desde 1 €; sin límite máximo"
+      ],
+      [
+        "Comisiones",
+        "Sin mantenimiento, administración ni cancelación"
+      ],
+      [
+        "Garantía",
+        "FGD español hasta 100.000 € por depositante y entidad"
       ]
     ],
-    "verdict": "Promoción vencida el 30/11/2026. No presentar el 3,25% TAE ni el bono de recibos como disponibles hasta confirmar nuevas condiciones oficiales.",
-    "deadline": "Vencida 30/11/2026; nueva vigencia por confirmar",
-    "top": false,
+    "verdict": "Oferta anunciada en la página actual, sin fecha final de alta indicada. No se presupone el incentivo anterior por recibos.",
+    "deadline": null,
+    "top": true,
     "sinCondicion": false,
     "montoMin": 1,
     "montoMax": 999999999,
@@ -2209,9 +2221,9 @@ const DATA =[
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 2,
-    "url": "https://www.openbank.es/cuenta-remunerada",
-    "actualizado": "02/12/2026",
-    "status": "expired"
+    "url": "https://www.openbank.es/cuenta-remunerada/",
+    "actualizado": "25/12/2026",
+    "status": "active"
   },
   {
     "cat": "remunerada",
@@ -2589,24 +2601,36 @@ const DATA =[
     "producto": "Cuenta Remunerada (con nómina)",
     "rate": 2,
     "rateLabel": "TAE 1 año",
-    "desc": "Durante un año si domicilias la nómina.",
-    "cap": "Consultar tope",
+    "desc": "ABANCA anuncia 2% TAE y 2% TIN durante el primer año, sin límite de saldo, para nuevos clientes que domicilien nómina o pensión de al menos 1.200 € al mes o seguros sociales de 50 €/mes. Pasado el primer año, 0% TAE. Incompatible con incentivos por nómina.",
+    "cap": "Sin límite de saldo remunerado",
     "condiciones": [
       [
-        "Duración",
-        "12 meses"
+        "TAE/TIN",
+        "2% / 2% durante el primer año"
       ],
       [
-        "Nómina",
-        "Requerida"
+        "Ingresos",
+        "Nómina/pensión ≥1.200 € o seguros sociales ≥50 €/mes"
       ],
       [
-        "Permanencia",
-        "No especificada"
+        "Saldo",
+        "Sin máximo"
+      ],
+      [
+        "Después",
+        "0% TAE"
+      ],
+      [
+        "Vigencia",
+        "Hasta 31/01/2027"
+      ],
+      [
+        "Garantía",
+        "FGD español hasta 100.000 €"
       ]
     ],
     "verdict": "Sencilla de entender: domicilias nómina, tienes un año de tipo alto. Confirma el tope de saldo actualizado antes de mover importes grandes.",
-    "deadline": "12 meses desde apertura",
+    "deadline": "Alta hasta 31/01/2027",
     "top": false,
     "sinCondicion": false,
     "montoMin": 0,
@@ -2620,8 +2644,8 @@ const DATA =[
     "requiereNomina": true,
     "extranjero": false,
     "dificultad": 3,
-    "url": "https://www.abanca.com/es/cuentas/cuenta-remunerada/",
-    "actualizado": "30/10/2026"
+    "url": "https://www.abanca.com/es/cuentas-bancarias/cuenta-bancaria-remunerada-online/",
+    "actualizado": "25/12/2026"
   },
   {
     "cat": "remunerada",
@@ -2909,26 +2933,30 @@ const DATA =[
     "cat": "remunerada",
     "tipo": "tradicional",
     "entidad": "ING",
-    "producto": "Cuenta Naranja (con nómina)",
+    "producto": "Cuenta Naranja (Cuenta Nómina + Plan ING Go)",
     "rate": 1,
     "rateLabel": "TAE",
-    "desc": "1,00% TAE domiciliando nómina o ingresos recurrentes. También al 1,00% durante 1 año para nuevos clientes sin nómina.",
+    "desc": "Con Cuenta Nómina y Plan ING Go activo, el tipo es 1,00% TAE (0,995% TIN), aplicable a todo el saldo. El plan More anuncia hasta 1,50% TAE y Extra hasta 2% TAE sobre 50.000 €, con condiciones y costes propios que deben contrastarse antes de comparar el rendimiento neto.",
     "cap": "Sin tope",
     "condiciones": [
       [
-        "Nómina",
-        "O ingresos recurrentes"
+        "Plan Go",
+        "1,00% TAE / 0,995% TIN"
       ],
       [
-        "Alternativa",
-        "1 año nuevos clientes"
+        "Requisito",
+        "Cuenta Nómina y Plan ING Go activo"
       ],
       [
-        "Permanencia",
-        "No"
+        "Saldo",
+        "Sin límite de importe"
+      ],
+      [
+        "Liquidación",
+        "Mensual"
       ]
     ],
-    "verdict": "El salto desde el 0,30% base no es enorme, pero al menos no exige más que domiciliar ingresos — sin letra pequeña adicional.",
+    "verdict": "No asume la remuneración de los planes More o Extra ni una oferta sin nómina de un año.",
     "deadline": null,
     "top": false,
     "sinCondicion": false,
@@ -2944,7 +2972,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 3,
     "url": "https://www.ing.es/cuenta-naranja",
-    "actualizado": "30/10/2026"
+    "actualizado": "25/12/2026"
   },
   {
     "cat": "remunerada",
@@ -3034,30 +3062,46 @@ const DATA =[
     "tipo": "neobanco",
     "entidad": "bunq",
     "producto": "Cuenta Remunerada",
-    "rate": 3.11,
-    "rateLabel": "Tipo variable extra en saldo nuevo",
-    "desc": "Bunq aplica tipos variables por tramos: 1,61% en los primeros 10.000€, 1,51% en el siguiente tramo y 3,11% en aportaciones que superen el umbral personal, hasta 100.000€. Interés semanal.",
-    "cap": "Hasta 100.000€; tipo según umbral",
+    "rate": 3.58,
+    "rateLabel": "TAE máxima variable (3,52% TIN extra)",
+    "desc": "bunq subió su tipo extra al 3,52% TIN (3,58% TAE) el 15/12/2026. Se aplica al ahorro por encima del umbral personal, hasta 100.000 €. Los nuevos ahorradores reciben el tipo extra hasta el siguiente cálculo del umbral: 1 de enero o 1 de julio. Por debajo, 1,61% TIN sobre los primeros 10.000 € y 1,51% TIN sobre el resto. Pago semanal; tipos variables.",
+    "cap": "Hasta 100.000 €; depende de umbral individual",
     "condiciones": [
       [
+        "Extra",
+        "3,58% TAE / 3,52% TIN"
+      ],
+      [
         "Inicial",
-        "1,61% primeros 10.000€"
+        "1,61% TIN sobre los primeros 10.000 € por debajo del umbral"
       ],
       [
         "Base",
-        "1,51%"
+        "1,51% TIN restante por debajo del umbral"
       ],
       [
-        "Extra",
-        "3,11% sobre saldo nuevo"
+        "Umbral",
+        "Mayor saldo del semestre anterior; recalculado 1/1 y 1/7"
+      ],
+      [
+        "Plan",
+        "bunq Savings sin cuota mensual"
+      ],
+      [
+        "Retiradas",
+        "Dos gratuitas al mes; tres después del primer año"
+      ],
+      [
+        "Garantía",
+        "FGD neerlandés hasta 100.000 € por depositante"
       ]
     ],
-    "verdict": "El 3,11% no se aplica a todo el saldo: depende de cuánto superes tu umbral de ahorro y puede cambiar.",
+    "verdict": "No se aplica un 3,58% a todo el saldo de cada cliente durante todo el año. Comprueba el umbral personal.",
     "deadline": null,
     "top": true,
     "sinCondicion": true,
     "montoMin": 0,
-    "montoMax": 999999999,
+    "montoMax": 100000,
     "plazos": [
       "disponible",
       "corto",
@@ -3067,46 +3111,63 @@ const DATA =[
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
-    "url": "https://www.bunq.com/es/easy-savings"
+    "url": "https://www.bunq.com/es-es/personal/features/savings-accounts",
+    "actualizado": "25/12/2026"
   },
   {
     "cat": "deposito",
     "tipo": "tradicional",
     "entidad": "Banco Finantia",
-    "producto": "Depósito no cancelable 36 meses",
-    "rate": 3.1,
+    "producto": "Depósito no cancelable 36 meses (nuevas aportaciones)",
+    "rate": 3.35,
     "rateLabel": "TAE 36 meses",
-    "desc": "La oferta consultada indicaba vigencia hasta el 22/11/2026. Se marca como vencida hasta que el banco publique una nueva fecha; no contratar basándose en esta ficha sin comprobar la oferta actual.",
-    "cap": "Mínimo 50.000€",
+    "desc": "Finantia ofrece 3,35% TAE a 36 meses (3,4635% TIN). Importe 50.000–500.000 €; pago al vencimiento. Para nuevas aportaciones. No se permite cancelación anticipada. La web indica vigencia hasta el 27 de diciembre.",
+    "cap": "50.000–500.000 €",
     "condiciones": [
+      [
+        "TAE/TIN",
+        "3,35% / 3,4635%"
+      ],
       [
         "Plazo",
         "36 meses"
       ],
       [
-        "Mínimo",
-        "50.000€"
+        "Importe",
+        "50.000–500.000 €"
+      ],
+      [
+        "Aportaciones",
+        "Nuevas aportaciones"
+      ],
+      [
+        "Pago",
+        "Vencimiento"
       ],
       [
         "Cancelación",
-        "No permitida"
+        "No se permite cancelación anticipada."
+      ],
+      [
+        "Garantía",
+        "FGD de Portugal hasta 100.000 € por titular y entidad"
       ]
     ],
-    "verdict": "Oferta promocional vencida el 22/11/2026; confirmar una nueva vigencia y condiciones antes de contratar.",
-    "deadline": "Vencido 22/11/2026; nueva vigencia por confirmar",
+    "verdict": "La garantía se limita a 100.000 € en el conjunto de la entidad. No se permite cancelación anticipada.",
+    "deadline": "Hasta 27/12/2026",
     "top": false,
-    "sinCondicion": true,
+    "sinCondicion": false,
     "montoMin": 50000,
-    "montoMax": 999999999,
+    "montoMax": 500000,
     "plazos": [
       "largo"
     ],
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 2,
-    "url": "https://www.finantia.es/es/banca-personal/depositos-a-plazo/",
-    "actualizado": "27/11/2026",
-    "status": "pending"
+    "url": "https://www.finantia.es/banca-personal/depositos-a-plazo-en-eur/",
+    "actualizado": "25/12/2026",
+    "status": "active"
   },
   {
     "cat": "deposito",
@@ -3493,20 +3554,28 @@ const DATA =[
     "producto": "Depósito Naranja 24 meses",
     "rate": 2.6,
     "rateLabel": "TAE >100k€",
-    "desc": "Tramos por importe: 2,00% (<50k€), 2,15% (50-100k€) y 2,30% (>100k€) a 12 meses; 2,00% y 2,25% a 6 meses (>50k€); 2,15% (<50k€), 2,35% (50-100k€) y 2,60% (>100k€) a 24 meses.",
-    "cap": "Tipo sube con el importe",
+    "desc": "Depósito Naranja a 24 meses: 2,25% TAE hasta 50.000 €, 2,35% TAE para 50.001–100.000 € y 2,60% para 100.001–1.000.000 €. Liquidación al vencimiento; si se cancela totalmente antes, no devenga intereses.",
+    "cap": "Hasta 1.000.000 €; según tramos",
     "condiciones": [
       [
         "Plazo",
         "24 meses"
       ],
       [
-        "<50k€",
-        "2,15%"
+        "≤50.000 €",
+        "2,25%"
       ],
       [
-        ">100k€",
-        "2,30%"
+        "50.001–100.000 €",
+        "2,35%"
+      ],
+      [
+        "100.001–1.000.000 €",
+        "2,60%"
+      ],
+      [
+        "Cancelación total anticipada",
+        "Sin intereses"
       ]
     ],
     "verdict": "El tipo escalonado por importe es poco habitual — cuanto más dinero metas, mejor tipo consigues, al revés de lo que pasa con los topes de muchas cuentas remuneradas.",
@@ -3514,7 +3583,7 @@ const DATA =[
     "top": false,
     "sinCondicion": true,
     "montoMin": 0,
-    "montoMax": 999999999,
+    "montoMax": 1000000,
     "plazos": [
       "largo"
     ],
@@ -3522,7 +3591,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.ing.es/depositos-naranja",
-    "actualizado": "30/10/2026"
+    "actualizado": "25/12/2026"
   },
   {
     "cat": "deposito",
@@ -4172,7 +4241,7 @@ const DATA =[
     "producto": "Depósito Respira 6 meses",
     "rate": 3.25,
     "rateLabel": "TAE 6 meses",
-    "desc": "Depósito para nuevos clientes: 3,25% TAE durante 6 meses, de 10.000€ a 30.000€. Oferta oficial vigente hasta el 30/11/2026. Para cobrar el 3,25%, hay que cumplir una condición elegible en el mes anterior al vencimiento; si no, se aplica el 1% TAE. La cancelación total anticipada remunera al 0%.",
+    "desc": "Depósito Respira de Arquia, exclusivo para nuevos clientes: 3,25% TAE (3,224% TIN) a 6 meses si se cumple al vencimiento una de las vinculaciones elegibles; si no, 1% TAE. 10.000–30.000 €. Vigente hasta el 31/12/2026. Permite cancelar solo la totalidad, con 0% de remuneración.",
     "cap": "10.000€–30.000€",
     "condiciones": [
       [
@@ -4205,11 +4274,11 @@ const DATA =[
       ],
       [
         "Vigencia",
-        "Hasta 30/11/2026"
+        "Hasta 31/12/2026"
       ]
     ],
-    "verdict": "La última campaña anunciada terminó el 30/11/2026. No hemos verificado una prórroga ni un tipo actual.",
-    "deadline": "Campaña anterior hasta 30/11/2026; sin nueva vigencia confirmada",
+    "verdict": "La oferta requiere cumplir una condición de vinculación en el mes anterior a vencer. Se renueva automáticamente al tipo que corresponda.",
+    "deadline": "Alta hasta 31/12/2026",
     "top": false,
     "sinCondicion": false,
     "montoMin": 10000,
@@ -4221,8 +4290,8 @@ const DATA =[
     "extranjero": false,
     "dificultad": 2,
     "url": "https://www.arquia.com/particulares/depositos/deposito-respira",
-    "actualizado": "08/11/2026",
-    "status": "pending"
+    "actualizado": "25/12/2026",
+    "status": "active"
   },
   {
     "cat": "deposito",
@@ -5364,34 +5433,46 @@ const DATA =[
     "tipo": "tradicional",
     "entidad": "Banco Finantia",
     "producto": "Depósito no cancelable 12 meses",
-    "rate": 3.2,
+    "rate": 3.15,
     "rateLabel": "TAE 12 meses",
-    "desc": "La oferta consultada indicaba vigencia hasta el 22/11/2026. Se marca como vencida hasta que el banco publique una nueva fecha; no contratar basándose en esta ficha sin comprobar la oferta actual.",
-    "cap": "Mínimo 50.000€",
+    "desc": "Finantia ofrece 3,15% TAE a 12 meses (3,15% TIN). Importe 50.000–500.000 €; pago al vencimiento. No se permite cancelación anticipada. La web indica vigencia hasta el 27 de diciembre.",
+    "cap": "50.000–500.000 €",
     "condiciones": [
       [
-        "TAE",
-        "Por confirmar en el banco"
+        "TAE/TIN",
+        "3,15% / 3,15%"
       ],
       [
         "Plazo",
         "12 meses"
       ],
       [
-        "Mínimo",
-        "50.000€"
+        "Importe",
+        "50.000–500.000 €"
       ],
       [
-        "Liquidez",
-        "No cancelable"
+        "Aportaciones",
+        "Condiciones ordinarias"
+      ],
+      [
+        "Pago",
+        "Vencimiento"
+      ],
+      [
+        "Cancelación",
+        "No se permite cancelación anticipada."
+      ],
+      [
+        "Garantía",
+        "FGD de Portugal hasta 100.000 € por titular y entidad"
       ]
     ],
-    "verdict": "Oferta promocional vencida el 22/11/2026; confirmar una nueva vigencia y condiciones antes de contratar.",
-    "deadline": "Vencido 22/11/2026; nueva vigencia por confirmar",
+    "verdict": "La garantía se limita a 100.000 € en el conjunto de la entidad. No se permite cancelación anticipada.",
+    "deadline": "Hasta 27/12/2026",
     "top": false,
     "sinCondicion": true,
     "montoMin": 50000,
-    "montoMax": 999999999,
+    "montoMax": 500000,
     "plazos": [
       "medio",
       "largo"
@@ -5399,43 +5480,55 @@ const DATA =[
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
-    "url": "https://www.finantia.es/es/banca-personal/depositos-a-plazo/",
-    "actualizado": "27/11/2026",
-    "status": "pending"
+    "url": "https://www.finantia.es/banca-personal/depositos-a-plazo-en-eur/",
+    "actualizado": "25/12/2026",
+    "status": "active"
   },
   {
     "cat": "deposito",
     "tipo": "tradicional",
     "entidad": "Banco Finantia",
     "producto": "Depósito no cancelable 18 meses",
-    "rate": 3.2,
+    "rate": 3.15,
     "rateLabel": "TAE 18 meses",
-    "desc": "La oferta consultada indicaba vigencia hasta el 22/11/2026. Se marca como vencida hasta que el banco publique una nueva fecha; no contratar basándose en esta ficha sin comprobar la oferta actual.",
-    "cap": "Mínimo 50.000€",
+    "desc": "Finantia ofrece 3,15% TAE a 18 meses (3,1747% TIN). Importe 50.000–500.000 €; pago al vencimiento. No se permite cancelación anticipada. La web indica vigencia hasta el 27 de diciembre.",
+    "cap": "50.000–500.000 €",
     "condiciones": [
       [
-        "TAE",
-        "Por confirmar en el banco"
+        "TAE/TIN",
+        "3,15% / 3,1747%"
       ],
       [
         "Plazo",
         "18 meses"
       ],
       [
-        "Mínimo",
-        "50.000€"
+        "Importe",
+        "50.000–500.000 €"
       ],
       [
-        "Liquidez",
-        "No cancelable"
+        "Aportaciones",
+        "Condiciones ordinarias"
+      ],
+      [
+        "Pago",
+        "Vencimiento"
+      ],
+      [
+        "Cancelación",
+        "No se permite cancelación anticipada."
+      ],
+      [
+        "Garantía",
+        "FGD de Portugal hasta 100.000 € por titular y entidad"
       ]
     ],
-    "verdict": "Oferta promocional vencida el 22/11/2026; confirmar una nueva vigencia y condiciones antes de contratar.",
-    "deadline": "Vencido 22/11/2026; nueva vigencia por confirmar",
+    "verdict": "La garantía se limita a 100.000 € en el conjunto de la entidad. No se permite cancelación anticipada.",
+    "deadline": "Hasta 27/12/2026",
     "top": false,
     "sinCondicion": true,
     "montoMin": 50000,
-    "montoMax": 999999999,
+    "montoMax": 500000,
     "plazos": [
       "medio",
       "largo"
@@ -5443,43 +5536,55 @@ const DATA =[
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
-    "url": "https://www.finantia.es/es/banca-personal/depositos-a-plazo/",
-    "actualizado": "27/11/2026",
-    "status": "pending"
+    "url": "https://www.finantia.es/banca-personal/depositos-a-plazo-en-eur/",
+    "actualizado": "25/12/2026",
+    "status": "active"
   },
   {
     "cat": "deposito",
     "tipo": "tradicional",
     "entidad": "Banco Finantia",
     "producto": "Depósito no cancelable 24 meses",
-    "rate": 3.15,
+    "rate": 3.2,
     "rateLabel": "TAE 24 meses",
-    "desc": "La oferta consultada indicaba vigencia hasta el 22/11/2026. Se marca como vencida hasta que el banco publique una nueva fecha; no contratar basándose en esta ficha sin comprobar la oferta actual.",
-    "cap": "Mínimo 50.000€",
+    "desc": "Finantia ofrece 3,20% TAE a 24 meses (3,2512% TIN). Importe 50.000–500.000 €; pago al vencimiento. No se permite cancelación anticipada. La web indica vigencia hasta el 27 de diciembre.",
+    "cap": "50.000–500.000 €",
     "condiciones": [
       [
-        "TAE",
-        "Por confirmar en el banco"
+        "TAE/TIN",
+        "3,20% / 3,2512%"
       ],
       [
         "Plazo",
         "24 meses"
       ],
       [
-        "Mínimo",
-        "50.000€"
+        "Importe",
+        "50.000–500.000 €"
       ],
       [
-        "Liquidez",
-        "No cancelable"
+        "Aportaciones",
+        "Condiciones ordinarias"
+      ],
+      [
+        "Pago",
+        "Vencimiento"
+      ],
+      [
+        "Cancelación",
+        "No se permite cancelación anticipada."
+      ],
+      [
+        "Garantía",
+        "FGD de Portugal hasta 100.000 € por titular y entidad"
       ]
     ],
-    "verdict": "Oferta promocional vencida el 22/11/2026; confirmar una nueva vigencia y condiciones antes de contratar.",
-    "deadline": "Vencido 22/11/2026; nueva vigencia por confirmar",
+    "verdict": "La garantía se limita a 100.000 € en el conjunto de la entidad. No se permite cancelación anticipada.",
+    "deadline": "Hasta 27/12/2026",
     "top": false,
     "sinCondicion": true,
     "montoMin": 50000,
-    "montoMax": 999999999,
+    "montoMax": 500000,
     "plazos": [
       "medio",
       "largo"
@@ -5487,43 +5592,55 @@ const DATA =[
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
-    "url": "https://www.finantia.es/es/banca-personal/depositos-a-plazo/",
-    "actualizado": "27/11/2026",
-    "status": "pending"
+    "url": "https://www.finantia.es/banca-personal/depositos-a-plazo-en-eur/",
+    "actualizado": "25/12/2026",
+    "status": "active"
   },
   {
     "cat": "deposito",
     "tipo": "tradicional",
     "entidad": "Banco Finantia",
     "producto": "Depósito cancelable 12 meses",
-    "rate": 2.95,
+    "rate": 2.9,
     "rateLabel": "TAE 12 meses",
-    "desc": "La oferta consultada indicaba vigencia hasta el 22/11/2026. Se marca como vencida hasta que el banco publique una nueva fecha; no contratar basándose en esta ficha sin comprobar la oferta actual.",
-    "cap": "Mínimo 50.000€",
+    "desc": "Finantia ofrece 2,90% TAE a 12 meses (2,9% TIN). Importe 50.000–500.000 €; pago al vencimiento. La entidad puede aceptar una cancelación solicitada; se pierde el 100% de los intereses devengados. La web indica vigencia hasta el 27 de diciembre.",
+    "cap": "50.000–500.000 €",
     "condiciones": [
       [
-        "TAE",
-        "Por confirmar en el banco"
+        "TAE/TIN",
+        "2,90% / 2,9%"
       ],
       [
         "Plazo",
         "12 meses"
       ],
       [
-        "Mínimo",
-        "50.000€"
+        "Importe",
+        "50.000–500.000 €"
       ],
       [
-        "Liquidez",
-        "Cancelable según ficha"
+        "Aportaciones",
+        "Condiciones ordinarias"
+      ],
+      [
+        "Pago",
+        "Vencimiento"
+      ],
+      [
+        "Cancelación",
+        "La entidad puede aceptar una cancelación solicitada; se pierde el 100% de los intereses devengados."
+      ],
+      [
+        "Garantía",
+        "FGD de Portugal hasta 100.000 € por titular y entidad"
       ]
     ],
-    "verdict": "Oferta promocional vencida el 22/11/2026; confirmar una nueva vigencia y condiciones antes de contratar.",
-    "deadline": "Vencido 22/11/2026; nueva vigencia por confirmar",
+    "verdict": "La garantía se limita a 100.000 € en el conjunto de la entidad. La entidad puede aceptar una cancelación solicitada; se pierde el 100% de los intereses devengados.",
+    "deadline": "Hasta 27/12/2026",
     "top": false,
     "sinCondicion": true,
     "montoMin": 50000,
-    "montoMax": 999999999,
+    "montoMax": 500000,
     "plazos": [
       "medio",
       "largo"
@@ -5531,43 +5648,55 @@ const DATA =[
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
-    "url": "https://www.finantia.es/es/banca-personal/depositos-a-plazo/",
-    "actualizado": "27/11/2026",
-    "status": "pending"
+    "url": "https://www.finantia.es/banca-personal/depositos-a-plazo-en-eur/",
+    "actualizado": "25/12/2026",
+    "status": "active"
   },
   {
     "cat": "deposito",
     "tipo": "tradicional",
     "entidad": "Banco Finantia",
     "producto": "Depósito cancelable 18 meses",
-    "rate": 2.95,
+    "rate": 2.9,
     "rateLabel": "TAE 18 meses",
-    "desc": "La oferta consultada indicaba vigencia hasta el 22/11/2026. Se marca como vencida hasta que el banco publique una nueva fecha; no contratar basándose en esta ficha sin comprobar la oferta actual.",
-    "cap": "Mínimo 50.000€",
+    "desc": "Finantia ofrece 2,90% TAE a 18 meses (2,9209% TIN). Importe 50.000–500.000 €; pago al vencimiento. La entidad puede aceptar una cancelación solicitada; se pierde el 100% de los intereses devengados. La web indica vigencia hasta el 27 de diciembre.",
+    "cap": "50.000–500.000 €",
     "condiciones": [
       [
-        "TAE",
-        "Por confirmar en el banco"
+        "TAE/TIN",
+        "2,90% / 2,9209%"
       ],
       [
         "Plazo",
         "18 meses"
       ],
       [
-        "Mínimo",
-        "50.000€"
+        "Importe",
+        "50.000–500.000 €"
       ],
       [
-        "Liquidez",
-        "Cancelable según ficha"
+        "Aportaciones",
+        "Condiciones ordinarias"
+      ],
+      [
+        "Pago",
+        "Vencimiento"
+      ],
+      [
+        "Cancelación",
+        "La entidad puede aceptar una cancelación solicitada; se pierde el 100% de los intereses devengados."
+      ],
+      [
+        "Garantía",
+        "FGD de Portugal hasta 100.000 € por titular y entidad"
       ]
     ],
-    "verdict": "Oferta promocional vencida el 22/11/2026; confirmar una nueva vigencia y condiciones antes de contratar.",
-    "deadline": "Vencido 22/11/2026; nueva vigencia por confirmar",
+    "verdict": "La garantía se limita a 100.000 € en el conjunto de la entidad. La entidad puede aceptar una cancelación solicitada; se pierde el 100% de los intereses devengados.",
+    "deadline": "Hasta 27/12/2026",
     "top": false,
     "sinCondicion": true,
     "montoMin": 50000,
-    "montoMax": 999999999,
+    "montoMax": 500000,
     "plazos": [
       "medio",
       "largo"
@@ -5575,43 +5704,55 @@ const DATA =[
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
-    "url": "https://www.finantia.es/es/banca-personal/depositos-a-plazo/",
-    "actualizado": "27/11/2026",
-    "status": "pending"
+    "url": "https://www.finantia.es/banca-personal/depositos-a-plazo-en-eur/",
+    "actualizado": "25/12/2026",
+    "status": "active"
   },
   {
     "cat": "deposito",
     "tipo": "tradicional",
     "entidad": "Banco Finantia",
     "producto": "Depósito cancelable 24 meses",
-    "rate": 2.9,
+    "rate": 3.05,
     "rateLabel": "TAE 24 meses",
-    "desc": "La oferta consultada indicaba vigencia hasta el 22/11/2026. Se marca como vencida hasta que el banco publique una nueva fecha; no contratar basándose en esta ficha sin comprobar la oferta actual.",
-    "cap": "Mínimo 50.000€",
+    "desc": "Finantia ofrece 3,05% TAE a 24 meses (3,0965% TIN). Importe 50.000–500.000 €; pago al vencimiento. La entidad puede aceptar una cancelación solicitada; se pierde el 100% de los intereses devengados. La web indica vigencia hasta el 27 de diciembre.",
+    "cap": "50.000–500.000 €",
     "condiciones": [
       [
-        "TAE",
-        "Por confirmar en el banco"
+        "TAE/TIN",
+        "3,05% / 3,0965%"
       ],
       [
         "Plazo",
         "24 meses"
       ],
       [
-        "Mínimo",
-        "50.000€"
+        "Importe",
+        "50.000–500.000 €"
       ],
       [
-        "Liquidez",
-        "Cancelable según ficha"
+        "Aportaciones",
+        "Condiciones ordinarias"
+      ],
+      [
+        "Pago",
+        "Vencimiento"
+      ],
+      [
+        "Cancelación",
+        "La entidad puede aceptar una cancelación solicitada; se pierde el 100% de los intereses devengados."
+      ],
+      [
+        "Garantía",
+        "FGD de Portugal hasta 100.000 € por titular y entidad"
       ]
     ],
-    "verdict": "Oferta promocional vencida el 22/11/2026; confirmar una nueva vigencia y condiciones antes de contratar.",
-    "deadline": "Vencido 22/11/2026; nueva vigencia por confirmar",
+    "verdict": "La garantía se limita a 100.000 € en el conjunto de la entidad. La entidad puede aceptar una cancelación solicitada; se pierde el 100% de los intereses devengados.",
+    "deadline": "Hasta 27/12/2026",
     "top": false,
     "sinCondicion": true,
     "montoMin": 50000,
-    "montoMax": 999999999,
+    "montoMax": 500000,
     "plazos": [
       "medio",
       "largo"
@@ -5619,43 +5760,55 @@ const DATA =[
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
-    "url": "https://www.finantia.es/es/banca-personal/depositos-a-plazo/",
-    "actualizado": "27/11/2026",
-    "status": "pending"
+    "url": "https://www.finantia.es/banca-personal/depositos-a-plazo-en-eur/",
+    "actualizado": "25/12/2026",
+    "status": "active"
   },
   {
     "cat": "deposito",
     "tipo": "tradicional",
     "entidad": "Banco Finantia",
     "producto": "Depósito cancelable 36 meses",
-    "rate": 2.9,
+    "rate": 3.2,
     "rateLabel": "TAE 36 meses",
-    "desc": "La oferta consultada indicaba vigencia hasta el 22/11/2026. Se marca como vencida hasta que el banco publique una nueva fecha; no contratar basándose en esta ficha sin comprobar la oferta actual.",
-    "cap": "Mínimo 50.000€",
+    "desc": "Finantia ofrece 3,20% TAE a 36 meses (3,3035% TIN). Importe 50.000–500.000 €; pago al vencimiento. La entidad puede aceptar una cancelación solicitada; se pierde el 100% de los intereses devengados. La web indica vigencia hasta el 27 de diciembre.",
+    "cap": "50.000–500.000 €",
     "condiciones": [
       [
-        "TAE",
-        "Por confirmar en el banco"
+        "TAE/TIN",
+        "3,20% / 3,3035%"
       ],
       [
         "Plazo",
         "36 meses"
       ],
       [
-        "Mínimo",
-        "50.000€"
+        "Importe",
+        "50.000–500.000 €"
       ],
       [
-        "Liquidez",
-        "Cancelable según ficha"
+        "Aportaciones",
+        "Condiciones ordinarias"
+      ],
+      [
+        "Pago",
+        "Vencimiento"
+      ],
+      [
+        "Cancelación",
+        "La entidad puede aceptar una cancelación solicitada; se pierde el 100% de los intereses devengados."
+      ],
+      [
+        "Garantía",
+        "FGD de Portugal hasta 100.000 € por titular y entidad"
       ]
     ],
-    "verdict": "Oferta promocional vencida el 22/11/2026; confirmar una nueva vigencia y condiciones antes de contratar.",
-    "deadline": "Vencido 22/11/2026; nueva vigencia por confirmar",
+    "verdict": "La garantía se limita a 100.000 € en el conjunto de la entidad. La entidad puede aceptar una cancelación solicitada; se pierde el 100% de los intereses devengados.",
+    "deadline": "Hasta 27/12/2026",
     "top": false,
     "sinCondicion": true,
     "montoMin": 50000,
-    "montoMax": 999999999,
+    "montoMax": 500000,
     "plazos": [
       "corto",
       "medio"
@@ -5663,9 +5816,9 @@ const DATA =[
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
-    "url": "https://www.finantia.es/es/banca-personal/depositos-a-plazo/",
-    "actualizado": "27/11/2026",
-    "status": "pending"
+    "url": "https://www.finantia.es/banca-personal/depositos-a-plazo-en-eur/",
+    "actualizado": "25/12/2026",
+    "status": "active"
   },
   {
     "cat": "deposito",
@@ -6824,37 +6977,45 @@ const DATA =[
     "cat": "deposito",
     "tipo": "tradicional",
     "entidad": "Arquia",
-    "producto": "Depósito nuevos clientes 18 meses",
+    "producto": "Depósito 18 meses (dinero nuevo)",
     "rate": 2.5,
     "rateLabel": "TAE 18 meses; dinero nuevo",
-    "desc": "Depósito a 18 meses al 2,50% TAE para dinero nuevo, desde 10.000€ y hasta 200.000€, según la documentación recibida.",
+    "desc": "Arquia ofrece 2,50% TAE (2,424% TIN) durante 18 meses para dinero nuevo, de 10.000 a 200.000 €. Interés adelantado; sin renovación automática. Contratación hasta 31/12/2026.",
     "cap": "10.000€–200.000€",
     "condiciones": [
+      [
+        "TAE/TIN",
+        "2,50% / 2,424%"
+      ],
       [
         "Plazo",
         "18 meses"
       ],
       [
-        "TAE",
-        "2,50%"
-      ],
-      [
         "Importe",
-        "10.000€–200.000€"
+        "10.000–200.000 €"
       ],
       [
         "Dinero nuevo",
         "Sí"
+      ],
+      [
+        "Liquidación",
+        "Anticipada"
+      ],
+      [
+        "Vigencia",
+        "Hasta 31/12/2026"
       ]
     ],
-    "verdict": "Oferta distinta del depósito a 6 meses condicionado; revisa el requisito de dinero nuevo.",
-    "deadline": null,
+    "verdict": "Confirma las condiciones de disposición anticipada en la contratación.",
+    "deadline": "Alta hasta 31/12/2026",
     "url": "https://www.arquia.com/particulares/depositos/",
-    "actualizado": "30/10/2026",
+    "actualizado": "25/12/2026",
     "top": false,
     "sinCondicion": true,
-    "montoMin": 10000200000,
-    "montoMax": 999999999,
+    "montoMin": 10000,
+    "montoMax": 200000,
     "plazos": [
       "corto",
       "medio",
@@ -6916,7 +7077,7 @@ const DATA =[
     "producto": "Depósito Naranja 6 meses (50.000€–100.000€)",
     "rate": 2,
     "rateLabel": "TAE a 6 meses",
-    "desc": "Depósito a 6 meses: 2,00% TAE para importes de 50.000€ a 100.000€ y 2,15% por encima de 100.000€, según la documentación recibida. No se indica el tramo inferior a 50.000€.",
+    "desc": "ING confirma a 6 meses 2,00% TAE para 50.001–100.000 € y 2,15% desde 100.001 hasta 1.000.000 €. Intereses a vencimiento; cancelación total anticipada sin intereses.",
     "cap": "Desde 50.000€ según tramos indicados",
     "condiciones": [
       [
@@ -6935,11 +7096,11 @@ const DATA =[
     "verdict": "Confirma en el simulador de ING el tramo aplicable a tu importe.",
     "deadline": null,
     "url": "https://www.ing.es/depositos-naranja/",
-    "actualizado": "30/10/2026",
+    "actualizado": "25/12/2026",
     "top": false,
     "sinCondicion": true,
     "montoMin": 50000,
-    "montoMax": 999999999,
+    "montoMax": 1000000,
     "plazos": [
       "corto",
       "medio",
@@ -6954,36 +7115,40 @@ const DATA =[
     "tipo": "tradicional",
     "entidad": "ING",
     "producto": "Depósito Naranja 12 meses",
-    "rate": 2,
+    "rate": 2.2,
     "rateLabel": "TAE <50.000€",
-    "desc": "A 12 meses: 2,00% TAE para importes inferiores a 50.000€, 2,15% entre 50.000€ y 100.000€ y 2,30% por encima de 100.000€, según la documentación recibida.",
-    "cap": "Según importe",
+    "desc": "ING anuncia a 12 meses 2,20% TAE hasta 50.000 €, 2,30% para 50.001–100.000 € y 2,50% para 100.001–1.000.000 €. Intereses al vencimiento; cancelación total anticipada sin intereses; no admite parcial.",
+    "cap": "Hasta 1.000.000 €; según tramos",
     "condiciones": [
       [
         "Plazo",
         "12 meses"
       ],
       [
-        "<50.000€",
-        "2,00%"
+        "≤50.000 €",
+        "2,20% TAE"
       ],
       [
-        "50.000€–100.000€",
-        "2,15%"
+        "50.001–100.000 €",
+        "2,30% TAE"
       ],
       [
-        ">100.000€",
-        "2,30%"
+        "100.001–1.000.000 €",
+        "2,50% TAE"
+      ],
+      [
+        "Cancelación total anticipada",
+        "Sin intereses"
       ]
     ],
-    "verdict": "La tasa depende del saldo; no extrapoles el tipo superior a todos los importes.",
+    "verdict": "Confirma el tramo del importe a contratar; el FGD tiene un límite de 100.000 € por titular y entidad.",
     "deadline": null,
     "url": "https://www.ing.es/depositos-naranja/",
-    "actualizado": "30/10/2026",
+    "actualizado": "25/12/2026",
     "top": false,
     "sinCondicion": true,
     "montoMin": 0,
-    "montoMax": 999999999,
+    "montoMax": 1000000,
     "plazos": [
       "corto",
       "medio",
@@ -7000,7 +7165,7 @@ const DATA =[
     "producto": "Depósito Naranja 24 meses (<50.000€)",
     "rate": 2.25,
     "rateLabel": "TAE 24 meses",
-    "desc": "A 24 meses: 2,25% TAE para importes inferiores a 50.000€, 2,35% entre 50.000€ y 100.000€ y 2,60% por encima de 100.000€, según la documentación recibida.",
+    "desc": "ING confirma a 24 meses 2,25% TAE hasta 50.000 €, 2,35% para 50.001–100.000 € y 2,60% desde 100.001 hasta 1.000.000 €. Intereses al vencimiento; cancelación total anticipada sin intereses.",
     "cap": "Según importe",
     "condiciones": [
       [
@@ -7023,11 +7188,11 @@ const DATA =[
     "verdict": "El 2,60% solo se aplica al tramo de saldo superior indicado.",
     "deadline": null,
     "url": "https://www.ing.es/depositos-naranja/",
-    "actualizado": "30/10/2026",
+    "actualizado": "25/12/2026",
     "top": false,
     "sinCondicion": true,
     "montoMin": 0,
-    "montoMax": 999999999,
+    "montoMax": 1000000,
     "plazos": [
       "corto",
       "medio",
@@ -7745,6 +7910,501 @@ const DATA =[
     "url": "https://www.raisin.com/es-es/bancos/sme-bank/",
     "guideUrl": "/deposito-sme-bank-raisin.html",
     "actualizado": "24/12/2026"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "entidad": "Banco Finantia",
+    "producto": "Depósito no cancelable 6 meses (nuevas aportaciones)",
+    "rate": 3.3,
+    "rateLabel": "TAE 6 meses",
+    "desc": "Tipo promocional de 3,30% TAE, 3,2732% TIN, a 6 meses. Dinero nuevo de 50.000–500.000 €, intereses a vencimiento y sin cancelación anticipada. Vigente hasta el 27/12.",
+    "cap": "50.000–500.000 €",
+    "condiciones": [
+      [
+        "TAE/TIN",
+        "3,30% / 3,2732%"
+      ],
+      [
+        "Plazo",
+        "6 meses"
+      ],
+      [
+        "Importe",
+        "50.000–500.000 €"
+      ],
+      [
+        "Aportaciones",
+        "Nuevas aportaciones"
+      ],
+      [
+        "Pago",
+        "Vencimiento"
+      ],
+      [
+        "Cancelación",
+        "No"
+      ],
+      [
+        "Garantía",
+        "FGD de Portugal hasta 100.000 € por titular y entidad"
+      ]
+    ],
+    "verdict": "La garantía se limita a 100.000 € en el conjunto de la entidad. No se permite cancelación anticipada.",
+    "deadline": "Hasta 27/12/2026",
+    "top": false,
+    "sinCondicion": false,
+    "montoMin": 50000,
+    "montoMax": 500000,
+    "plazos": [
+      "corto"
+    ],
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 2,
+    "url": "https://www.finantia.es/banca-personal/depositos-a-plazo-en-eur/",
+    "actualizado": "25/12/2026",
+    "status": "active"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "entidad": "Banco Finantia",
+    "producto": "Depósito no cancelable 12 meses (nuevas aportaciones)",
+    "rate": 3.3,
+    "rateLabel": "TAE 12 meses",
+    "desc": "Tipo promocional de 3,30% TAE, 3,3% TIN, a 12 meses. Dinero nuevo de 50.000–500.000 €, intereses a vencimiento y sin cancelación anticipada. Vigente hasta el 27/12.",
+    "cap": "50.000–500.000 €",
+    "condiciones": [
+      [
+        "TAE/TIN",
+        "3,30% / 3,3%"
+      ],
+      [
+        "Plazo",
+        "12 meses"
+      ],
+      [
+        "Importe",
+        "50.000–500.000 €"
+      ],
+      [
+        "Aportaciones",
+        "Nuevas aportaciones"
+      ],
+      [
+        "Pago",
+        "Vencimiento"
+      ],
+      [
+        "Cancelación",
+        "No"
+      ],
+      [
+        "Garantía",
+        "FGD de Portugal hasta 100.000 € por titular y entidad"
+      ]
+    ],
+    "verdict": "La garantía se limita a 100.000 € en el conjunto de la entidad. No se permite cancelación anticipada.",
+    "deadline": "Hasta 27/12/2026",
+    "top": false,
+    "sinCondicion": false,
+    "montoMin": 50000,
+    "montoMax": 500000,
+    "plazos": [
+      "medio"
+    ],
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 2,
+    "url": "https://www.finantia.es/banca-personal/depositos-a-plazo-en-eur/",
+    "actualizado": "25/12/2026",
+    "status": "active"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "entidad": "Banco Finantia",
+    "producto": "Depósito no cancelable 18 meses (nuevas aportaciones)",
+    "rate": 3.3,
+    "rateLabel": "TAE 18 meses",
+    "desc": "Tipo promocional de 3,30% TAE, 3,3271% TIN, a 18 meses. Dinero nuevo de 50.000–500.000 €, intereses a vencimiento y sin cancelación anticipada. Vigente hasta el 27/12.",
+    "cap": "50.000–500.000 €",
+    "condiciones": [
+      [
+        "TAE/TIN",
+        "3,30% / 3,3271%"
+      ],
+      [
+        "Plazo",
+        "18 meses"
+      ],
+      [
+        "Importe",
+        "50.000–500.000 €"
+      ],
+      [
+        "Aportaciones",
+        "Nuevas aportaciones"
+      ],
+      [
+        "Pago",
+        "Vencimiento"
+      ],
+      [
+        "Cancelación",
+        "No"
+      ],
+      [
+        "Garantía",
+        "FGD de Portugal hasta 100.000 € por titular y entidad"
+      ]
+    ],
+    "verdict": "La garantía se limita a 100.000 € en el conjunto de la entidad. No se permite cancelación anticipada.",
+    "deadline": "Hasta 27/12/2026",
+    "top": false,
+    "sinCondicion": false,
+    "montoMin": 50000,
+    "montoMax": 500000,
+    "plazos": [
+      "medio"
+    ],
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 2,
+    "url": "https://www.finantia.es/banca-personal/depositos-a-plazo-en-eur/",
+    "actualizado": "25/12/2026",
+    "status": "active"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "entidad": "Banco Finantia",
+    "producto": "Depósito no cancelable 24 meses (nuevas aportaciones)",
+    "rate": 3.35,
+    "rateLabel": "TAE 24 meses",
+    "desc": "Tipo promocional de 3,35% TAE, 3,4061% TIN, a 24 meses. Dinero nuevo de 50.000–500.000 €, intereses a vencimiento y sin cancelación anticipada. Vigente hasta el 27/12.",
+    "cap": "50.000–500.000 €",
+    "condiciones": [
+      [
+        "TAE/TIN",
+        "3,35% / 3,4061%"
+      ],
+      [
+        "Plazo",
+        "24 meses"
+      ],
+      [
+        "Importe",
+        "50.000–500.000 €"
+      ],
+      [
+        "Aportaciones",
+        "Nuevas aportaciones"
+      ],
+      [
+        "Pago",
+        "Vencimiento"
+      ],
+      [
+        "Cancelación",
+        "No"
+      ],
+      [
+        "Garantía",
+        "FGD de Portugal hasta 100.000 € por titular y entidad"
+      ]
+    ],
+    "verdict": "La garantía se limita a 100.000 € en el conjunto de la entidad. No se permite cancelación anticipada.",
+    "deadline": "Hasta 27/12/2026",
+    "top": false,
+    "sinCondicion": false,
+    "montoMin": 50000,
+    "montoMax": 500000,
+    "plazos": [
+      "largo"
+    ],
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 2,
+    "url": "https://www.finantia.es/banca-personal/depositos-a-plazo-en-eur/",
+    "actualizado": "25/12/2026",
+    "status": "active"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "entidad": "Fjord Bank",
+    "producto": "Depósito a 12 meses (vía Raisin)",
+    "rate": 3.8,
+    "rateLabel": "TAE 12 meses",
+    "desc": "Fjord Bank ofrece mediante Raisin España un depósito en euros de 12 meses al 3,80% TAE. Desde 1.000 € hasta 95.000 €, intereses al vencimiento, sin cancelación anticipada. Comprueba la tasa al formalizar.",
+    "cap": "1.000–95.000 €",
+    "condiciones": [
+      [
+        "TAE vigente",
+        "3,80%"
+      ],
+      [
+        "Plazo",
+        "12 meses"
+      ],
+      [
+        "Importe",
+        "1.000–95.000 €"
+      ],
+      [
+        "Pago",
+        "Vencimiento"
+      ],
+      [
+        "Cancelación",
+        "No"
+      ],
+      [
+        "Garantía",
+        "FGD de Lituania hasta 100.000 € por depositante y banco"
+      ],
+      [
+        "Fiscalidad",
+        "Retención en origen (consulte reducción y declaración en España)"
+      ]
+    ],
+    "verdict": "La entidad depositaria es Fjord Bank; la contratación se realiza en Raisin. Sin liquidez anticipada.",
+    "deadline": null,
+    "top": true,
+    "sinCondicion": true,
+    "montoMin": 1000,
+    "montoMax": 95000,
+    "plazos": [
+      "medio"
+    ],
+    "requiereNomina": false,
+    "extranjero": true,
+    "dificultad": 2,
+    "url": "https://www.raisin.com/es-es/bancos/fjord-bank/",
+    "guideUrl": "/deposito-fjord-bank-raisin.html",
+    "actualizado": "25/12/2026"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "entidad": "Fjord Bank",
+    "producto": "Depósito a 18 meses (vía Raisin)",
+    "rate": 3.72,
+    "rateLabel": "TAE 18 meses",
+    "desc": "Fjord Bank ofrece mediante Raisin España un depósito en euros de 18 meses al 3,72% TAE. Desde 1.000 € hasta 95.000 €, intereses al vencimiento, sin cancelación anticipada. Comprueba la tasa al formalizar.",
+    "cap": "1.000–95.000 €",
+    "condiciones": [
+      [
+        "TAE vigente",
+        "3,72%"
+      ],
+      [
+        "Plazo",
+        "18 meses"
+      ],
+      [
+        "Importe",
+        "1.000–95.000 €"
+      ],
+      [
+        "Pago",
+        "Vencimiento"
+      ],
+      [
+        "Cancelación",
+        "No"
+      ],
+      [
+        "Garantía",
+        "FGD de Lituania hasta 100.000 € por depositante y banco"
+      ],
+      [
+        "Fiscalidad",
+        "Retención en origen (consulte reducción y declaración en España)"
+      ]
+    ],
+    "verdict": "La entidad depositaria es Fjord Bank; la contratación se realiza en Raisin. Sin liquidez anticipada.",
+    "deadline": null,
+    "top": false,
+    "sinCondicion": true,
+    "montoMin": 1000,
+    "montoMax": 95000,
+    "plazos": [
+      "medio"
+    ],
+    "requiereNomina": false,
+    "extranjero": true,
+    "dificultad": 2,
+    "url": "https://www.raisin.com/es-es/bancos/fjord-bank/",
+    "guideUrl": "/deposito-fjord-bank-raisin.html",
+    "actualizado": "25/12/2026"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "entidad": "Fjord Bank",
+    "producto": "Depósito a 24 meses (vía Raisin)",
+    "rate": 3.63,
+    "rateLabel": "TAE 24 meses",
+    "desc": "Fjord Bank ofrece mediante Raisin España un depósito en euros de 24 meses al 3,63% TAE. Desde 1.000 € hasta 95.000 €, intereses al vencimiento, sin cancelación anticipada. Comprueba la tasa al formalizar.",
+    "cap": "1.000–95.000 €",
+    "condiciones": [
+      [
+        "TAE vigente",
+        "3,63%"
+      ],
+      [
+        "Plazo",
+        "24 meses"
+      ],
+      [
+        "Importe",
+        "1.000–95.000 €"
+      ],
+      [
+        "Pago",
+        "Vencimiento"
+      ],
+      [
+        "Cancelación",
+        "No"
+      ],
+      [
+        "Garantía",
+        "FGD de Lituania hasta 100.000 € por depositante y banco"
+      ],
+      [
+        "Fiscalidad",
+        "Retención en origen (consulte reducción y declaración en España)"
+      ]
+    ],
+    "verdict": "La entidad depositaria es Fjord Bank; la contratación se realiza en Raisin. Sin liquidez anticipada.",
+    "deadline": null,
+    "top": false,
+    "sinCondicion": true,
+    "montoMin": 1000,
+    "montoMax": 95000,
+    "plazos": [
+      "largo"
+    ],
+    "requiereNomina": false,
+    "extranjero": true,
+    "dificultad": 2,
+    "url": "https://www.raisin.com/es-es/bancos/fjord-bank/",
+    "guideUrl": "/deposito-fjord-bank-raisin.html",
+    "actualizado": "25/12/2026"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "entidad": "SME Bank",
+    "producto": "Depósito a 18 meses (vía Raisin)",
+    "rate": 3.82,
+    "rateLabel": "TAE 18 meses",
+    "desc": "SME Bank ofrece mediante Raisin España un depósito en euros de 18 meses al 3,82% TAE. Desde 20.000 € hasta 100.000 €, intereses al vencimiento, sin cancelación anticipada. Comprueba la tasa al formalizar.",
+    "cap": "20.000–100.000 €",
+    "condiciones": [
+      [
+        "TAE vigente",
+        "3,82%"
+      ],
+      [
+        "Plazo",
+        "18 meses"
+      ],
+      [
+        "Importe",
+        "20.000–100.000 €"
+      ],
+      [
+        "Pago",
+        "Vencimiento"
+      ],
+      [
+        "Cancelación",
+        "No"
+      ],
+      [
+        "Garantía",
+        "FGD de Lituania hasta 100.000 € por depositante y banco"
+      ],
+      [
+        "Fiscalidad",
+        "Retención en origen (consulte reducción y declaración en España)"
+      ]
+    ],
+    "verdict": "La entidad depositaria es SME Bank; la contratación se realiza en Raisin. Sin liquidez anticipada.",
+    "deadline": null,
+    "top": true,
+    "sinCondicion": true,
+    "montoMin": 20000,
+    "montoMax": 100000,
+    "plazos": [
+      "medio"
+    ],
+    "requiereNomina": false,
+    "extranjero": true,
+    "dificultad": 2,
+    "url": "https://www.raisin.com/es-es/bancos/sme-bank/",
+    "guideUrl": "/deposito-sme-bank-raisin.html",
+    "actualizado": "25/12/2026"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "entidad": "SME Bank",
+    "producto": "Depósito a 24 meses (vía Raisin)",
+    "rate": 3.78,
+    "rateLabel": "TAE 24 meses",
+    "desc": "SME Bank ofrece mediante Raisin España un depósito en euros de 24 meses al 3,78% TAE. Desde 20.000 € hasta 100.000 €, intereses al vencimiento, sin cancelación anticipada. Comprueba la tasa al formalizar.",
+    "cap": "20.000–100.000 €",
+    "condiciones": [
+      [
+        "TAE vigente",
+        "3,78%"
+      ],
+      [
+        "Plazo",
+        "24 meses"
+      ],
+      [
+        "Importe",
+        "20.000–100.000 €"
+      ],
+      [
+        "Pago",
+        "Vencimiento"
+      ],
+      [
+        "Cancelación",
+        "No"
+      ],
+      [
+        "Garantía",
+        "FGD de Lituania hasta 100.000 € por depositante y banco"
+      ],
+      [
+        "Fiscalidad",
+        "Retención en origen (consulte reducción y declaración en España)"
+      ]
+    ],
+    "verdict": "La entidad depositaria es SME Bank; la contratación se realiza en Raisin. Sin liquidez anticipada.",
+    "deadline": null,
+    "top": false,
+    "sinCondicion": true,
+    "montoMin": 20000,
+    "montoMax": 100000,
+    "plazos": [
+      "largo"
+    ],
+    "requiereNomina": false,
+    "extranjero": true,
+    "dificultad": 2,
+    "url": "https://www.raisin.com/es-es/bancos/sme-bank/",
+    "guideUrl": "/deposito-sme-bank-raisin.html",
+    "actualizado": "25/12/2026"
   }
 ].filter(item => !["expired", "unverified"].includes(item.status));
 
