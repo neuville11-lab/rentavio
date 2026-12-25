@@ -644,7 +644,7 @@ function exchangeLiability(leg) {
   return Number.isFinite(parsed) ? parsed : Number(leg.stake || 0) * Math.max(0, Number(leg.odds || 1) - 1);
 }
 function calculateActualProfit(bet, outcomes) {
-  return Number(outcomes.reduce((total, outcome, index) => {
+  const net = outcomes.reduce((total, outcome, index) => {
     const leg = bet.legs[index] || {};
     const stake = Number(leg.stake || 0), odds = Number(leg.odds || 1);
     const exchange = isBetfairExchange(leg);
@@ -673,7 +673,8 @@ function calculateActualProfit(bet, outcomes) {
     }
     if (outcome === 'lost') return total - (isFreebet ? 0 : stake);
     return total;
-  }, 0).toFixed(2));
+  }, 0);
+  return bet.type===QUALIFYING_BONUS ? Math.sign(net) * Math.round((Math.abs(net)+1e-10)*100)/100 : Number(net.toFixed(2));
 }
 function openManualReview(id) {
   const bet = bets.find(item => item.id === id);
@@ -1604,7 +1605,7 @@ function registrationLegs(form) {
     return leg;
   });
   const freebetValue = singleBonus ? e.stake1.valueAsNumber : 0;
-  const bet = {legs, isFreebetSingle:singleBonus, freebetValue};
+  const bet = {legs, isFreebetSingle:singleBonus, freebetValue, type:qualifying?QUALIFYING_BONUS:undefined};
   legs.forEach((leg,index) => { leg.profit = calculateActualProfit(bet, legs.map((_,j) => j === index ? 'won' : 'lost')); });
   return bet;
 }
@@ -2828,7 +2829,7 @@ function setupReceiptCapture() {
       if (bets.some(bet=>hashes.some(h=>bet.captureFingerprints?.includes(h)))) throw new Error('Una de estas capturas ya está vinculada a otra apuesta.');
       let draft, hint, text, receiptTickets, calculatorFreebet=false;
       if (combined) {
-        const extracted=await readCapture({blob:raw[0]},kind===QUALIFYING_BONUS||explicitLay);
+        const extracted=kind===QUALIFYING_BONUS ? await readBonusCalculator(raw[0]) : await readCapture({blob:raw[0]},explicitLay);
         calculatorFreebet=extracted.kind===MIXED_FREEBET && extracted.format==='vilibets-calculator';
         if (calculatorFreebet) {kind=MIXED_FREEBET; e.kind.value=kind;}
         if (kind==='Surebet' && extracted.format==='surebet-layout-lay') {
@@ -2850,7 +2851,7 @@ function setupReceiptCapture() {
         draft={...extracted.fields,eventAt:extracted.fields?.eventAt||''}; text=extracted.text;
         const missing=['event','bookmaker1','bookmaker2','selection1','selection2','odds1','odds2','stake1','stake2'].filter(k=>!draft[k]);
         hint=calculatorFreebet ? freebetCalculatorHint(extracted) : kind===QUALIFYING_BONUS
-          ? 'Vilibets es una simulación, no un resguardo. Confirma los importes y completa la casa del bono, el evento, las selecciones y la fecha antes de guardar.'
+          ? (extracted.verified ? 'Importes contrastados con la calculadora. Usa el importe lay, no la responsabilidad. Completa la casa del bono, el evento, las selecciones y la fecha.' : 'No he podido contrastar los importes de la calculadora. Completa los datos en blanco desde la imagen y revisa antes de guardar.')
           : (missing.length ? 'Lectura parcial: '+missing.length+' campos no confirmados. Usa la captura original sin reducir si puedes; los datos que faltan se pueden completar aquí.' : 'Captura conjunta leída. Cuotas e importes contrastados. Revisa las selecciones.')+(draft.eventAt ? '' : ' Falta la hora de inicio: introdúcela antes de guardar.');
         }
       } else {
@@ -2912,22 +2913,22 @@ function setupReceiptCapture() {
     }
   });
 }
-function parseQualifyingCapture(rawText, allowMobile = false, groupedText = '', forceFreebet = false) {
-  const cleanText = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\u2212\u2013]/g, '-');
+function parseQualifyingCapture(rawText, allowMobile = false, groupedText = '', forceFreebet = false, forceBonus = false) {
+  const cleanText = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\u2212\u2013]/g, '-').replace(/comisi[06]n/g,'comision');
   const clean = cleanText(rawText), grouped = cleanText(groupedText);
   const mobile = allowMobile && /vilibets/i.test(clean) && /\bnormal\b/.test(clean) && /\bsimple\b/.test(clean) &&
     /cuotas?\s*a\s*favor/.test(clean) && /cuotas?\s*en\s*contra/.test(clean) && /cantidad\s*a\s*apostar/.test(clean);
   if (!(mobile || /calculadora\s*normal/.test(clean) || (/resultados\s*de\s*la\s*operacion/.test(clean) && /cuotas?\s*a\s*favor/.test(clean) && /cuotas?\s*en\s*contra/.test(clean)))) return null;
-  const isFreebet = forceFreebet || /(?:apuesta\s*gratuita|\bfree\s*bet\b)/.test(clean+'\n'+grouped);
+  const isFreebet = !forceBonus && (forceFreebet || /(?:apuesta\s*gratuita|\bfree\s*bet\b)/.test(clean+'\n'+grouped));
   const kind = isFreebet ? MIXED_FREEBET : QUALIFYING_BONUS;
   const fields = { eventAt:'', bookmaker2:'Betfair Exchange', exchangeSide2:'lay', exchangeCommission2:'', backCommission:'',
     ...(isFreebet ? {freebetLeg:'1', freebetReturn:''} : {}) };
   const blank = {kind,fields,verified:false,format:'vilibets-calculator'};
   const read = label => {
-    const re = new RegExp(label.source + String.raw`[ \t]*[:=]?[ \t]*[(]?[ \t]*([0-9]{1,6}(?:[.,:][0-9]{1,3})?)(?:[o)](?=\s|%))?(?![0-9.,:])`);
+    const re = new RegExp(label.source + String.raw`[ \t]*[:=]?[ \t]*[.(]?[ \t]*([0-9]{1,6}(?:[.,:/][0-9]{1,3})?)(?:[o)](?=\s|%))?(?![0-9.,:/])`);
     for (const source of [grouped, clean, clean.replace(/\n+/g,' ')]) {
       const m = source.match(re);
-      if (m) return Number(m[1].replace(/[,:]/,'.'));
+      if (m) return Number(m[1].replace(/[,:/]/,'.'));
     }
     return NaN;
   };
@@ -2940,7 +2941,11 @@ function parseQualifyingCapture(rawText, allowMobile = false, groupedText = '', 
   const liability = read(/riesgo\b/);
   const readRows = source => {
     const rows = source.slice(Math.max(0,source.search(/resultados\s*de\s*la\s*operacion/))).match(/si\s+(?:la\s+)?casa\s+de\s+apuestas[\s\S]+/);
-    return rows ? [...rows[0].matchAll(/([+-]?\s*\d{1,6}[.,]\d{2})\s*€/g)].map(m=>Number(m[1].replace(/\s/g,'').replace(',','.'))) : [];
+    return rows ? [...rows[0].matchAll(/([+-]?\s*\d{1,6}(?:[.,]\d{2})?)\s*€/g)].map(m=>{
+      const digits=m[1].replace(/\s/g,'').replace(',','.');
+      // A missed separator can be restored only when the outcome table and all input checks agree.
+      return Number(digits) / (!digits.includes('.') && /[+-]\d{3,}/.test(digits) ? 100 : 1);
+    }) : [];
   };
   const variants = [readRows(grouped),readRows(clean)].filter(values=>values.length===6);
   const valid=stake1>0 && stake2>0 && odds1>1 && odds1<=1000 && odds2>1 && odds2<=1000 &&
@@ -2950,27 +2955,61 @@ function parseQualifyingCapture(rawText, allowMobile = false, groupedText = '', 
     return {...blank,fields:{...fields,stake1,odds1,backCommission,odds2,exchangeCommission2,stake2},verified:true};
   }
   if (!valid || !variants.length) return blank;
-  const possible = n => {
+  const possible = (n, odds = false) => {
     const value = String(n);
-    return [...new Set([n, /^\d{2,}\./.test(value) ? Number(value.slice(1)) : n])];
+    return [...new Set([n, /^\d{2,}\./.test(value) ? Number(value.slice(1)) : n, odds && /^\d{3,5}$/.test(value) ? n/100 : n])];
   };
   const supported = new Map();
   const equalCent = (x,y) => Math.abs(x-y) <= .005001;
-  for (const back of possible(odds1)) for (const layStake of possible(stake2)) {
-    if (!(back > 1 && layStake > 0)) continue;
+  for (const back of possible(odds1,true)) for (const layOdds of possible(odds2,true)) for (const layStake of possible(stake2)) {
+    if (!(back > 1 && layOdds > 1 && layStake > 0)) continue;
     const backProfit = stake1 * (back - 1) * (1 - backCommission / 100);
     const layProfit = layStake * (1 - exchangeCommission2 / 100);
-    const layRisk = layStake * (odds2 - 1);
+    const layRisk = layStake * (layOdds - 1);
     const backLoss = isFreebet ? 0 : -stake1;
     for (const returnCash of isFreebet ? [false,true] : [false]) {
       const backWin = backProfit + (returnCash ? stake1 : 0);
       if (variants.some(values=>[ [layRisk,liability], [backWin,values[0]], [-layRisk,values[1]], [backWin-layRisk,values[2]], [backLoss,values[3]], [layProfit,values[4]], [layProfit+backLoss,values[5]] ].every(([x,y])=>equalCent(x,y)))) {
-        supported.set([back,layStake,returnCash].join('/'),{odds1:back,stake2:layStake,...(isFreebet ? {freebetReturn:returnCash?'cash':'no'} : {})});
+        supported.set([back,layOdds,layStake,returnCash].join('/'),{odds1:back,odds2:layOdds,stake2:layStake,...(isFreebet ? {freebetReturn:returnCash?'cash':'no'} : {})});
       }
     }
   }
   if (supported.size !== 1) return blank;
   return {...blank,fields:{...fields,stake1,backCommission,odds2,exchangeCommission2,...supported.values().next().value},verified:true};
+}
+async function readBonusCalculator(file) {
+  const empty={kind:QUALIFYING_BONUS,fields:{eventAt:'',bookmaker2:'Betfair Exchange',exchangeSide2:'lay',exchangeCommission2:'',backCommission:''},verified:false,format:'vilibets-calculator'};
+  let worker, ended=false, timer, passes=[];
+  const read=async()=>{
+    const api=await loadTesseract();
+    if (ended) return empty;
+    worker=await api.createWorker('spa+eng',1);
+    if (ended) { void worker.terminate().catch(()=>{}); return empty; }
+    const {canvas}=await prepareCaptureImage(file,true);
+    for(const mode of ['6','11']) {
+      if (ended) break;
+      showCaptureToast(mode==='6'?'Leyendo importes de la calculadora…':'Contrastando los importes de la calculadora…');
+      await worker.setParameters({tessedit_pageseg_mode:mode,preserve_interword_spaces:'1',user_defined_dpi:'220'});
+      const {data}=await worker.recognize(canvas);
+      if (ended) break;
+      const raw=String(data.text||'');
+      const grouped=groupOcrLines(data.words||[]).map(line=>line.text).join('\n');
+      passes.push({raw,grouped});
+      for (const one of passes) for (const two of passes) {
+        const candidate=parseQualifyingCapture(two.raw,true,one.grouped+'\n'+one.raw+'\n'+two.grouped,false,true);
+        if (candidate?.verified) return {...candidate,text:passes.map(p=>p.raw).join('\n\n')};
+      }
+    }
+    return {...empty,text:passes.map(p=>p.raw).join('\n\n')};
+  };
+  try {
+    return await Promise.race([read(),new Promise(resolve=>{timer=setTimeout(()=>resolve({...empty,text:passes.map(p=>p.raw).join('\n\n')}),20000)})]);
+  } catch {
+    return {...empty,text:passes.map(p=>p.raw).join('\n\n')};
+  } finally {
+    ended=true; clearTimeout(timer);
+    if (worker) void worker.terminate().catch(()=>{});
+  }
 }
 async function readCapture(file, qualifyingMobile = false) {
   const tesseract = await loadTesseract();
