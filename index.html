@@ -3308,34 +3308,46 @@ const DATA =[
     "tipo": "tradicional",
     "entidad": "Cetelem",
     "producto": "Depósito 24 meses",
-    "rate": 3.25,
+    "rate": 3.5,
     "rateLabel": "TAE 24 meses",
-    "desc": "Tipos comunicados: 2,70% a 3 meses; 2,90% a 6; 3,10% a 12 y 3,25% a 24 meses. Importe mínimo 1€ según la documentación recibida.",
-    "cap": "Desde 1€",
+    "desc": "Cetelem anuncia 3,50% TAE (3,46% TIN) a 24 meses, desde 1 € hasta 250.000 € y con intereses trimestrales. Requiere cuenta Cetelem, sin costes del depósito y cancelación parcial o total con pérdida de intereses sobre el importe cancelado. El ejemplo legal indica una contratación el 01/06/2027: confirma la tasa vigente en la app antes de contratar.",
+    "cap": "1–250.000 €",
     "condiciones": [
       [
-        "3 meses",
-        "2,70%"
+        "TAE / TIN",
+        "3,50% / 3,46%"
       ],
       [
-        "6 meses",
-        "2,90%"
+        "Plazo",
+        "24 meses"
       ],
       [
-        "12 meses",
-        "3,10%"
+        "Importe",
+        "1–250.000 €"
       ],
       [
-        "24 meses",
-        "3,25%"
+        "Pago",
+        "Trimestral"
+      ],
+      [
+        "Cuenta",
+        "Cuenta Cetelem previa"
+      ],
+      [
+        "Cancelación",
+        "Parcial o total; pérdida de intereses del importe cancelado"
+      ],
+      [
+        "Garantía",
+        "FGD español: hasta 100.000 € por depositante y entidad"
       ]
     ],
-    "verdict": "Esta tarjeta corresponde al plazo de 24 meses; cada vencimiento tiene su propio tipo.",
+    "verdict": "Consulta el tipo aplicable al formalizar. El límite de garantía incluye el conjunto de depósitos del mismo banco.",
     "deadline": null,
     "top": true,
     "sinCondicion": true,
     "montoMin": 1,
-    "montoMax": 999999999,
+    "montoMax": 250000,
     "plazos": [
       "largo"
     ],
@@ -3343,7 +3355,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.cetelem.es/ahorro-y-depositos-cetelem/",
-    "actualizado": "30/10/2026"
+    "actualizado": "26/12/2026"
   },
   {
     "cat": "deposito",
@@ -3696,8 +3708,8 @@ const DATA =[
     "producto": "Depósito Extra 12 meses (nuevos ingresos)",
     "rate": 2.88,
     "rateLabel": "TAE 12 meses",
-    "desc": "Depósito Extra a 12 meses: 2,88% TAE, desde 20.000€, incremento de saldo e intereses trimestrales. La oferta indicada terminó el 30/11/2026; no se ha verificado renovación. La cancelación anticipada implica pérdida de parte de los intereses según las condiciones.",
-    "cap": "Desde 20.000€; sin máximo publicado",
+    "desc": "Depósito Extra CBNK a 12 meses: 2,88% TAE (2,85% TIN) desde 20.000 €, sin máximo anunciado, exclusivo para incremento de saldo. Intereses trimestrales, renovación tácita al tipo vigente. Admite cancelación total o parcial con pérdida del 75% de los intereses percibidos sobre el importe cancelado.",
+    "cap": "Desde 20.000 €, sin máximo",
     "condiciones": [
       [
         "TAE / TIN",
@@ -3705,23 +3717,35 @@ const DATA =[
       ],
       [
         "Plazo",
-        "12 meses; intereses trimestrales"
+        "12 meses"
       ],
       [
         "Importe",
-        "Desde 20.000€; sin máximo"
+        "Desde 20.000 €; sin máximo"
       ],
       [
         "Requisito",
         "Incremento de saldo"
       ],
       [
+        "Pago",
+        "Trimestral"
+      ],
+      [
         "Cancelación",
-        "Pérdida del 75% de los intereses percibidos"
+        "75% de los intereses percibidos sobre lo cancelado"
+      ],
+      [
+        "Renovación",
+        "Tácita al tipo vigente"
+      ],
+      [
+        "Vigencia",
+        "Hasta 31/12/2026"
       ]
     ],
-    "verdict": "Oferta vencida el 30/11/2026; comprobar si CBNK la ha renovado antes de considerarla disponible.",
-    "deadline": "Vencido 30/11/2026; renovación por confirmar",
+    "verdict": "La ficha oficial anuncia nuevamente disponibilidad hasta el 31/12/2026. Comprueba condiciones al contratar.",
+    "deadline": "Hasta 31/12/2026",
     "top": false,
     "sinCondicion": false,
     "montoMin": 20000,
@@ -3733,8 +3757,8 @@ const DATA =[
     "extranjero": false,
     "dificultad": 2,
     "url": "https://cbnk.es/personas/depositos/Deposito-extra-a-12-meses",
-    "actualizado": "02/12/2026",
-    "status": "expired"
+    "actualizado": "26/12/2026",
+    "status": "active"
   },
   {
     "cat": "deposito",
@@ -4297,29 +4321,53 @@ const DATA =[
     "cat": "deposito",
     "tipo": "tradicional",
     "entidad": "Banca March",
-    "producto": "Depósito nuevos clientes 12 meses",
-    "rate": 2.8,
+    "producto": "Depósito Flexible Avantio 12 meses (nuevos clientes)",
+    "rate": 3.1,
     "rateLabel": "TAE 12 meses",
-    "desc": "Oferta consultada para nuevos clientes: 2,80% TAE entre 30.000€ y 300.000€, con liquidación al vencimiento y cancelación bajo las condiciones del producto. La vigencia publicada terminó el 30/11/2026; no se ha verificado renovación.",
-    "cap": "30.000€ – 300.000€",
+    "desc": "Para nuevos clientes residentes en España con Cuenta Digital Avantio: 3,10% TAE (3,10% TIN) a 12 meses, de 30.000 € a 300.000 €. Intereses al vencimiento. Permite cancelación total anticipada al 1,50% TIN (1,51% TAE), no parcial. Disponible hasta 31/01/2027 o fin de emisión.",
+    "cap": "30.000–300.000 €",
     "condiciones": [
+      [
+        "TAE / TIN",
+        "3,10% / 3,10%"
+      ],
       [
         "Plazo",
         "12 meses"
       ],
       [
-        "Mínimo",
-        "30.000€"
+        "Importe",
+        "30.000–300.000 €"
       ],
       [
-        "Oferta",
-        "Hasta 30/11/2026"
+        "Requisito",
+        "Nuevos clientes, Cuenta Digital Avantio"
+      ],
+      [
+        "Cuenta",
+        "Comprueba tarifa; sin comisión con patrimonio mínimo de 10.000 €"
+      ],
+      [
+        "Pago",
+        "Al vencimiento"
+      ],
+      [
+        "Cancelación",
+        "Total al 1,50% TIN; no parcial"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad"
+      ],
+      [
+        "Vigencia",
+        "Hasta 31/01/2027 o fin de emisión"
       ]
     ],
-    "verdict": "Oferta vencida el 30/11/2026. Confirmar producto y condiciones actuales antes de publicar una nueva rentabilidad.",
-    "deadline": "Vencido 30/11/2026; nueva oferta por confirmar",
+    "verdict": "El tipo fijo se aplica al vencimiento. Revisa la tarifa de la cuenta vinculada, especialmente tras recuperar el depósito.",
+    "deadline": "Hasta 31/01/2027 o fin de emisión",
     "top": false,
-    "sinCondicion": true,
+    "sinCondicion": false,
     "montoMin": 30000,
     "montoMax": 300000,
     "plazos": [
@@ -4328,9 +4376,9 @@ const DATA =[
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 2,
-    "url": "https://avantio.bancamarch.es/es/cuentas-y-depositos/deposito-12-meses/",
-    "actualizado": "02/12/2026",
-    "status": "expired"
+    "url": "https://avantio.bancamarch.es/es/depositos-bancarios/deposito-12-meses/",
+    "actualizado": "26/12/2026",
+    "status": "active"
   },
   {
     "cat": "deposito",
@@ -4339,7 +4387,7 @@ const DATA =[
     "producto": "Depósito Premium 12 meses",
     "rate": 3.5,
     "rateLabel": "TAE 12 meses; hasta 25.000€",
-    "desc": "Depósito Premium a 12 meses al 3,50% TAE desde 1.000 a 25.000 €. Plan de 7,99 €/mes activo durante toda la duración; intereses al vencimiento. La ficha de depósitos lo indica disponible hasta el 31/12/2026; revisar al contratar.",
+    "desc": "Depósito Premium a 12 meses al 3,50% TAE desde 1.000 a 25.000 €. Plan de 7,99 €/mes activo durante toda la duración; intereses al vencimiento. La ficha de depósitos lo indica disponible hasta el 31/01/2027; revisar al contratar.",
     "cap": "1.000€–25.000€; requiere Premium",
     "condiciones": [
       [
@@ -4360,7 +4408,7 @@ const DATA =[
       ],
       [
         "Vigencia confirmada",
-        "Hasta 31/12/2026"
+        "Hasta 31/01/2027"
       ],
       [
         "Garantía",
@@ -4368,7 +4416,7 @@ const DATA =[
       ]
     ],
     "verdict": "Deducir la cuota del beneficio adicional. Consultar condiciones y disponibilidad antes de contratar.",
-    "deadline": "Vigencia confirmada hasta 31/12/2026",
+    "deadline": "Vigencia confirmada hasta 31/01/2027",
     "top": true,
     "sinCondicion": false,
     "montoMin": 1000,
@@ -4381,7 +4429,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 3,
     "url": "https://myinvestor.es/depositos/",
-    "actualizado": "24/12/2026"
+    "actualizado": "26/12/2026"
   },
   {
     "cat": "deposito",
@@ -5927,32 +5975,44 @@ const DATA =[
     "producto": "Depósito 3 meses",
     "rate": 2.7,
     "rateLabel": "TAE 3 meses",
-    "desc": "Oferta indicada en la documentación recibida: 2.7% TAE a 3 meses; mínimo 1€. Consultar cancelación.",
-    "cap": "Mínimo 1€",
+    "desc": "Cetelem anuncia 2,70% TAE (2,67% TIN) a 3 meses, desde 1 € hasta 250.000 € y con intereses al vencimiento. Requiere cuenta Cetelem, sin costes del depósito y cancelación parcial o total con pérdida de intereses sobre el importe cancelado.",
+    "cap": "1–250.000 €",
     "condiciones": [
       [
-        "TAE",
-        "2.7%"
+        "TAE / TIN",
+        "2,70% / 2,67%"
       ],
       [
         "Plazo",
         "3 meses"
       ],
       [
-        "Mínimo",
-        "1€"
+        "Importe",
+        "1–250.000 €"
       ],
       [
-        "Liquidez",
-        "Consultar cancelación"
+        "Pago",
+        "Vencimiento"
+      ],
+      [
+        "Cuenta",
+        "Cuenta Cetelem previa"
+      ],
+      [
+        "Cancelación",
+        "Parcial o total; pérdida de intereses del importe cancelado"
+      ],
+      [
+        "Garantía",
+        "FGD español: hasta 100.000 € por depositante y entidad"
       ]
     ],
-    "verdict": "Confirma en la ficha oficial el plazo, el importe mínimo, la liquidación y las condiciones de cancelación antes de contratar.",
+    "verdict": "Consulta el tipo aplicable al formalizar. El límite de garantía incluye el conjunto de depósitos del mismo banco.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
     "montoMin": 1,
-    "montoMax": 999999999,
+    "montoMax": 250000,
     "plazos": [
       "corto"
     ],
@@ -5960,7 +6020,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.cetelem.es/ahorro-y-depositos-cetelem/",
-    "actualizado": "30/10/2026"
+    "actualizado": "26/12/2026"
   },
   {
     "cat": "deposito",
@@ -5969,32 +6029,44 @@ const DATA =[
     "producto": "Depósito 6 meses",
     "rate": 2.9,
     "rateLabel": "TAE 6 meses",
-    "desc": "Oferta indicada en la documentación recibida: 2.9% TAE a 6 meses; mínimo 1€. Consultar cancelación.",
-    "cap": "Mínimo 1€",
+    "desc": "Cetelem anuncia 2,90% TAE (2,88% TIN) a 6 meses, desde 1 € hasta 250.000 € y con intereses al vencimiento. Requiere cuenta Cetelem, sin costes del depósito y cancelación parcial o total con pérdida de intereses sobre el importe cancelado.",
+    "cap": "1–250.000 €",
     "condiciones": [
       [
-        "TAE",
-        "2.9%"
+        "TAE / TIN",
+        "2,90% / 2,88%"
       ],
       [
         "Plazo",
         "6 meses"
       ],
       [
-        "Mínimo",
-        "1€"
+        "Importe",
+        "1–250.000 €"
       ],
       [
-        "Liquidez",
-        "Consultar cancelación"
+        "Pago",
+        "Vencimiento"
+      ],
+      [
+        "Cuenta",
+        "Cuenta Cetelem previa"
+      ],
+      [
+        "Cancelación",
+        "Parcial o total; pérdida de intereses del importe cancelado"
+      ],
+      [
+        "Garantía",
+        "FGD español: hasta 100.000 € por depositante y entidad"
       ]
     ],
-    "verdict": "Confirma en la ficha oficial el plazo, el importe mínimo, la liquidación y las condiciones de cancelación antes de contratar.",
+    "verdict": "Consulta el tipo aplicable al formalizar. El límite de garantía incluye el conjunto de depósitos del mismo banco.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
     "montoMin": 1,
-    "montoMax": 999999999,
+    "montoMax": 250000,
     "plazos": [
       "corto",
       "medio"
@@ -6003,7 +6075,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.cetelem.es/ahorro-y-depositos-cetelem/",
-    "actualizado": "30/10/2026"
+    "actualizado": "26/12/2026"
   },
   {
     "cat": "deposito",
@@ -6012,32 +6084,48 @@ const DATA =[
     "producto": "Depósito 12 meses",
     "rate": 3.1,
     "rateLabel": "TAE 12 meses",
-    "desc": "Oferta indicada en la documentación recibida: 3.1% TAE a 12 meses; mínimo 1€. Consultar cancelación.",
-    "cap": "Mínimo 1€",
+    "desc": "Cetelem anuncia 3,10% TAE (3,07% TIN) a 12 meses, desde 1 € hasta 250.000 € y con intereses trimestrales. Requiere cuenta Cetelem, sin costes del depósito y cancelación parcial o total con pérdida de intereses sobre el importe cancelado. Renovación automática según contrato.",
+    "cap": "1–250.000 €",
     "condiciones": [
       [
-        "TAE",
-        "3.1%"
+        "TAE / TIN",
+        "3,10% / 3,07%"
       ],
       [
         "Plazo",
         "12 meses"
       ],
       [
-        "Mínimo",
-        "1€"
+        "Importe",
+        "1–250.000 €"
       ],
       [
-        "Liquidez",
-        "Consultar cancelación"
+        "Pago",
+        "Trimestral"
+      ],
+      [
+        "Cuenta",
+        "Cuenta Cetelem previa"
+      ],
+      [
+        "Cancelación",
+        "Parcial o total; pérdida de intereses del importe cancelado"
+      ],
+      [
+        "Garantía",
+        "FGD español: hasta 100.000 € por depositante y entidad"
+      ],
+      [
+        "Renovación",
+        "Automática según contrato"
       ]
     ],
-    "verdict": "Confirma en la ficha oficial el plazo, el importe mínimo, la liquidación y las condiciones de cancelación antes de contratar.",
+    "verdict": "Consulta el tipo aplicable al formalizar. El límite de garantía incluye el conjunto de depósitos del mismo banco.",
     "deadline": null,
     "top": false,
     "sinCondicion": true,
     "montoMin": 1,
-    "montoMax": 999999999,
+    "montoMax": 250000,
     "plazos": [
       "medio",
       "largo"
@@ -6046,7 +6134,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.cetelem.es/ahorro-y-depositos-cetelem/",
-    "actualizado": "30/10/2026"
+    "actualizado": "26/12/2026"
   },
   {
     "cat": "deposito",
@@ -6928,7 +7016,7 @@ const DATA =[
     "producto": "Depósito Premium 3 meses",
     "rate": 3.25,
     "rateLabel": "TAE 3 meses hasta 25.000€",
-    "desc": "Depósito Premium a 3 meses al 3,25% TAE desde 1.000 a 25.000 €. Plan de 7,99 €/mes activo durante toda la duración; intereses al vencimiento. La ficha de depósitos lo indica disponible hasta el 31/12/2026; revisar al contratar.",
+    "desc": "Depósito Premium a 3 meses al 3,25% TAE desde 1.000 a 25.000 €. Plan de 7,99 €/mes activo durante toda la duración; intereses al vencimiento. La ficha de depósitos lo indica disponible hasta el 31/01/2027; revisar al contratar.",
     "cap": "1.000€–25.000€; requiere Premium",
     "condiciones": [
       [
@@ -6949,7 +7037,7 @@ const DATA =[
       ],
       [
         "Vigencia confirmada",
-        "Hasta 31/12/2026"
+        "Hasta 31/01/2027"
       ],
       [
         "Garantía",
@@ -6957,9 +7045,9 @@ const DATA =[
       ]
     ],
     "verdict": "Deducir la cuota del beneficio adicional. Consultar condiciones y disponibilidad antes de contratar.",
-    "deadline": "Vigencia confirmada hasta 31/12/2026",
+    "deadline": "Vigencia confirmada hasta 31/01/2027",
     "url": "https://myinvestor.es/depositos/",
-    "actualizado": "24/12/2026",
+    "actualizado": "26/12/2026",
     "top": false,
     "sinCondicion": false,
     "montoMin": 1000,
@@ -7029,35 +7117,55 @@ const DATA =[
     "cat": "deposito",
     "tipo": "tradicional",
     "entidad": "Banca March",
-    "producto": "Depósito nuevos clientes 6 meses",
-    "rate": 2.26,
+    "producto": "Depósito Flexible Avantio 6 meses (nuevos clientes)",
+    "rate": 2.52,
     "rateLabel": "TAE 6 meses",
-    "desc": "Oferta consultada para nuevos clientes: 2,26% TAE desde 30.000€. La vigencia publicada terminó el 30/11/2026; no se ha verificado renovación.",
-    "cap": "Desde 30.000€",
+    "desc": "Para nuevos clientes residentes en España con Cuenta Digital Avantio: 2,52% TAE (2,50% TIN) a 6 meses, de 30.000 € a 300.000 €. Intereses al vencimiento. Permite cancelación total anticipada al 1,50% TIN (1,51% TAE), no parcial. Disponible hasta 31/01/2027 o fin de emisión.",
+    "cap": "30.000–300.000 €",
     "condiciones": [
+      [
+        "TAE / TIN",
+        "2,52% / 2,50%"
+      ],
       [
         "Plazo",
         "6 meses"
       ],
       [
-        "TAE",
-        "2,26%"
+        "Importe",
+        "30.000–300.000 €"
       ],
       [
-        "Mínimo",
-        "30.000€"
+        "Requisito",
+        "Nuevos clientes, Cuenta Digital Avantio"
       ],
       [
-        "Nuevo cliente",
-        "Sí"
+        "Cuenta",
+        "Comprueba tarifa; sin comisión con patrimonio mínimo de 10.000 €"
+      ],
+      [
+        "Pago",
+        "Al vencimiento"
+      ],
+      [
+        "Cancelación",
+        "Total al 1,50% TIN; no parcial"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad"
+      ],
+      [
+        "Vigencia",
+        "Hasta 31/01/2027 o fin de emisión"
       ]
     ],
-    "verdict": "Oferta vencida el 30/11/2026. Confirmar producto y condiciones actuales antes de publicar una nueva rentabilidad.",
-    "deadline": "Vencido 30/11/2026; nueva oferta por confirmar",
-    "url": "https://avantio.bancamarch.es/es/cuentas-y-depositos/deposito-6-meses/",
-    "actualizado": "02/12/2026",
+    "verdict": "El tipo fijo se aplica al vencimiento. Revisa la tarifa de la cuenta vinculada, especialmente tras recuperar el depósito.",
+    "deadline": "Hasta 31/01/2027 o fin de emisión",
+    "url": "https://avantio.bancamarch.es/es/depositos-bancarios/deposito-6-meses/",
+    "actualizado": "26/12/2026",
     "top": false,
-    "sinCondicion": true,
+    "sinCondicion": false,
     "montoMin": 30000,
     "montoMax": 300000,
     "plazos": [
@@ -7068,7 +7176,7 @@ const DATA =[
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
-    "status": "expired"
+    "status": "active"
   },
   {
     "cat": "deposito",
@@ -8405,6 +8513,236 @@ const DATA =[
     "url": "https://www.raisin.com/es-es/bancos/sme-bank/",
     "guideUrl": "/deposito-sme-bank-raisin.html",
     "actualizado": "25/12/2026"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "entidad": "BluOr Bank",
+    "producto": "Depósito a 12 meses (vía Raisin)",
+    "rate": 3.8,
+    "rateLabel": "TAE 12 meses",
+    "desc": "BluOr Bank, entidad letona, anuncia en Raisin España 3,80% TAE a 12 meses y una bajada al 3,65% desde el 30/12/2026. Desde 1 € hasta 100.000 €; abono de intereses al vencimiento, sin cancelación anticipada. Confirma la tasa aplicable al formalizar.",
+    "cap": "1–100.000 €",
+    "condiciones": [
+      [
+        "TAE anunciada",
+        "3,80% a 12 meses"
+      ],
+      [
+        "Cambio anunciado",
+        "3,65% desde 30/12/2026"
+      ],
+      [
+        "Importe",
+        "1–100.000 €"
+      ],
+      [
+        "Pago",
+        "Al vencimiento"
+      ],
+      [
+        "Cancelación anticipada",
+        "No"
+      ],
+      [
+        "Garantía",
+        "FGD de Letonia: hasta 100.000 € por depositante y banco"
+      ],
+      [
+        "Fiscalidad",
+        "Retención en origen; consulta reducción y declaración en España"
+      ]
+    ],
+    "verdict": "La entidad depositaria es BluOr Bank; la plataforma de contratación es Raisin. Si puedes necesitar el dinero antes de vencimiento, compara otras opciones.",
+    "deadline": "3,80% hasta 29/12; 3,65% desde 30/12",
+    "top": true,
+    "sinCondicion": true,
+    "montoMin": 1,
+    "montoMax": 100000,
+    "plazos": [
+      "medio"
+    ],
+    "requiereNomina": false,
+    "extranjero": true,
+    "dificultad": 2,
+    "url": "https://www.raisin.com/es-es/bancos/blu-or-bank-as/",
+    "guideUrl": "/deposito-bluor-bank-raisin.html",
+    "actualizado": "26/12/2026"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "neobanco",
+    "entidad": "Banca Sistema",
+    "producto": "Depósito Banca Sistema a 3 meses (vía Raisin)",
+    "rate": 3.19,
+    "rateLabel": "TAE 3 meses",
+    "desc": "Banca Sistema anuncia a 3 meses 3,19% TAE mediante Raisin España. De 5.000 € a 100.000 €, con abono de intereses al vencimiento. Sin retención fiscal en origen para no residentes en Italia; declara en España. Consulta condiciones de cancelación antes de contratar.",
+    "cap": "5.000–100.000 €",
+    "condiciones": [
+      [
+        "TAE",
+        "3,19%"
+      ],
+      [
+        "Plazo",
+        "3 meses"
+      ],
+      [
+        "Importe",
+        "5.000–100.000 €"
+      ],
+      [
+        "Pago",
+        "Al vencimiento"
+      ],
+      [
+        "Garantía",
+        "FITD italiano, 100.000 € por depositante y banco"
+      ],
+      [
+        "Contratación",
+        "Raisin España"
+      ],
+      [
+        "Cancelación",
+        "Consultar documentación contractual"
+      ]
+    ],
+    "verdict": "El depósito lo emite el banco italiano; no Raisin. Verifica las condiciones de liquidez antes de formalizar.",
+    "deadline": null,
+    "top": false,
+    "sinCondicion": true,
+    "montoMin": 5000,
+    "montoMax": 100000,
+    "plazos": [
+      "corto"
+    ],
+    "requiereNomina": false,
+    "extranjero": true,
+    "dificultad": 1,
+    "url": "https://www.raisin.com/es-es/bancos/banca-sistema/",
+    "actualizado": "26/12/2026"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "neobanco",
+    "entidad": "Banca Sistema",
+    "producto": "Depósito Banca Sistema a 6 meses (vía Raisin)",
+    "rate": 3.38,
+    "rateLabel": "TAE 6 meses",
+    "desc": "Banca Sistema anuncia a 6 meses 3,38% TAE mediante Raisin España. De 5.000 € a 100.000 €, con abono de intereses al vencimiento. Sin retención fiscal en origen para no residentes en Italia; declara en España. Consulta condiciones de cancelación antes de contratar.",
+    "cap": "5.000–100.000 €",
+    "condiciones": [
+      [
+        "TAE",
+        "3,38%"
+      ],
+      [
+        "Plazo",
+        "6 meses"
+      ],
+      [
+        "Importe",
+        "5.000–100.000 €"
+      ],
+      [
+        "Pago",
+        "Al vencimiento"
+      ],
+      [
+        "Garantía",
+        "FITD italiano, 100.000 € por depositante y banco"
+      ],
+      [
+        "Contratación",
+        "Raisin España"
+      ],
+      [
+        "Cancelación",
+        "Consultar documentación contractual"
+      ]
+    ],
+    "verdict": "El depósito lo emite el banco italiano; no Raisin. Verifica las condiciones de liquidez antes de formalizar.",
+    "deadline": null,
+    "top": false,
+    "sinCondicion": true,
+    "montoMin": 5000,
+    "montoMax": 100000,
+    "plazos": [
+      "corto"
+    ],
+    "requiereNomina": false,
+    "extranjero": true,
+    "dificultad": 1,
+    "url": "https://www.raisin.com/es-es/bancos/banca-sistema/",
+    "actualizado": "26/12/2026"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "entidad": "Banca March",
+    "producto": "Depósito Bonificado Avantio 12 meses (nuevos clientes)",
+    "rate": 3.5,
+    "rateLabel": "TAE máxima condicionada",
+    "desc": "2,50% TAE/TIN base, hasta 3,50% TAE/TIN con las tres bonificaciones. Nuevos clientes, 30.000–150.000 €, intereses al vencimiento. Hasta 31/12/2026 o fin de emisión.",
+    "cap": "30.000–150.000 €",
+    "condiciones": [
+      [
+        "Base",
+        "2,50% TAE/TIN"
+      ],
+      [
+        "Máximo",
+        "3,50% TAE/TIN"
+      ],
+      [
+        "Fondos/carteras/March Vida",
+        "+0,50 puntos con aportación nueva ≥15.000 €"
+      ],
+      [
+        "Tarjeta de crédito",
+        "+0,25 puntos con compras ≥6.000 €/año"
+      ],
+      [
+        "Bizum",
+        "+0,25 puntos con servicio activo ininterrumpidamente"
+      ],
+      [
+        "Plazo e importe",
+        "12 meses; 30.000–150.000 €"
+      ],
+      [
+        "Pago",
+        "Vencimiento"
+      ],
+      [
+        "Cancelación",
+        "Solo total; penalización 4% anual por días pendientes, limitada a intereses"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad"
+      ],
+      [
+        "Vigencia",
+        "Hasta 31/12/2026 o fin de emisión"
+      ]
+    ],
+    "verdict": "La bonificación máxima requiere productos y actividad adicional; considera sus costes y los riesgos de inversión. El 2,50% base no requiere esas bonificaciones.",
+    "deadline": "Hasta 31/12/2026 o fin de emisión",
+    "top": false,
+    "sinCondicion": false,
+    "montoMin": 30000,
+    "montoMax": 150000,
+    "plazos": [
+      "medio"
+    ],
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 2,
+    "url": "https://avantio.bancamarch.es/es/depositos-bancarios/deposito-bonificado-12-meses/",
+    "actualizado": "26/12/2026",
+    "status": "active"
   }
 ].filter(item => !["expired", "unverified"].includes(item.status));
 
