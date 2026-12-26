@@ -2256,13 +2256,13 @@ function parseCaptureBet(words, rawText, imageWidth) {
   });
   return { fields, legCount: legRows.length, legRows, lines, printedTotal, text: allText };
 }
-function recoverOvertimeSurebet(results, imageWidth, imageHeight) {
+function recoverWideSurebetMarket(results, imageWidth, imageHeight) {
   // A wide Surebet table may clip a focused amount or move the quote just
   // outside its nominal column. Combine only literal readings across OCR
   // passes, and require the complete two-outcome arithmetic to agree.
   if (!(imageWidth>imageHeight*1.6) || !Array.isArray(results)) return null;
   const normalized=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
-  const candidates=results.map(r=>r.parsed).filter(p=>p.legCount===2 && /baloncesto|basketball/i.test(p.fields.sport) &&
+  const candidates=results.map(r=>r.parsed).filter(p=>p.legCount===2 && /baloncesto|basketball|f[uú]tbol|football|soccer/i.test(p.fields.sport) &&
     p.fields.event && p.legRows.every(l=>l.bookmaker && !/betfair/i.test(l.bookmaker)));
   if (!candidates.length) return null;
   const chosen=candidates[0], brands=chosen.legRows.map(l=>l.bookmaker);
@@ -2270,10 +2270,20 @@ function recoverOvertimeSurebet(results, imageWidth, imageHeight) {
   const aligned=candidates.filter(p=>normalized(p.fields.event)===eventKey && p.legRows.every((l,i)=>l.bookmaker===brands[i]));
   if (aligned.length<2) return null;
   const byLeg=brands.map((_,i)=>aligned.map(p=>p.legRows[i]));
-  const market=value=>normalized(value).match(/^([12])\s*\^?\s*1\s*([-–—]?)\s*2\s+prorroga(?:\s+\d{1,3}[.,]\d{3})?$/);
+  const basketball=/baloncesto|basketball/i.test(chosen.fields.sport);
+  const market=value=>basketball
+    ? normalized(value).match(/^([12])\s*\^?\s*1\s*([-–—]?)\s*2\s+prorroga(?:\s+\d{1,3}[.,]\d{3})?$/)
+    : normalized(value).match(/^(1x|x2|12|[12x])\s+1\s*\.?\s*(er|r|o|º|°)?\s+tiempo(?:\s+\d{1,3}[.,]\d{3})?$/);
   const picks=byLeg.map(legs=>legs.map(l=>market(l.selection)).filter(Boolean));
-  if (picks.some(items=>!items.length || new Set(items.map(m=>m[1])).size!==1) ||
-      picks[0][0][1]===picks[1][0][1] || !picks.flat().some(m=>m[2])) return null;
+  if (picks.some(items=>!items.length || new Set(items.map(m=>m[1])).size!==1)) return null;
+  const opposites={'1':'x2','x2':'1','2':'1x','1x':'2','x':'12','12':'x'};
+  if (basketball) {
+    if(picks[0][0][1]===picks[1][0][1] || !picks.flat().some(m=>m[2])) return null;
+  } else {
+    if(opposites[picks[0][0][1]]!==picks[1][0][1] ||
+       !picks.every(items=>items.some(m=>m[2]==='er')) ||
+       byLeg.some(legs=>legs.some(l=>/^(?:1x|x2|12|[12x])\s+2\s*\.?\s*(?:do|er|r|o|º|°)?\s+tiempo\b/.test(normalized(l.selection))))) return null;
+  }
   const unique=(items,filter)=>[...new Set(items.filter(filter))];
   const amounts=byLeg.map(legs=>unique(legs.map(l=>l.stake),v=>Number.isFinite(v)&&v>0&&Math.abs(v*100-Math.round(v*100))<1e-5));
   const odds=byLeg.map(legs=>unique(legs.flatMap(l=>l.oddsWords),v=>Number.isFinite(v)&&v>1&&v<=1000));
@@ -2295,9 +2305,10 @@ function recoverOvertimeSurebet(results, imageWidth, imageHeight) {
   const row=combinations.values().next().value;
   const dates=unique(aligned.map(p=>p.fields.eventAt),v=>Boolean(v));
   const fields={...chosen.fields,eventAt:dates.length===1?dates[0]:'',
-    selection1:`${picks[0][0][1]}¹⁻² Prórroga`,selection2:`${picks[1][0][1]}¹⁻² Prórroga`,
+    selection1:basketball?`${picks[0][0][1]}¹⁻² Prórroga`:`${picks[0][0][1].toUpperCase()} 1.er tiempo`,
+    selection2:basketball?`${picks[1][0][1]}¹⁻² Prórroga`:`${picks[1][0][1].toUpperCase()} 1.er tiempo`,
     stake1:String(row.first),stake2:String(row.second),odds1:String(row.o1),odds2:String(row.o2)};
-  return {...chosen,fields,verified:true,wideOvertime:true,text:aligned.map(p=>p.text).join('\n\n')};
+  return {...chosen,fields,verified:true,wideMarket:true,text:aligned.map(p=>p.text).join('\n\n')};
 }
 function parseSurebetEventStart(value) {
   const match=String(value||'').replace(/\s*([-:])\s*/g,'$1').match(/\b(20\d{2}-\d{2}-\d{2})\s+([01]\d|2[0-3]):([0-5]\d)\b/);
@@ -3096,8 +3107,8 @@ async function readCapture(file, qualifyingMobile = false) {
         (/\\b(?:apuesta|cuota|beneficio)\\b/i.test(text) ? 3 : 0);
       results.push({ parsed, score });
       const checked = (mode === '6' || !parsed.legRows.some(leg=>/^H[12]\s*\(/i.test(leg.selection))) && parsed.legCount === 2 && ['event','eventAt','bookmaker1','bookmaker2','selection1','selection2','odds1','odds2','stake1','stake2'].every(key => parsed.fields[key]);
-      const wideOvertime = !qualifying && !winamax && !surebetLay && recoverOvertimeSurebet(results,canvas.width,canvas.height);
-      if (wideOvertime) return wideOvertime;
+      const wideMarket = !qualifying && !winamax && !surebetLay && recoverWideSurebetMarket(results,canvas.width,canvas.height);
+      if (wideMarket) return wideMarket;
       if (checked && !qualifying && !winamax && !surebetLay) break;
     }
     if (qualifying?.kind===MIXED_FREEBET && !qualifying.verified) {
