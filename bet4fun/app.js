@@ -220,7 +220,7 @@ async function acceptCloudSession(session) {
   window.rentavioRegistrationAlert?.connect(cloud, user);
   if (!user) {
     void checkAdminAccess(null);
-    cloudUser = null; cloudLoaded = false;
+    cloudUser = null; cloudLoaded = false; movementUI.session(null);
     try { bets = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { bets = []; }
     try { expenses = JSON.parse(localStorage.getItem(EXPENSES_KEY) || '[]'); } catch { expenses = []; }
     updateDashboard(); hideCloudGate(); setCloudStatus('Solo en este navegador');
@@ -229,7 +229,7 @@ async function acceptCloudSession(session) {
   void checkAdminAccess(user);
   if (cloudUser?.id === user.id && cloudLoaded) return;
   const firstBet4funVisitThisPage = cloudUser?.id !== user.id;
-  cloudUser = user; cloudLoaded = false;
+  cloudUser = user; cloudLoaded = false; movementUI.session(user);
   if (firstBet4funVisitThisPage) {
     void (async () => {
       try {
@@ -1806,15 +1806,123 @@ function closeModal() {
     (source || $('#daily-results-date'))?.focus({preventScroll:true});
   }
 }
+// Bet4fun: private cash transfer log (never added to betting or earnings calculations).
+const movementUI = (() => {
+  const page = $('#page-movimientos'), form = $('#movement-form'), month = $('#movement-month'), filter = $('#movement-filter');
+  const status = $('#movement-status'), list = $('#movement-list'), summary = $('#movement-summary');
+  let rows = [], identity = null, version = 0, loaded = false, busy = false, editing = null, pendingId = null;
+  const setStatus = (message, error=false) => { status.textContent = message; status.dataset.error = String(error); };
+  const cents = row => Math.round(Number(row.amount)*100);
+  const sum = items => items.reduce((x,r) => { x[r.movement_type] += cents(r); return x; }, {deposit:0, withdrawal:0});
+  const fmt = cents => money(cents/100);
+  const dateText = value => new Intl.DateTimeFormat('es-ES',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value+'T00:00:00Z'));
+  const ready = () => Boolean(identity && cloudUser?.id === identity && cloud && loaded);
+  const controls = () => {
+    for(const input of form.elements) input.disabled = busy || !ready();
+    $('#movement-refresh').disabled = busy || !identity;
+    month.disabled = busy;
+    filter.disabled = busy || !loaded;
+  };
+  function resetForm(){
+    editing=null; pendingId=null; form.reset(); form.elements.movement_date.value=todayKey(); $('#movement-form-title').textContent='Registrar movimiento';
+    form.querySelector('[type=submit]').textContent='Guardar movimiento'; $('#movement-cancel').hidden=true;
+  }
+  function render(){
+    const selected = filter.value;
+    const groups = new Map();
+    for(const row of rows){const key=row.bookmaker.toLocaleLowerCase('es');if(!groups.has(key)) groups.set(key,{name:row.bookmaker,items:[]});groups.get(key).items.push(row);}
+    const names = new Map(BOOKMAKER_CHOICES.map(n=>[n.toLocaleLowerCase('es'),n]));
+    for(const group of groups.values()) names.set(group.name.toLocaleLowerCase('es'),group.name);
+    const sorted = [...names.entries()].sort((a,b)=>a[1].localeCompare(b[1],'es'));
+    $('#movement-houses').replaceChildren(...sorted.map(([_,name])=>new Option(name,name)));
+    filter.replaceChildren(new Option('Todas las casas',''),...sorted.map(([key,name])=>new Option(name,key)));
+    filter.value=names.has(selected)?selected:'';
+    const items = filter.value ? rows.filter(r=>r.bookmaker.toLocaleLowerCase('es')===filter.value) : rows;
+    const total = sum(items);
+    $('#movement-in').textContent=loaded?fmt(total.deposit):'—';
+    $('#movement-out').textContent=loaded?fmt(total.withdrawal):'—';
+    $('#movement-net').textContent=loaded?fmt(total.deposit-total.withdrawal):'—';
+    $('#movement-count').textContent=loaded ? items.length+' movimiento(s)' : '';
+    summary.innerHTML=loaded ? [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,'es')).map(g=>{
+      const t=sum(g.items);
+      return '<div class="movement-item"><div class="movement-item-title"><strong>'+escapeHtml(g.name)+'</strong><span>'+g.items.length+' movimiento(s)</span></div><div class="movement-item-data"><div><small>Depositado</small><b>'+fmt(t.deposit)+'</b></div><div><small>Retirado</small><b>'+fmt(t.withdrawal)+'</b></div><div><small>Neto</small><b>'+fmt(t.deposit-t.withdrawal)+'</b></div></div></div>';
+    }).join('') || '<p class="subtitle">No hay movimientos este mes.</p>' : '';
+    list.innerHTML=loaded?items.map(r=>'<div class="movement-item"><div class="movement-item-title"><strong>'+escapeHtml(r.bookmaker)+'</strong><span>'+dateText(r.movement_date)+'</span></div><div class="movement-item-title"><span>'+(r.movement_type==='deposit'?'Depósito':'Retirada')+'</span><b class="movement-amount">'+fmt(cents(r))+'</b></div>'+(r.concept?'<p>'+escapeHtml(r.concept)+'</p>':'')+'<div class="movement-actions"><button type="button" class="secondary-button" data-movement-edit="'+escapeHtml(r.id)+'">Editar</button><button type="button" class="secondary-button" data-movement-delete="'+escapeHtml(r.id)+'">Borrar</button></div></div>').join('') || '<p class="subtitle">No hay movimientos para este filtro.</p>' : '';
+    controls();
+  }
+  async function load(){
+    if(!identity || !cloud || cloudUser?.id!==identity){loaded=false;rows=[];render();setStatus('Inicia sesión con Google para guardar movimientos privados.');return;}
+    const period=month.value;if(!/^\d{4}-\d{2}$/.test(period)){loaded=false;rows=[];render();setStatus('Selecciona un mes válido.',true);return;}
+    const last=new Date(period+'-01T00:00:00Z');last.setUTCMonth(last.getUTCMonth()+1);
+    const next=last.toISOString().slice(0,10), owner=identity, token=++version;
+    loaded=false; rows=[]; render(); setStatus('Cargando movimientos…');
+    try{
+      const gathered=[];
+      for(let offset=0;;offset+=500){
+        const {data,error}=await cloud.from('bet4fun_cash_movements').select('id,movement_date,bookmaker,movement_type,amount,concept,updated_at').eq('user_id',owner).gte('movement_date',period+'-01').lt('movement_date',next).order('movement_date',{ascending:false}).order('id').range(offset,offset+499);
+        if(token!==version || identity!==owner || month.value!==period) return;
+        if(error) throw error;
+        gathered.push(...(data||[]));if((data||[]).length<500) break;
+      }
+      rows=gathered;loaded=true;render();setStatus('Movimientos privados sincronizados.');
+    }catch(error){if(token!==version)return;loaded=false;rows=[];render();setStatus('No se pudieron cargar los movimientos. Pulsa Actualizar.',true);}
+  }
+  async function mutate(action,row){
+    if(!ready()||busy)return;
+    const owner=identity;busy=true;controls();setStatus('Guardando…');
+    try{
+      let req=cloud.from('bet4fun_cash_movements');
+      if(action==='insert') req=req.insert({user_id:owner,...row});
+      else if(action==='update'){const {id,previousUpdated,...changes}=row;req=req.update(changes).eq('user_id',owner).eq('id',id).eq('updated_at',previousUpdated);}
+      else req=req.delete().eq('user_id',owner).eq('id',row.id).eq('updated_at',row.updated_at);
+      const {data,error}=await req.select('id');
+      if(identity!==owner||cloudUser?.id!==owner)return;
+      if(error) throw error;if(data?.length!==1)throw Error('El movimiento cambió; actualiza y vuelve a intentarlo.');
+      resetForm();
+      if(action!=='delete')month.value=row.movement_date.slice(0,7);
+      await load();
+      if(loaded && identity===owner)setStatus(action==='delete'?'Movimiento borrado.':'Movimiento guardado.');
+    }catch(error){if(identity===owner)setStatus('No se ha podido confirmar el cambio. '+(error.message||'Pulsa Actualizar antes de repetir.'),true);}
+    finally{if(identity===owner){busy=false;controls();}}
+  }
+  form.addEventListener('submit',e=>{
+    e.preventDefault();if(!ready()||busy)return;
+    const values=Object.fromEntries(new FormData(form)); const bookmaker=String(values.bookmaker).trim();
+    const amount=Number(values.amount);
+    if(!bookmaker||!Number.isFinite(amount)||amount<=0||!/^\d{4}-\d{2}-\d{2}$/.test(values.movement_date)||values.movement_date>todayKey()){setStatus('Indica una casa, fecha no futura e importe superior a cero.',true);return;}
+    const canonical=[...BOOKMAKER_CHOICES,...rows.map(r=>r.bookmaker)].find(n=>n.toLocaleLowerCase('es')===bookmaker.toLocaleLowerCase('es'))||bookmaker;
+    const row={bookmaker:canonical,movement_date:values.movement_date,movement_type:values.movement_type,amount:amount.toFixed(2),concept:String(values.concept).trim(),updated_at:new Date().toISOString()};
+    if(editing)void mutate('update',{...row,id:editing.id,previousUpdated:editing.updated_at});else void mutate('insert',{...row,id:(pendingId ||= crypto.randomUUID())});
+  });
+  list.addEventListener('click',e=>{
+    const button=e.target.closest('button[data-movement-edit],button[data-movement-delete]');if(!button||!ready()||busy)return;
+    const row=rows.find(r=>r.id===(button.dataset.movementEdit||button.dataset.movementDelete));if(!row)return;
+    if(button.dataset.movementDelete){if(confirm('¿Borrar este movimiento de '+row.bookmaker+'? No afecta a tu cuenta en la casa.'))void mutate('delete',row);return;}
+    editing=row;for(const name of ['movement_type','bookmaker','movement_date','amount','concept'])form.elements[name].value=row[name]??'';
+    $('#movement-form-title').textContent='Editar movimiento';form.querySelector('[type=submit]').textContent='Guardar cambios';$('#movement-cancel').hidden=false;form.scrollIntoView({block:'center',behavior:'smooth'});form.elements.movement_type.focus({preventScroll:true});
+  });
+  $('#movement-cancel').addEventListener('click',resetForm);
+  $('#movement-refresh').addEventListener('click',()=>{resetForm();void load();});
+  month.addEventListener('change',()=>{resetForm();void load();});
+  filter.addEventListener('change',render);
+  month.value=monthKeyNow();resetForm();render();
+  return {session(user){
+    const id=user?.id||null;if(identity===id)return;
+    identity=id;version++;busy=false;loaded=false;rows=[];filter.value='';resetForm();render();setStatus(id?'Selecciona Movimientos para cargar tus datos.':'Inicia sesión con Google para guardar movimientos privados.');
+    if(id&&page.classList.contains('active-page'))void load();
+  },open(){if(!busy)void load();}};
+})();
+
 function showPage(name) {
   const expensesPage = name === 'gastos';
   if (expensesPage) name = 'datos';
   if (name === 'usuarios' && !isAdmin) name = 'dashboard';
   $$('.page').forEach(page => page.classList.toggle('active-page', page.id === `page-${name}`));
   $$('.nav-item').forEach(link => link.classList.toggle('active', link.dataset.page === name));
-  $('#crumb-name').textContent = ({ dashboard: 'Resumen', apuestas: 'Mis apuestas', surebet: 'Apuesta Segura', promos: 'Freebets', datos: 'Datos', capturas: 'Capturas', usuarios: 'Usuarios' })[name] || 'Resumen';
+  $('#crumb-name').textContent = ({ dashboard: 'Resumen', apuestas: 'Mis apuestas', surebet: 'Apuesta Segura', promos: 'Freebets', datos: 'Datos', movimientos: 'Movimientos', capturas: 'Capturas', usuarios: 'Usuarios' })[name] || 'Resumen';
   history.replaceState(null, '', `#${expensesPage ? 'gastos' : name}`);
   if (expensesPage) requestAnimationFrame(() => $('#surebet-costs')?.scrollIntoView({block:'start'}));
+  if (name === 'movimientos') movementUI.open();
   if (name === 'capturas') { setupReceiptCapture(); return renderCaptures(); }
   if (name === 'usuarios') return loadAdminUsers();
 }

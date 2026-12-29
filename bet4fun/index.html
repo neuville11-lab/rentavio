@@ -6,6 +6,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=27">
+  <link rel="stylesheet" href="movements.css?v=1">
 <link rel="stylesheet" href="/rentavio-estilo-v2.css?v=4">
 
   <style>
@@ -36,6 +37,7 @@
       <a class="nav-item" href="#page-apuestas" data-page="apuestas"><span class="nav-icon">↗</span>Mis apuestas <span class="nav-count" id="bet-count">0</span></a>
       <a class="nav-item" href="#page-surebet" data-page="surebet"><span class="nav-icon">⌁</span>Apuesta Segura</a>
       <a class="nav-item" href="#page-datos" data-page="datos"><span class="nav-icon">▤</span>Datos</a>
+      <a class="nav-item" href="#page-movimientos" data-page="movimientos"><span class="nav-icon">⇄</span>Movimientos</a>
       <a class="nav-item" href="#page-capturas" data-page="capturas"><span class="nav-icon">▧</span>Capturas</a>
       <a class="nav-item" id="nav-users" href="#page-usuarios" data-page="usuarios" hidden><span class="nav-icon">♙</span>Usuarios</a>
     </nav>
@@ -91,6 +93,29 @@
       <article class="panel cost-panel"><div class="panel-heading"><div><h2>Gastos para acceder a surebets</h2><p>Anota suscripciones, cuotas u otros costes y se descontarán del balance del mes correspondiente.</p></div><span class="visual-icon">€</span></div><form id="cost-form" class="cost-form"><label>Fecha del gasto<input name="date" type="date" required></label><label>Concepto<input name="concept" maxlength="80" placeholder="Ej. Suscripción de datos" required></label><label>Importe (€)<input name="amount" type="number" min="0.01" step="0.01" required></label><button type="submit" class="primary-button">Añadir gasto</button></form><p id="cost-status" class="cost-status">Los gastos se descuentan de las ganancias del mes en que se registraron.</p><div id="cost-list" class="cost-list"></div><div id="cost-empty" class="empty-note">Todavía no has anotado gastos.</div></article>      
       <article class="panel notes-panel"><div class="panel-heading"><div><h2>Notas del mes</h2><p>Revisa patrones y observaciones que has guardado en tus apuestas.</p></div><label class="month-picker">Mes<input id="notes-month" type="month"></label></div><div id="notes-insights" class="notes-insights"></div><div id="notes-list" class="notes-list"></div><div id="notes-empty" class="empty-note">No hay notas para este mes. Puedes añadir una desde cualquier apuesta.</div></article>
     </section>
+<section class="page" id="page-movimientos">
+  <div class="page-heading"><div><div class="eyebrow">CONTROL DE FONDOS</div><h1>Movimientos</h1><p class="subtitle">Depósitos y retiradas que ya has realizado en tus casas.</p></div></div>
+  <div class="movement-filters panel"><label>Mes<input id="movement-month" type="month"></label><label>Casa<select id="movement-filter"><option value="">Todas las casas</option></select></label><button type="button" class="secondary-button" id="movement-refresh">Actualizar</button></div>
+  <div class="movement-totals" aria-label="Resumen del periodo">
+    <article class="panel"><span class="movement-kpi-label">↓ Depositado</span><strong id="movement-in">—</strong></article>
+    <article class="panel"><span class="movement-kpi-label">↑ Retirado</span><strong id="movement-out">—</strong></article>
+    <article class="panel movement-net"><span class="movement-kpi-label">Flujo neto hacia casas</span><strong id="movement-net">—</strong></article>
+  </div>
+  <p class="movement-explain">Flujo neto = depósitos menos retiradas. No representa ganancias, gastos ni saldo disponible. Solo es un registro; no mueve dinero.</p>
+  <p role="status" id="movement-status" aria-live="polite"></p>
+  <article class="panel movement-layout">
+    <div><h2 id="movement-form-title">Registrar movimiento</h2><form id="movement-form">
+      <label>Tipo<select name="movement_type"><option value="deposit">Depósito</option><option value="withdrawal">Retirada</option></select></label>
+      <label>Casa<input name="bookmaker" list="movement-houses" required maxlength="100" placeholder="Elige o escribe una casa"><datalist id="movement-houses"></datalist></label>
+      <label>Fecha<input name="movement_date" type="date" required></label>
+      <label>Importe (€)<input name="amount" type="number" inputmode="decimal" min="0.01" max="9999999999.99" step="0.01" required></label>
+      <label class="movement-wide">Concepto (opcional)<input name="concept" maxlength="200" placeholder="Ej. Transferencia"></label>
+      <div class="movement-actions movement-wide"><button type="submit" class="primary-button">Guardar movimiento</button><button type="button" class="secondary-button" id="movement-cancel" hidden>Cancelar edición</button></div>
+    </form></div>
+  </article>
+  <article class="panel movement-layout"><h2>Resumen por casa</h2><p class="subtitle">Depósitos, retiradas y flujo neto del mes · todas las casas.</p><div id="movement-summary" class="movement-summary"></div></article>
+  <article class="panel movement-layout"><h2>Historial de movimientos</h2><p id="movement-count" class="subtitle"></p><div id="movement-list" class="movement-list"></div></article>
+</section>
     <section class="page" id="page-capturas"><div class="page-heading"><div><div class="eyebrow">ARCHIVO DE APUESTAS</div><h1>Capturas</h1><p class="subtitle">Las imágenes permanecen en este navegador.</p></div></div><article class="panel capture-panel"><div class="upload-zone" id="upload-zone" tabindex="0" role="button" aria-label="Seleccionar capturas para subir"><div class="upload-icon">⇧</div><b>Arrastra las capturas aquí</b><p>o selecciónalas desde tu dispositivo · PNG, JPG o WEBP</p><button type="button" class="secondary-button" id="choose-captures">Seleccionar imágenes</button><input type="file" id="screenshot-files" accept="image/png,image/jpeg,image/webp" multiple hidden></div><div class="capture-toolbar"><div><h2>Capturas de este dispositivo y de tu cuenta</h2><p>La lectura OCR se procesa aquí. Al incorporar una captura, podrás elegir si también se guarda de forma privada en tu cuenta.</p></div><div class="capture-toolbar-actions"><span id="capture-count" class="capture-count">0 archivos</span><button type="button" class="secondary-button capture-delete-all" id="delete-all-captures" disabled>Borrar todas las capturas</button></div></div><div id="capture-grid" class="capture-grid"></div><div id="capture-empty" class="empty-note visible">Todavía no has subido capturas.</div></article></section>
     <section class="page" id="page-usuarios" hidden>
       <div class="page-heading"><div><div class="eyebrow">ADMINISTRACIÓN PRIVADA</div><h1>Usuarios</h1><p class="subtitle">Datos básicos de las cuentas registradas en BET4FUN.</p></div><button class="secondary-button" id="admin-users-refresh" type="button">Actualizar lista</button></div>

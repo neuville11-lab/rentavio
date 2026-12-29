@@ -1,0 +1,36 @@
+/* Bet4fun · movimientos privados */
+#page-movimientos{min-width:0}
+#page-movimientos [hidden]{display:none!important}
+#page-movimientos .panel{min-width:0;max-width:100%;margin-bottom:12px;padding:14px}
+#page-movimientos label{display:grid;gap:6px;min-width:0;color:#4c6056;font-weight:600;font-size:13px}
+#page-movimientos input,#page-movimientos select{min-width:0;width:100%;max-width:100%;min-height:44px;box-sizing:border-box;font:inherit}
+#page-movimientos .movement-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+#page-movimientos .movement-filters button{grid-column:1/-1}
+#page-movimientos button{min-height:42px;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+#page-movimientos .movement-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#page-movimientos .movement-totals .panel{margin:0;padding:13px}
+#page-movimientos .movement-totals .movement-net{grid-column:1/-1;background:#202733;color:#fff}
+#page-movimientos .movement-kpi-label{display:block;font-size:12px;font-weight:600;line-height:1.35}
+#page-movimientos .movement-totals strong{display:block;font-size:clamp(19px,5vw,29px);line-height:1.2;margin-top:8px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#movement-in,#movement-out{color:#245e4b}
+#movement-net{color:#ffcb7c}
+#page-movimientos .movement-explain,#movement-status{font-size:13px;line-height:1.45;margin:10px 0;color:#5a625b;overflow-wrap:anywhere}
+#movement-status[data-error="true"]{color:#a22624}
+#page-movimientos .movement-layout h2{margin:0 0 8px;font-size:19px}
+#movement-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+#movement-form .movement-wide{grid-column:1/-1}
+#page-movimientos .movement-actions{display:flex;flex-wrap:wrap;gap:8px}
+#movement-form .primary-button{flex:1}
+#page-movimientos .movement-summary,#page-movimientos .movement-list{display:grid;gap:8px;margin-top:12px}
+#page-movimientos .movement-item{min-width:0;border:1px solid #dcd8c9;border-radius:8px;padding:10px;display:grid;gap:7px;background:#fffdf8;overflow-wrap:anywhere}
+#page-movimientos .movement-item-title{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:5px}
+#page-movimientos .movement-item-title strong{font-size:16px}
+#page-movimientos .movement-item-title span{font-size:12px;color:#526455}
+#page-movimientos .movement-item-data{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;font-variant-numeric:tabular-nums}
+#page-movimientos .movement-item-data small{display:block;font-size:10px;color:#526455}
+#page-movimientos .movement-item-data b{font-size:13px}
+#page-movimientos .movement-item p{margin:0;font-size:13px}
+#page-movimientos .movement-item .movement-actions{justify-content:flex-end}
+#page-movimientos .movement-item .movement-actions button{min-height:36px;font-size:12px;padding:6px 12px}
+#page-movimientos .movement-amount{font-weight:700;font-size:18px;color:#245e4b}
+@media(min-width:760px){#page-movimientos .movement-totals{grid-template-columns:repeat(3,minmax(0,1fr))}#page-movimientos .movement-totals .movement-net{grid-column:auto} #page-movimientos .movement-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}#page-movimientos .movement-filters button{grid-column:auto}#movement-form{grid-template-columns:repeat(4,minmax(0,1fr))}#movement-form .movement-wide{grid-column:1/-1}#page-movimientos .movement-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
