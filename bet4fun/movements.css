@@ -34,3 +34,6 @@
 #page-movimientos .movement-item .movement-actions button{min-height:36px;font-size:12px;padding:6px 12px}
 #page-movimientos .movement-amount{font-weight:700;font-size:18px;color:#245e4b}
 @media(min-width:760px){#page-movimientos .movement-totals{grid-template-columns:repeat(3,minmax(0,1fr))}#page-movimientos .movement-totals .movement-net{grid-column:auto} #page-movimientos .movement-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}#page-movimientos .movement-filters button{grid-column:auto}#movement-form{grid-template-columns:repeat(4,minmax(0,1fr))}#movement-form .movement-wide{grid-column:1/-1}#page-movimientos .movement-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Keep the new section reachable on narrow displays without swiping the navigation. */
+@media(max-width:600px){body[data-rv="bet4fun"] .sidebar nav:has([data-page="movimientos"]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;overflow:visible}body[data-rv="bet4fun"] .sidebar nav:has([data-page="movimientos"]) .nav-item{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;justify-content:center;text-align:center;padding:7px 3px;min-height:44px;gap:3px}body[data-rv="bet4fun"] .sidebar nav:has([data-page="movimientos"]) .nav-count{font-size:10px;padding-inline:3px}}
