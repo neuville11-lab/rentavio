@@ -1164,9 +1164,23 @@ function renderData() {
   renderCosts();
   $('#bookmaker-count').textContent = houseList.length;
   $('#bookmaker-volume').textContent = money(bets.reduce((sum, bet) => sum + totalStake(bet), 0));
-  const maxHouseAmount = Math.max(1, ...houseList.map(([, item]) => item.amount));
-  $('#bookmaker-chart').innerHTML = houseList.map(([name, item]) => `<div class="visual-bar-row"><div class="visual-bar-head"><b>${escapeHtml(name)}</b><strong>${money(item.amount)}</strong></div><div class="visual-bar-track"><i class="house-bar" style="width:${Math.max(2, item.amount / maxHouseAmount * 100)}%"></i></div><small>${item.count} ${item.count === 1 ? 'apuesta individual' : 'apuestas individuales'}</small></div>`).join('');
-  $('#sport-chart').innerHTML = sportList.map(([sport, item]) => `<div class="visual-bar-row"><div class="visual-bar-head"><b><span class="sport-emoji" aria-hidden="true">${sportEmoji(sport)}</span>${escapeHtml(sport)}</b><strong>${item.count} ${item.count === 1 ? 'apuesta' : 'apuestas'}</strong></div><div class="visual-bar-track"><i class="sport-bar" style="width:${Math.max(3, item.count / Math.max(1, ...sportList.map(([, value]) => value.count)) * 100)}%"></i></div><small>Beneficio potencial ${money(item.potential)}</small></div>`).join('');
+  $('#bf-data-bet-count').textContent = bets.length;
+  $('#bf-data-sport-count').textContent = sportList.length;
+  const houseTotal = houseList.reduce((sum, [, item]) => sum + item.amount, 0);
+  const sportsTotal = sportList.reduce((sum, [, item]) => sum + item.count, 0);
+  const shades = ['#33694c','#5e8b6a','#85a98a','#a7bba1','#bfc9ae','#667d68'];
+  const percent = (value, total) => total > 0 && Number.isFinite(value) ? Math.min(100, Math.max(0, value / total * 100)) : 0;
+  const shareLabel = value => value > 0 && value < 0.1 ? '<0,1%' : new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(value) + '%';
+  const distribution = (items, field, total, unit) => items.length ? `<div class="bf-data-distribution"><div><span>${unit}</span><strong>${field === 'amount' ? money(total) : total.toLocaleString('es-ES')}</strong></div><div class="bf-data-stack" aria-hidden="true">${items.map(([, item], index) => `<i style="width:${percent(item[field], total)}%;background:${shades[index % shades.length]}"></i>`).join('')}</div><small>${field === 'amount' ? 'Porcentaje sobre los importes de las selecciones (no equivale al dinero jugado si hay bonos o apuestas en contra).' : 'Porcentaje sobre el total de apuestas registradas.'}</small></div>` : '';
+  const row = (name, value, share, subtitle, icon, index) => `<div class="visual-bar-row bf-data-row"><div class="bf-data-row-head"><div class="bf-data-row-name">${icon}<b>${escapeHtml(name)}</b></div><div class="bf-data-row-value"><strong>${escapeHtml(value)}</strong><span>${escapeHtml(shareLabel(share))}</span></div></div><div class="visual-bar-track" aria-hidden="true"><i style="width:${share}%;background:${shades[index % shades.length]}"></i></div><small>${subtitle}</small></div>`;
+  $('#bookmaker-chart').innerHTML = distribution(houseList,'amount',houseTotal,'Total por selecciones') + houseList.map(([name,item],index) => {
+    const code = name.toLowerCase() === 'pokerstars' ? 'ps' : name.toLowerCase() === 'winamax' ? 'wx' : 'bk';
+    const mark = code === 'ps' ? 'PS' : code === 'wx' ? 'W' : escapeHtml(name.slice(0,2).toUpperCase());
+    return row(name,money(item.amount),percent(item.amount,houseTotal),`${item.count} ${item.count === 1 ? 'apuesta individual' : 'apuestas individuales'}`,`<span class="book-logo ${code}" aria-hidden="true">${mark}</span>`,index);
+  }).join('');
+  $('#sport-chart').innerHTML = distribution(sportList,'count',sportsTotal,'Total de apuestas') + sportList.map(([sport,item],index) =>
+    row(sport,`${item.count} ${item.count === 1 ? 'apuesta' : 'apuestas'}`,percent(item.count,sportsTotal),`Beneficio potencial <b class="${betProfitTone(item.potential)}">${escapeHtml(money(item.potential))}</b>`,`<span class="bf-data-sport-icon" aria-hidden="true">${sportEmoji(sport)}</span>`,index)
+  ).join('');
   $('#bookmaker-chart-empty').classList.toggle('visible', !houseList.length);
   $('#sport-chart-empty').classList.toggle('visible', !sportList.length);
   renderNoteAnalysis();
