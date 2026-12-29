@@ -1071,7 +1071,7 @@ function scheduleBet4funRefresh(){
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)scheduleBet4funRefresh();});
 window.addEventListener("storage",event=>{if(user&&event.key==="bet4fun-bets:"+user.id)scheduleBet4funRefresh();});
 window.addEventListener("focus",()=>{if(user&&Date.now()-bet4funLastLoad>=1000)scheduleBet4funRefresh();});
-setInterval(()=>{if(user&&!document.hidden&&bet4funSync!=="loading")void refreshBet4fun();},15000);
+setInterval(()=>{if(user&&!document.hidden&&viewFromHash()==="overview"&&bet4funSync!=="loading")void refreshBet4fun();},15000);
 
 $("sale-photo-input").addEventListener("change",()=>{
  const f=$("sale-photo-input"), file=f.files?.[0];
