@@ -165,3 +165,6 @@ body[data-rv="bet4fun"] .page-heading h1{font-size:clamp(32px,5vw,56px);font-fam
     background:#e8dff0;color:#453453;border-color:#bcaacb;font-weight:820
   }
 }
+
+/* Seven principal sections, all visible in compact mobile navigation. */
+@media(max-width:720px){.rv-header .rv-nav:has(a[href="/gastos/"]){grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}.rv-header .rv-nav:has(a[href="/gastos/"]) a{grid-column:span 4;min-height:40px;padding:4px 2px;font-size:clamp(10px,2.9vw,13px)}.rv-header .rv-nav:has(a[href="/gastos/"]) a:nth-child(-n+4){grid-column:span 3}.rv-header .rv-nav:has(a[href="/gastos/"]) a[href="/"]{font-size:0}.rv-header .rv-nav:has(a[href="/gastos/"]) a[href="/"]::after{font-size:clamp(10px,2.9vw,13px)}}
