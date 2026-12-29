@@ -10411,14 +10411,14 @@ const DATA =[
     "tipo": "tradicional",
     "entidad": "Bank DiMare",
     "producto": "Depósito a 24 meses",
-    "rate": 3.8,
-    "rateLabel": "TAE anunciada 24 meses",
-    "desc": "3,80 % TAE y 3,80 % TIN anunciados a 24 meses, con abono al vencimiento. Contratación directa. Sin capitalización de intereses; consulta el importe de vencimiento en la ficha precontractual.",
+    "rate": 0,
+    "rateLabel": "Importe",
+    "desc": "El banco publica 3,80 % como TIN y TAE. La ficha precontractual indica interés simple, sin capitalización, pagado al vencimiento. La TAE no queda confirmada y no se usa el porcentaje anunciado para ordenar esta oferta.",
     "cap": "10.000 €–100.000 €",
     "condiciones": [
       [
-        "TAE / TIN",
-        "3,80 % / 3,80 %"
+        "TIN publicado",
+        "3,80 %; TAE pendiente de confirmar."
       ],
       [
         "Importe",
@@ -10456,21 +10456,22 @@ const DATA =[
     "url": "https://www.bankdimare.es/",
     "guideUrl": "/ahorro-depositos-bank-dimare.html",
     "actualizado": "29/12/2026",
-    "status": "active"
+    "status": "pending",
+    "displayRate": "TAE por confirmar"
   },
   {
     "cat": "deposito",
     "tipo": "tradicional",
     "entidad": "Bank DiMare",
     "producto": "Depósito a 36 meses",
-    "rate": 4,
-    "rateLabel": "TAE anunciada 36 meses",
-    "desc": "4,00 % TAE y 4,00 % TIN anunciados a 36 meses, con abono al vencimiento. Contratación directa. Sin capitalización de intereses; consulta el importe de vencimiento en la ficha precontractual.",
+    "rate": 0,
+    "rateLabel": "Importe",
+    "desc": "El banco publica 4,00 % como TIN y TAE. La ficha precontractual indica interés simple, sin capitalización, pagado al vencimiento. La TAE no queda confirmada y no se usa el porcentaje anunciado para ordenar esta oferta.",
     "cap": "10.000 €–100.000 €",
     "condiciones": [
       [
-        "TAE / TIN",
-        "4,00 % / 4,00 %"
+        "TIN publicado",
+        "4,00 %; TAE pendiente de confirmar."
       ],
       [
         "Importe",
@@ -10495,7 +10496,7 @@ const DATA =[
     ],
     "verdict": "Verifica plazo, TAE e importe final en la información precontractual.",
     "deadline": null,
-    "top": true,
+    "top": false,
     "sinCondicion": true,
     "montoMin": 10000,
     "montoMax": 100000,
@@ -10508,7 +10509,8 @@ const DATA =[
     "url": "https://www.bankdimare.es/",
     "guideUrl": "/ahorro-depositos-bank-dimare.html",
     "actualizado": "29/12/2026",
-    "status": "active"
+    "status": "pending",
+    "displayRate": "TAE por confirmar"
   },
   {
     "cat": "deposito",
@@ -10767,6 +10769,7 @@ const MONTO_REPRESENTATIVO = {
 };
 
 function fmtRate(item){
+  if(item.displayRate) return item.displayRate;
   if(item.simType === 'globalcaja_balance_reward') return 'Hasta 300€';
   if(item.isMoney){
     if(Number(item.rate)===0 && item.rateLabel) return item.rateLabel;
