@@ -180,7 +180,7 @@ function validate(data) {
  }
 }
 const blank=()=>({entries:[],sales:[]});
-let bet4funDays=[], bet4funPendingDays=new Map(), bet4funSync="idle", bet4funLastLoad=0;
+let bet4funDays=[], bet4funPendingDays=new Map(), bet4funSync="idle", bet4funLastLoad=0, bet4funRefreshAgain=false, bet4funStorageTimer=0;
 const madridDayFmt=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"});
 function groupBet4funNet(rows){
  const grouped=new Map(), seen=new Set();
@@ -252,8 +252,19 @@ function bet4funMovements(){
  const both=new Set(state.bet4funBothDays||[]);
  return bet4funDays.map(x=>({...x,id:"bet4fun:"+x.date,source:"Surebets",title:"Bet4fun · neto del día",note:x.count+(x.count===1?" apuesta liquidada":" apuestas liquidadas"),status:"settled",fromBet4fun:true,overlap:manual.has(x.date),included:!manual.has(x.date)||both.has(x.date)}));
 }
+function deduplicateBet4funRows(rows){
+ const latest=new Map();
+ for(const row of rows){
+  if(!row||!validId(row.id))continue;
+  const previous=latest.get(row.id);
+  if(!previous||String(row.updated_at||"")>=String(previous.updated_at||""))latest.set(row.id,row);
+ }
+ return [...latest.values()];
+}
 async function refreshBet4fun(force=false){
- if(!client||!user||bet4funSync==="loading"||(!force&&Date.now()-bet4funLastLoad<10000))return;
+ if(!client||!user)return;
+ if(bet4funSync==="loading"){if(force)bet4funRefreshAgain=true;return;}
+ if(!force&&Date.now()-bet4funLastLoad<10000)return;
  const uid=user.id, marker=epoch, current=()=>marker===epoch&&user?.id===uid;
  bet4funSync="loading";
  try{
@@ -268,17 +279,21 @@ async function refreshBet4fun(force=false){
   const rows=[],size=250;
   for(let offset=0;;offset+=size){
    const {data,error}=await client.from("bets")
-    .select("id,event:payload->>event,result:payload->>result,profit:payload->actualProfit,finished:payload->>eventFinishedDate,start:payload->>eventAt,day:payload->>eventDate,placed:payload->placed,registered:payload->>date,profit0:payload->legs->0->profit,profit1:payload->legs->1->profit")
-    .eq("user_id",uid).in("payload->>result",["won","lost","pending"]).order("id").range(offset,offset+size-1);
+    .select("id,updated_at,event:payload->>event,result:payload->>result,profit:payload->actualProfit,finished:payload->>eventFinishedDate,start:payload->>eventAt,day:payload->>eventDate,placed:payload->placed,registered:payload->>date,profit0:payload->legs->0->profit,profit1:payload->legs->1->profit")
+    .eq("user_id",uid).in("payload->>result",["won","lost","void","pending"]).order("id").range(offset,offset+size-1);
    if(!current())return;
    if(error||!Array.isArray(data))throw Error("Bet4fun");
    rows.push(...data);if(data.length<size)break;
   }
-  bet4funDays=groupBet4funNet(rows);bet4funPendingDays=groupBet4funPending(rows);bet4funSync="ready";bet4funLastLoad=Date.now();hydrate();
+  // Both balances are computed from the same authoritative cloud snapshot; each ID belongs to one status only.
+  const snapshot=deduplicateBet4funRows(rows);
+  bet4funDays=groupBet4funNet(snapshot);bet4funPendingDays=groupBet4funPending(snapshot);bet4funSync="ready";bet4funLastLoad=Date.now();hydrate();
  }catch{
   if(!current())return;
   bet4funSync="error";
   hydrate();
+ }finally{
+  if(current()&&bet4funRefreshAgain){bet4funRefreshAgain=false;void refreshBet4fun(true);}
  }
 }
 const bet4funLink='<a class="g-edit" href="/bet4fun/#dashboard">Ver Bet4fun</a>';
@@ -714,12 +729,10 @@ function renderTodayNet(now=new Date()){
   }
   const pending=pendingByDay.get(day);
   const pendingNet=pending?.net||0;
-  const estimate=amount+pendingNet;
-  const potentialValue=$("daily-potential-value"), potentialParts=$("daily-potential-parts"), potentialNote=$("daily-potential-note");
-  if(potentialValue&&potentialParts&&potentialNote){
+  const potentialValue=$("daily-potential-value"), potentialNote=$("daily-potential-note");
+  if(potentialValue&&potentialNote){
    potentialValue.textContent=day?signedCurrency(pendingNet):"—";
    potentialValue.classList.toggle("loss",Boolean(day)&&pendingNet<0);
-   potentialParts.textContent=day?"Total previsto del día: "+signedCurrency(estimate):"";
    const notes=[];
    if(day&&pending?.overlap)notes.push("Se usa el importe de apuestas anotado a mano para no duplicarlo con Bet4fun.");
    if(day&&(bet4funSync==="idle"||bet4funSync==="loading"))notes.push("Comprobando Bet4fun…");
@@ -1048,7 +1061,17 @@ function renderCategoryViews(){
   }).join("");
  }
 }
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)void refreshBet4fun();});
+// Bet4fun writes locally just before synchronising to the cloud. Never read or count its cache as a second source.
+function scheduleBet4funRefresh(){
+ if(!user)return;
+ void refreshBet4fun(true);
+ clearTimeout(bet4funStorageTimer);
+ bet4funStorageTimer=setTimeout(()=>{if(user&&!document.hidden)void refreshBet4fun(true);},2000);
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)scheduleBet4funRefresh();});
+window.addEventListener("storage",event=>{if(user&&event.key==="bet4fun-bets:"+user.id)scheduleBet4funRefresh();});
+window.addEventListener("focus",()=>{if(user&&Date.now()-bet4funLastLoad>=1000)scheduleBet4funRefresh();});
+setInterval(()=>{if(user&&!document.hidden&&bet4funSync!=="loading")void refreshBet4fun();},15000);
 
 $("sale-photo-input").addEventListener("change",()=>{
  const f=$("sale-photo-input"), file=f.files?.[0];
@@ -1107,7 +1130,7 @@ $("sale-form").addEventListener("submit",async event=>{
 
 document.querySelectorAll("[data-g-view]").forEach(link=>link.addEventListener("click",event=>{
  if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
- event.preventDefault();setView(link.dataset.gView,true);if(link.dataset.gView==="overview")void refreshBet4fun();
+ event.preventDefault();setView(link.dataset.gView,true);if(link.dataset.gView==="overview")void refreshBet4fun(true);
 }));
 window.addEventListener("hashchange",()=>{if(user)setView(viewFromHash());});
 document.querySelectorAll("[data-g-month]").forEach(button=>button.addEventListener("click",()=>{
@@ -1491,7 +1514,7 @@ function googleUser(u){const m=u?.app_metadata||{};return m.provider==="google"|
 async function readSession(session){
  if(session?.user && user?.id===session.user.id)return;
  const generation=++epoch;
- user=null;state=blank();revision=0;entries=[];salesItems=[];bet4funDays=[];bet4funPendingDays=new Map();bet4funSync="idle";bet4funLastLoad=0;photoObserver?.disconnect();photoURLs.clear();
+ user=null;state=blank();revision=0;entries=[];salesItems=[];bet4funDays=[];bet4funPendingDays=new Map();bet4funSync="idle";bet4funLastLoad=0;bet4funRefreshAgain=false;clearTimeout(bet4funStorageTimer);photoObserver?.disconnect();photoURLs.clear();
  $("entries-body").replaceChildren();$("sales-body").replaceChildren();$("sales-cards").replaceChildren();for(const key of categoryKeys)$(key+"-rows").replaceChildren();
  gate(session?.user?"Abriendo tu registro…":"");$("g-google").disabled=Boolean(session?.user);
  if(!session?.user)return;
