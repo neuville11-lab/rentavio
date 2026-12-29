@@ -713,12 +713,13 @@ function renderTodayNet(now=new Date()){
    heroValue.classList.toggle("loss",amount<0);
   }
   const pending=pendingByDay.get(day);
-  const estimate=amount+(pending?.net||0);
+  const pendingNet=pending?.net||0;
+  const estimate=amount+pendingNet;
   const potentialValue=$("daily-potential-value"), potentialParts=$("daily-potential-parts"), potentialNote=$("daily-potential-note");
   if(potentialValue&&potentialParts&&potentialNote){
-   potentialValue.textContent=day?signedCurrency(estimate):"—";
-   potentialValue.classList.toggle("loss",Boolean(day)&&estimate<0);
-   potentialParts.textContent=day?"Confirmado: "+signedCurrency(amount)+" · Pendiente (estimado): "+signedCurrency(pending?.net||0):"";
+   potentialValue.textContent=day?signedCurrency(pendingNet):"—";
+   potentialValue.classList.toggle("loss",Boolean(day)&&pendingNet<0);
+   potentialParts.textContent=day?"Total previsto del día: "+signedCurrency(estimate):"";
    const notes=[];
    if(day&&pending?.overlap)notes.push("Se usa el importe de apuestas anotado a mano para no duplicarlo con Bet4fun.");
    if(day&&(bet4funSync==="idle"||bet4funSync==="loading"))notes.push("Comprobando Bet4fun…");
