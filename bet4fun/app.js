@@ -216,6 +216,7 @@ async function loadAdminUsers() {
 }
 async function acceptCloudSession(session) {
   const user = session?.user;
+  window.rentavioRegistrationAlert?.connect(cloud, user);
   if (!user) {
     void checkAdminAccess(null);
     cloudUser = null; cloudLoaded = false;
