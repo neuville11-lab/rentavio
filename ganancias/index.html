@@ -171,6 +171,7 @@
 .stats-grid-net-only [hidden],#overview-view>.g-sales-balance[hidden],#movimientos[hidden],.g-daily-note[hidden]{display:none!important}
 .stats-grid-net-only .hero-stat{min-height:0}
 .g-daily-hero-value.loss{color:#ffb6aa}
+.g-daily-potential .stat-foot{white-space:normal;line-height:1.55}.g-daily-potential-note{margin-top:8px;font-size:.78rem;line-height:1.4;max-width:60ch}
 .g-daily-balance{min-width:0;margin:16px 0;padding:clamp(12px,2.4vw,24px)}
 .g-daily-balance .panel-head{flex-wrap:wrap;gap:8px 16px}
 .g-daily-picker{display:flex;align-items:center;gap:6px;color:#4f6257;font-size:.84rem;white-space:nowrap}
@@ -270,6 +271,7 @@
         <section class="month-bar"><div class="month-controls"><button id="month-prev" aria-label="Mes anterior">←</button><h2 id="month-label">Este mes</h2><button id="month-next" aria-label="Mes siguiente">→</button></div><button type="button" class="g-month-report" id="monthly-report" aria-label="Descargar informe del mes seleccionado en PDF">Descargar informe PDF</button></section>
         <section class="stats-grid stats-grid-net-only">
           <article class="hero-stat" aria-labelledby="daily-hero-heading"><div class="stat-head"><span id="daily-hero-heading">BALANCE NETO DEL DÍA</span><span class="stat-spark" aria-hidden="true">✳</span></div><div aria-live="polite"><div id="daily-hero-value" class="total-value g-daily-hero-value">—</div><div class="stat-foot"><span id="daily-hero-date"></span></div></div><div class="hero-doodle" aria-hidden="true">€</div><div class="hero-lines" aria-hidden="true"></div><span class="float-token token-a" aria-hidden="true">＋</span><span class="float-token token-b" aria-hidden="true">✳</span></article>
+          <article class="hero-stat g-daily-potential" aria-labelledby="daily-potential-heading"><div class="stat-head"><span id="daily-potential-heading">GANANCIA POTENCIAL DEL DÍA</span><span class="stat-spark" aria-hidden="true">≈</span></div><div aria-live="polite"><div id="daily-potential-value" class="total-value g-daily-hero-value">—</div><div class="stat-foot"><span id="daily-potential-parts"></span></div><div class="g-daily-potential-note" id="daily-potential-note" hidden></div></div></article>
           <article class="hero-stat"><div class="stat-head"><span>BALANCE NETO DEL MES</span><span class="stat-spark">✳</span></div><div id="total-value" class="total-value">0,00 €</div><div class="stat-foot" hidden><span id="change-chip" class="change-chip">—</span><span>vs. mes anterior</span></div><div class="hero-doodle">€</div><div class="hero-lines"></div><span class="float-token token-a">＋</span><span class="float-token token-b">✳</span></article>
           <article class="small-stat" hidden><div class="small-stat-head"><span>MOVIMIENTOS ANOTADOS</span><span class="stat-symbol symbol-lilac">↗</span></div><div id="count-value" class="small-value">0</div><div id="count-caption" class="small-caption">movimientos este mes</div><div id="count-dots" class="count-dots"></div></article>
           <article class="small-stat average-card" hidden><div class="small-stat-head"><span>MEDIA POR MOVIMIENTO</span><span class="stat-symbol symbol-peach">◌</span></div><div id="average-value" class="small-value">0,00 €</div><div class="small-caption">por cada movimiento</div><div class="average-mark">≈</div></article>
@@ -539,7 +541,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="./auth-config.js?v=1"></script>
 
-<script defer src="./app-v36.js?v=deslizar-dia"></script>
+<script defer src="./app-v36.js?v=ganancia-potencial-dia"></script>
 <script defer src="./monthly-report.js?v=5"></script>
 </body>
 </html>

@@ -180,7 +180,7 @@ function validate(data) {
  }
 }
 const blank=()=>({entries:[],sales:[]});
-let bet4funDays=[], bet4funSync="idle", bet4funLastLoad=0;
+let bet4funDays=[], bet4funPendingDays=new Map(), bet4funSync="idle", bet4funLastLoad=0;
 const madridDayFmt=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"});
 function groupBet4funNet(rows){
  const grouped=new Map(), seen=new Set();
@@ -199,6 +199,38 @@ function groupBet4funNet(rows){
   grouped.set(date,old);
  }
  return [...grouped.values()];
+}
+function groupBet4funPending(rows){
+ const grouped=new Map(), seen=new Set();
+ for(const x of rows){
+  if(!x||!validId(x.id)||seen.has(x.id)||x.placed===false||x.result!=="pending"||!validDate(x.registered))continue;
+  const raw=[x.profit0,x.profit1].filter(value=>value!==null&&value!==undefined);
+  if(!raw.length||!raw.every(value=>typeof value==="number"||typeof value==="string"&&value.trim()))continue;
+  const amounts=raw.map(value=>Math.round(Number(value)*100));
+  if(!amounts.every(cents))continue;
+  seen.add(x.id);
+  const old=grouped.get(x.registered)||{amountCents:0,count:0};
+  grouped.set(x.registered,{amountCents:old.amountCents+Math.min(...amounts),count:old.count+1});
+ }
+ return grouped;
+}
+function dailyPendingBalances(movements, betDays, month){
+ const pending=new Map(), manualBetDays=new Set();
+ const item=date=>pending.get(date)||{net:0,count:0,overlap:false};
+ for(const entry of movements){
+  if(entry.status!=="pending"||!entry.date.startsWith(month+"-")||entry.monthOnly||savingsOnly(entry))continue;
+  if(entry.source==="Surebets"||entry.source==="Apuestas")manualBetDays.add(entry.date);
+  const old=item(entry.date);
+  pending.set(entry.date,{...old,net:old.net+entry.amountCents,count:old.count+1});
+ }
+ for(const [date,value] of betDays){
+  if(!date.startsWith(month+"-"))continue;
+  const old=item(date);
+  // A manual pending betting total for the same date can already include these bets.
+  if(manualBetDays.has(date))pending.set(date,{...old,overlap:true});
+  else pending.set(date,{net:old.net+value.amountCents,count:old.count+value.count,overlap:false});
+ }
+ return pending;
 }
 function bet4funExpenseMovements(){
  const costs=user?.user_metadata?.bet4fun_access_costs;
@@ -236,16 +268,17 @@ async function refreshBet4fun(force=false){
   const rows=[],size=250;
   for(let offset=0;;offset+=size){
    const {data,error}=await client.from("bets")
-    .select("id,event:payload->>event,result:payload->>result,profit:payload->actualProfit,finished:payload->>eventFinishedDate,start:payload->>eventAt,day:payload->>eventDate,placed:payload->placed")
-    .eq("user_id",uid).in("payload->>result",["won","lost"]).order("id").range(offset,offset+size-1);
+    .select("id,event:payload->>event,result:payload->>result,profit:payload->actualProfit,finished:payload->>eventFinishedDate,start:payload->>eventAt,day:payload->>eventDate,placed:payload->placed,registered:payload->>date,profit0:payload->legs->0->profit,profit1:payload->legs->1->profit")
+    .eq("user_id",uid).in("payload->>result",["won","lost","pending"]).order("id").range(offset,offset+size-1);
    if(!current())return;
    if(error||!Array.isArray(data))throw Error("Bet4fun");
    rows.push(...data);if(data.length<size)break;
   }
-  bet4funDays=groupBet4funNet(rows);bet4funSync="ready";bet4funLastLoad=Date.now();hydrate();
+  bet4funDays=groupBet4funNet(rows);bet4funPendingDays=groupBet4funPending(rows);bet4funSync="ready";bet4funLastLoad=Date.now();hydrate();
  }catch{
   if(!current())return;
   bet4funSync="error";
+  hydrate();
  }
 }
 const bet4funLink='<a class="g-edit" href="/bet4fun/#dashboard">Ver Bet4fun</a>';
@@ -631,6 +664,7 @@ function renderTodayNet(now=new Date()){
  const dayCount=new Date(Date.UTC(year,num,0)).getUTCDate();
  const days=Array.from({length:dayCount},(_,i)=>month+"-"+String(i+1).padStart(2,"0"));
  const dayMap=new Map();
+ const pendingByDay=dailyPendingBalances(entries,bet4funPendingDays,month);
  const matching=confirmed(entries.filter(entry=>entry.date.startsWith(month)));
  for(const entry of matching){
   if(entry.monthOnly)continue;
@@ -638,8 +672,9 @@ function renderTodayNet(now=new Date()){
   item.net+=entry.amountCents;item.count++;item.entries.push(entry);
   dayMap.set(entry.date,item);
  }
- const last=days.filter(day=>day<=today||dayMap.has(day)).at(-1);
- const selected=chosenDailyDates.get(month)||(today.startsWith(month)?today:days.filter(day=>dayMap.has(day)).at(-1)||last);
+ const available=day=>day<=today||dayMap.has(day);
+ const last=days.filter(available).at(-1);
+ const selected=chosenDailyDates.get(month)||(today.startsWith(month)?today:days.filter(day=>available(day)&&(dayMap.has(day)||pendingByDay.has(day))).at(-1)||last);
  const values=Array.from(dayMap.values(),x=>x.net);
  const limit=n=>{
   if(n<=0)return 0;
@@ -651,7 +686,7 @@ function renderTodayNet(now=new Date()){
  const upper=ceiling||(!floor?100:0), lower=floor;
  const y=amount=>6+(upper-amount)/(upper+lower)*88;
  const zero=y(0);
- const ready=day=>day<=today||dayMap.has(day);
+ const ready=available;
  const net=dayMap.get(selected)?.net||0, count=dayMap.get(selected)?.count||0;
  $("daily-balance-month").textContent=formatMonth(month)+" · Ganancias y pérdidas confirmadas";
  const picker=$("daily-balance-picker"), slider=$("daily-balance-slider");
@@ -676,6 +711,20 @@ function renderTodayNet(now=new Date()){
    heroDate.textContent=day?(day===today?"Hoy · ":"")+formatDate(day):"Este mes aún no ha empezado";
    heroValue.textContent=day?signedCurrency(amount):"—";
    heroValue.classList.toggle("loss",amount<0);
+  }
+  const pending=pendingByDay.get(day);
+  const estimate=amount+(pending?.net||0);
+  const potentialValue=$("daily-potential-value"), potentialParts=$("daily-potential-parts"), potentialNote=$("daily-potential-note");
+  if(potentialValue&&potentialParts&&potentialNote){
+   potentialValue.textContent=day?signedCurrency(estimate):"—";
+   potentialValue.classList.toggle("loss",Boolean(day)&&estimate<0);
+   potentialParts.textContent=day?"Confirmado: "+signedCurrency(amount)+" · Pendiente (estimado): "+signedCurrency(pending?.net||0):"";
+   const notes=[];
+   if(day&&pending?.overlap)notes.push("Se usa el importe de apuestas anotado a mano para no duplicarlo con Bet4fun.");
+   if(day&&(bet4funSync==="idle"||bet4funSync==="loading"))notes.push("Comprobando Bet4fun…");
+   if(day&&bet4funSync==="error")notes.push("No se pudo actualizar Bet4fun; el total puede estar incompleto.");
+   potentialNote.textContent=notes.join(" ");
+   potentialNote.hidden=!notes.length;
   }
   $("today-net-count").textContent=day?(total===0?"Sin movimientos confirmados":total===1?"1 movimiento confirmado":total+" movimientos confirmados"):"";
  }
@@ -1441,7 +1490,7 @@ function googleUser(u){const m=u?.app_metadata||{};return m.provider==="google"|
 async function readSession(session){
  if(session?.user && user?.id===session.user.id)return;
  const generation=++epoch;
- user=null;state=blank();revision=0;entries=[];salesItems=[];bet4funDays=[];bet4funSync="idle";bet4funLastLoad=0;photoObserver?.disconnect();photoURLs.clear();
+ user=null;state=blank();revision=0;entries=[];salesItems=[];bet4funDays=[];bet4funPendingDays=new Map();bet4funSync="idle";bet4funLastLoad=0;photoObserver?.disconnect();photoURLs.clear();
  $("entries-body").replaceChildren();$("sales-body").replaceChildren();$("sales-cards").replaceChildren();for(const key of categoryKeys)$(key+"-rows").replaceChildren();
  gate(session?.user?"Abriendo tu registro…":"");$("g-google").disabled=Boolean(session?.user);
  if(!session?.user)return;
