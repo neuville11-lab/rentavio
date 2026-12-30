@@ -4410,43 +4410,6 @@ const DATA = [
   {
     "cat": "deposito",
     "tipo": "neobanco",
-    "entidad": "Banca Sistema",
-    "producto": "Depósito Banca Sistema a 12 meses (vía Raisin)",
-    "rate": 3.25,
-    "rateLabel": "TAE 12 meses",
-    "desc": "Raisin publica un depósito de Banca Sistema al 3,25% TAE a 12 meses. Comprueba en la ficha vigente el importe mínimo y máximo, la cancelación y la cobertura aplicable antes de contratar.",
-    "cap": "Ver importe mínimo y máximo en Raisin",
-    "condiciones": [
-      [
-        "Plazo",
-        "12 meses"
-      ],
-      [
-        "Entidad",
-        "Banca Sistema (Italia)"
-      ],
-      [
-        "Contratación",
-        "A través de Raisin"
-      ]
-    ],
-    "verdict": "El depósito lo emite Banca Sistema (Italia) y se distribuye a través de Raisin; verifica las condiciones y la garantía de depósitos de esa entidad.",
-    "deadline": null,
-    "top": true,
-    "sinCondicion": true,
-    "montoMin": 0,
-    "montoMax": 999999999,
-    "plazos": [
-      "largo"
-    ],
-    "requiereNomina": false,
-    "extranjero": false,
-    "dificultad": 1,
-    "url": "https://www.raisin.es/"
-  },
-  {
-    "cat": "deposito",
-    "tipo": "neobanco",
     "entidad": "Volkswagen Bank",
     "producto": "Depósito VW Bank",
     "rate": 3.15,
@@ -6641,7 +6604,7 @@ const DATA = [
     "url": "https://www.cbnk.es/personas/depositos/nuevo-deposito-325",
     "actualizado": "16/11/2026"
   }
-].filter(item => !["expired", "unverified"].includes(item.status));
+].filter(item => !["expired", "unverified"].includes(item.status) && !/\braisin\b/i.test([item.entidad,item.producto,item.url,item.guideUrl,item.canal,item.contratacion,...(Array.isArray(item.condiciones)?item.condiciones.flat():[])].filter(Boolean).join(" ")));
 
 let simNominaValue = "todos";
 let simMultipleValue = "single";
