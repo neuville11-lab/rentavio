@@ -1,0 +1,54 @@
+:root{--pa-paper:#fffaf0;--pa-ink:#202733;--pa-muted:#607067;--pa-line:#dbd5c7;--pa-green:#245d4b;--pa-soft:#e9f1e7;--pa-gold:#e9b568}
+.rv-promo-article{max-width:920px;margin:0 auto;padding:24px clamp(14px,3vw,34px) 56px;box-sizing:border-box;color:var(--pa-ink);font:500 16px/1.65 var(--rv-sans,system-ui,sans-serif);min-width:0;overflow-wrap:anywhere}
+.rv-promo-article *{box-sizing:border-box;min-width:0}
+.rv-promo-article [hidden]{display:none!important}
+.rv-promo-article p{margin:0 0 15px}
+.rv-promo-article a{color:var(--pa-green);text-underline-offset:3px;overflow-wrap:anywhere}
+.rv-promo-article .promo-crumb{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:700;margin-bottom:16px}
+.promo-crumb span{color:var(--pa-muted);font-size:12px}
+.promo-article-hero,.promo-article-panel,.promo-current{background:var(--pa-paper);border:1px solid var(--pa-line);border-radius:11px;padding:clamp(16px,3vw,28px);margin-bottom:14px}
+.promo-article-hero{position:relative;background:#202733;color:#fff;border:0}
+.promo-article-brand{display:flex;flex-wrap:wrap;align-items:center;gap:15px;margin-bottom:15px}
+.promo-article-brand img{display:block;width:132px;height:66px;max-width:100%;object-fit:contain;background:#fff;border-radius:8px;padding:9px}
+.promo-kicker{font:700 11px/1.45 var(--rv-mono,monospace);letter-spacing:.11em;text-transform:uppercase;color:var(--pa-green);margin:0 0 6px!important}
+.promo-article-hero .promo-kicker{color:#e9b568}
+.promo-article-hero h1{font-size:clamp(28px,5vw,47px);letter-spacing:-.04em;line-height:1.13;color:#fff;margin:3px 0}
+.promo-article-hero .promo-article-lead{font-size:clamp(18px,3vw,24px);font-weight:750;color:#f5c984;line-height:1.35;margin-bottom:10px}
+.promo-article-hero p:last-child{color:#edf0e9;margin-bottom:0}
+.rv-promo-article h2{font-size:clamp(21px,3vw,28px);line-height:1.26;letter-spacing:-.025em;margin:0 0 15px}
+.rv-promo-article h4{font-size:18px;margin:0}
+.promo-live-top{display:flex;align-items:center;flex-wrap:wrap;gap:12px 24px;padding:14px 16px;background:var(--pa-soft);border-radius:8px;border:1px solid #d5e0d1;margin-bottom:18px}
+.promo-live-top .promo-highlight{flex:1;min-width:min(100%,160px);display:block;text-align:left!important}
+.promo-live-top .promo-highlight>span,.promo-live-top .promo-highlight small{display:block;color:var(--pa-muted);font-size:13px;line-height:1.35}
+.promo-live-top .promo-highlight>strong{display:block;color:var(--pa-green);font-size:clamp(23px,4vw,36px);line-height:1.2;font-variant-numeric:tabular-nums;margin:4px 0;white-space:normal!important}
+.promo-live-top .reward-range span{display:inline}
+.promo-live-meta{flex:1}
+.promo-live-meta .state{display:inline-block;background:#d6e8d6;color:#214c3d;padding:5px 8px;border-radius:6px;max-width:100%;font-size:12px;font-weight:750}
+.promo-live-meta .state.check{background:#f8eaca;color:#734b13}
+.promo-live-meta p{font-size:13px;margin:7px 0 0}
+.promo-terms .ranges{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}
+.promo-terms .ranges span{background:var(--pa-soft);border:1px solid #d6dfd0;border-radius:7px;padding:8px 11px;color:#294a3b;font-size:13px;font-weight:700}
+.promo-terms .note{border-left:3px solid var(--pa-gold);background:#f4efe4;padding:11px 13px;border-radius:5px;font-size:14px}
+.promo-terms .promo-code{display:flex;align-items:center;flex-wrap:wrap;gap:8px 13px;border:1px dashed #215946;background:#e8f4eb;border-radius:7px;padding:12px 14px;margin:12px 0;color:#204e3f;font:750 16px/1.4 var(--rv-mono,monospace)}
+.promo-code-label{font-size:11px;text-transform:uppercase;font-weight:650}
+.promo-terms .promo-table-wrap{width:100%;max-width:100%;overflow:visible;margin:12px 0}
+.promo-terms table{border-collapse:collapse;table-layout:fixed;width:100%;max-width:100%;font-size:14px}
+.promo-terms th,.promo-terms td{border-bottom:1px solid var(--pa-line);padding:10px 6px;text-align:left;overflow-wrap:anywhere}
+.promo-terms th{background:#e8eee1;color:#294d3f}
+.promo-terms .etherfi-gift-info{background:#f5efe2;border:1px solid var(--pa-line);padding:14px;border-radius:8px;margin:18px 0}
+.promo-terms .etherfi-gift-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.promo-terms .etherfi-gift-head .tag{font-size:11px;color:#785b29;text-transform:uppercase;font-weight:700}
+.promo-terms li{margin-bottom:8px}
+.promo-terms ul{padding-left:22px}
+.promo-steps{list-style:none;padding:0;counter-reset:promo-step;margin:0 0 12px}
+.promo-steps li{counter-increment:promo-step;display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;padding:12px 0;border-bottom:1px solid var(--pa-line)}
+.promo-steps li:before{content:counter(promo-step);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--pa-green);color:#fff;font-weight:800}
+.promo-steps li:last-child{border-bottom:0}
+.promo-muted{font-size:13px;color:var(--pa-muted);line-height:1.55}
+.promo-risk{border-left:4px solid var(--pa-gold)}
+.promo-article-links{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.promo-article-links a{padding:10px 14px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:14px;font-weight:750;background:#e7efe4;border:1px solid #dae1d3;border-radius:7px}
+.promo-article-links a.btn,.promo-article-links a.promo-contact{background:var(--pa-green);color:#fff;border:1px solid var(--pa-green)}
+.promo-back{display:inline-flex;align-items:center;min-height:44px;font-weight:750}
+.promo-error{color:#a63a35}
+@media(max-width:480px){.rv-promo-article{font-size:15px;padding-top:14px}.promo-article-brand{gap:10px}.promo-article-brand img{width:104px;height:54px}.promo-article-brand>div{flex:1}.promo-article-links a{width:100%;text-align:center}.promo-live-top{padding:12px}.promo-terms th,.promo-terms td{font-size:13px;padding:8px 5px}}
