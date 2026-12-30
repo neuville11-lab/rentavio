@@ -89,8 +89,8 @@ header{display:block;padding:16px 0}
 <section class="panel" aria-label="Simulador de recompensas">
 <div class="controls">
 <label for="budget">Objetivo de recompensa</label><output class="amount" id="amount">0,50 €</output>
-<input id="budget" type="range" min="0.5" max="1281.5" step="0.5" value="0.5" aria-label="Objetivo de recompensa en euros">
-<div class="manual-amount"><label for="manualBudget">O escribe la cantidad que quieres obtener</label><div class="manual-input-wrap"><input id="manualBudget" type="number" min="0.5" max="1281.5" step="0.5" value="0.5" inputmode="decimal" aria-label="Cantidad objetivo en euros"><span>€</span></div></div>
+<input id="budget" type="range" min="0.5" max="1281.5" step="0.01" value="0.5" aria-label="Objetivo de recompensa en euros">
+<div class="manual-amount"><label for="manualBudget">O escribe la cantidad que quieres obtener</label><div class="manual-input-wrap"><input id="manualBudget" type="number" min="0.5" max="1281.5" step="0.01" value="0.5" inputmode="decimal" aria-label="Cantidad objetivo en euros"><span>€</span></div></div>
 <div class="range-limits"><span>0,50 €</span><span id="maxLabel"></span></div>
 </div>
 <div class="mode-label">Qué quieres priorizar para alcanzar tu objetivo</div>
@@ -187,7 +187,7 @@ function enumerate(){
   for(const [sum,bucket] of dp){
    for(const c of bucket){
     for(let li=0;li<offer.levels.length;li++){
-     const level=offer.levels[li], newSum=sum+Math.round(level.reward*2);
+     const level=offer.levels[li], newSum=sum+Math.round(level.reward*100);
      if(newSum<0)continue;
      const entry={id:offer.id,name:offer.name,kind:offer.kind,step:offer.step,detailUrl:offer.detailUrl,timing:offer.timing,levelIndex:li,reward:level.reward,required:level.required,requiredLabel:level.label,days:level.days,timeLabel:level.timeLabel};
      const candidate={sum:newSum,spend:c.spend+(level.required==null?0:level.required),unknownSpend:c.unknownSpend+(level.required==null?1:0),unknownTime:c.unknownTime+(level.days==null?1:0),maxDays:Math.max(c.maxDays,level.days||0),selected:c.selected.concat(entry),signature:""};
@@ -219,7 +219,7 @@ function durationText(c){
 }
 function fitText(c,target){
  if(c.sum===target)return {text:"Llegas justo al objetivo",cls:""};
- const difference=Math.abs(c.sum-target)/2;
+ const difference=Math.abs(c.sum-target)/100;
  return c.sum>target?{text:"Superas el objetivo por "+euro(difference),cls:"over"}:{text:"Te faltan "+euro(difference)+" para llegar",cls:"under"};
 }
 function renderCandidate(c,index,target){
@@ -231,16 +231,16 @@ function renderCandidate(c,index,target){
   const required=x.required==null?"Aportación mínima sin confirmar":(x.required===0?x.requiredLabel:"Requisito: "+x.requiredLabel);
   return '<article class="step"><span class="num">'+(i+1)+'</span><div><h4>'+escape(x.name.toLocaleUpperCase("es-ES"))+'</h4><p>'+escape(x.step)+'</p><small>'+escape(x.kind)+' · '+escape(required)+'</small>'+(privateTiming?'<p class="step-time"><b>Tiempo:</b> '+escape(x.timeLabel||'Sin dato comparable')+' <span>El total no está confirmado.</span></p>':'')+'<a class="step-article" target="_blank" rel="noopener noreferrer" href="'+escape(x.detailUrl)+'">Ver todos los detalles →</a></div><div class="reward">'+euro(x.reward)+'</div></article>';
  }).join("");
- return '<section class="candidate"><div class="candidate-top"><h3>Opción '+index+' · '+priorityNames[priority]+'</h3><span class="result-gap '+fit.cls+'">'+fit.text+'</span></div><div class="candidate-metrics"><span class="metric-pill">Resultado: <strong>'+euro(c.sum/2)+'</strong></span><span class="metric-pill">Aportación conocida: <strong>'+costText+'</strong></span>'+(privateTiming?'<span class="metric-pill">Tiempo: <strong>'+time+'</strong></span>':'')+'<span class="metric-pill">Promociones: <strong>'+c.selected.length+'</strong></span></div><div class="steps">'+items+'</div></section>';
+ return '<section class="candidate"><div class="candidate-top"><h3>Opción '+index+' · '+priorityNames[priority]+'</h3><span class="result-gap '+fit.cls+'">'+fit.text+'</span></div><div class="candidate-metrics"><span class="metric-pill">Resultado: <strong>'+euro(c.sum/100)+'</strong></span><span class="metric-pill">Aportación conocida: <strong>'+costText+'</strong></span>'+(privateTiming?'<span class="metric-pill">Tiempo: <strong>'+time+'</strong></span>':'')+'<span class="metric-pill">Promociones: <strong>'+c.selected.length+'</strong></span></div><div class="steps">'+items+'</div></section>';
 }
 function draw(){
- const target=Number(budget.value),targetUnits=Math.round(target*2);
+ const target=Number(budget.value),targetUnits=Math.round(target*100);
  amount.textContent=euro(target);
  manualBudget.value=String(target);
  const {closest,unique}=closestFor(targetUnits);
- const bestDiff=closest/2;
+ const bestDiff=closest/100;
  const winning=unique.slice(0,4);
- document.getElementById("gain").textContent=winning.length?euro(winning[0].sum/2):"—";
+ document.getElementById("gain").textContent=winning.length?euro(winning[0].sum/100):"—";
  document.getElementById("delta").textContent=winning.length?fitText(winning[0],targetUnits).text:"—";
  document.getElementById("own").textContent=winning.length?euro(winning[0].spend)+(winning[0].unknownSpend?" + requisitos por confirmar":""):"—";
  document.getElementById("time").textContent=winning.length?durationText(winning[0]):"—";
@@ -251,9 +251,9 @@ function draw(){
 const priorityHelp={target:"Primero busca la recompensa que más se aproxima a tu objetivo; en caso de empate, prioriza llegar con menos promociones.",spend:"Busca primero la recompensa más cercana y, entre las opciones igual de próximas, ordena por el dinero que tienes que aportar.",time:"Busca primero la recompensa más cercana y, entre las opciones igual de próximas, prioriza las combinaciones con menos plazos sin dato y los tramos documentados más cortos. No son un tiempo total garantizado."};
 modes.forEach(button=>button.addEventListener("click",()=>{priority=button.dataset.priority;modes.forEach(x=>{const active=x===button;x.classList.toggle("active",active);x.setAttribute("aria-pressed",String(active))});document.getElementById("modeHelp").textContent=priorityHelp[priority];draw()}));
 budget.addEventListener("input",draw);
-manualBudget.addEventListener("input",()=>{let value=manualBudget.valueAsNumber;if(Number.isFinite(value)){value=Math.min(Number(budget.max),Math.max(0.5,Math.round(value*2)/2));budget.value=String(value);draw()}});
+manualBudget.addEventListener("input",()=>{let value=manualBudget.valueAsNumber;if(Number.isFinite(value)){value=Math.min(Number(budget.max),Math.max(0.5,Math.round(value*100)/100));budget.value=String(value);draw()}});
 manualBudget.addEventListener("blur",()=>{if(!Number.isFinite(manualBudget.valueAsNumber))manualBudget.value=budget.value});
-const maxReward=offers.reduce((sum,o)=>sum+Math.max(...o.levels.map(x=>x.reward)),0);
+const maxReward=offers.reduce((sum,o)=>sum+Math.round(Math.max(...o.levels.map(x=>x.reward))*100),0)/100;
 budget.max=String(Math.max(0.5,maxReward));manualBudget.max=budget.max;
 document.getElementById("maxLabel").textContent=euro(maxReward);
 draw();
