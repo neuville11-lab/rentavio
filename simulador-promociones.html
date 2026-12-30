@@ -76,7 +76,8 @@ header{display:block;padding:16px 0}
 .header-nav a{color:var(--faint);text-decoration:none;font-size:13.5px;font-weight:600;white-space:nowrap;transition:color .15s}
 .header-nav a:hover,.header-nav a.active{color:var(--teal)}
 @media(max-width:600px){header{padding:12px 0}.header-row{padding:0 16px;flex-direction:column;align-items:stretch;gap:10px}.brandmark{align-self:flex-start}.header-nav{width:100%;justify-content:space-between;gap:8px}.header-nav a{font-size:12px}}
-#sim-source-status{font-size:12px;color:#53645a}.time-panel{margin-top:24px;min-width:0}.time-panel h2{margin-top:0}.time-panel select{min-height:44px;width:min(100%,300px);margin:8px 0 16px}.timing-row{padding:14px 0;border-top:1px solid #dce5df;min-width:0;overflow-wrap:anywhere}.timing-row>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}.timing-row a,.step-article{color:#174d3a;text-decoration:underline;font-weight:800}.time-badge{display:inline-block;padding:4px 8px;border-radius:6px;background:#dcebdd;color:#174d3a;font-size:11px;font-weight:700}.time-badge.unknown{background:#f5ead7;color:#755212}.timing-row>strong{display:block;font-size:15px;margin-top:8px}.timing-row dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.timing-row dl>div{padding:8px;background:#f3f5ef;border-radius:6px;min-width:0}.timing-row dt{font-size:11px;text-transform:uppercase;font-weight:750;color:#53645a}.timing-row dd{margin:4px 0 0;font-size:13px}.timing-row>small{font-size:12px;color:#53645a}.step-time{font-size:12px;color:#174d3a}.step-time span{color:#53645a;font-size:11px}.step small{font-size:11px;color:#53645a}.step-article{font-size:12px}@media(max-width:600px){.time-panel{padding:14px}.timing-row dl{grid-template-columns:1fr}.timing-row>strong{font-size:14px}}\n</style>
+#sim-source-status{font-size:12px;color:#53645a}.time-panel{margin-top:24px;min-width:0}.time-panel h2{margin-top:0}.time-panel select{min-height:44px;width:min(100%,300px);margin:8px 0 16px}.timing-row{padding:14px 0;border-top:1px solid #dce5df;min-width:0;overflow-wrap:anywhere}.timing-row>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}.timing-row a,.step-article{color:#174d3a;text-decoration:underline;font-weight:800}.time-badge{display:inline-block;padding:4px 8px;border-radius:6px;background:#dcebdd;color:#174d3a;font-size:11px;font-weight:700}.time-badge.unknown{background:#f5ead7;color:#755212}.timing-row>strong{display:block;font-size:15px;margin-top:8px}.timing-row dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.timing-row dl>div{padding:8px;background:#f3f5ef;border-radius:6px;min-width:0}.timing-row dt{font-size:11px;text-transform:uppercase;font-weight:750;color:#53645a}.timing-row dd{margin:4px 0 0;font-size:13px}.timing-row>small{font-size:12px;color:#53645a}.step-time{font-size:12px;color:#174d3a}.step-time span{color:#53645a;font-size:11px}.step small{font-size:11px;color:#53645a}.step-article{font-size:12px}@media(max-width:600px){.time-panel{padding:14px}.timing-row dl{grid-template-columns:1fr}.timing-row>strong{font-size:14px}}\n[hidden]{display:none!important}
+</style>
 <link rel="stylesheet" href="/rentavio-estilo-v2.css?v=3">
 </head>
 <body data-rv="promociones">
@@ -84,7 +85,7 @@ header{display:block;padding:16px 0}
 <main>
 <a class="back" href="promociones.html">← Volver a promociones</a>
 <h1>Simulador de promociones</h1>
-<p class="lead">Indica cuánto valor te gustaría obtener. Buscaremos la combinación que más se acerque y, si hay empate, priorizaremos menos aportación y menos tiempo.</p>
+<p class="lead">Indica cuánto valor te gustaría obtener. Buscaremos la combinación que más se acerque y, si hay empate, puedes priorizar la aportación necesaria.</p>
 <section class="panel" aria-label="Simulador de recompensas">
 <div class="controls">
 <label for="budget">Objetivo de recompensa</label><output class="amount" id="amount">0,50 €</output>
@@ -98,7 +99,7 @@ header{display:block;padding:16px 0}
 <span class="mode-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="3" y="8" width="22" height="15" rx="2.5"/><circle cx="14" cy="15.5" r="3.5"/><path d="M6 11h2M20 20h2M9 5h20v15"/></svg></span><span class="mode-copy"><strong>Más cerca del objetivo</strong><small>Al importe que indicas</small></span></button>
 <button class="mode" type="button" data-priority="spend" aria-pressed="false" aria-label="Priorizar menos dinero que tienes que aportar entre las combinaciones más cercanas">
 <span class="mode-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="3" y="8" width="22" height="15" rx="2.5"/><circle cx="14" cy="15.5" r="3.5"/><path d="M6 11h2M20 20h2M6 26 27 5"/></svg></span><span class="mode-copy"><strong>Menos aportación</strong><small>Menos dinero por poner</small></span></button>
-<button class="mode" type="button" data-priority="time" aria-pressed="false" aria-label="Priorizar el menor plazo entre las combinaciones más cercanas">
+<button class="mode" type="button" data-priority="time" hidden aria-pressed="false" aria-label="Priorizar el menor plazo entre las combinaciones más cercanas">
 <span class="mode-icon" aria-hidden="true"><circle cx="16" cy="16" r="11.5"/><path d="M16 9v7l5 3M23.5 5.5 27 9"/></svg></span><span class="mode-copy"><strong>Menos tiempo</strong><small>Cuanto antes, mejor</small></span></button>
 </div>
 <p class="mode-help" id="modeHelp">Primero busca la recompensa que más se aproxima a tu objetivo; en caso de empate, prioriza llegar con menos promociones.</p>
@@ -106,19 +107,21 @@ header{display:block;padding:16px 0}
 <div class="stat"><small>Valor de la combinación</small><strong id="gain">—</strong></div>
 <div class="stat"><small>Diferencia con el objetivo</small><strong id="delta">—</strong></div>
 <div class="stat"><small>Aportación conocida</small><strong id="own">—</strong></div>
-<div class="stat"><small>Tiempo documentado · no total</small><strong id="time">—</strong></div>
+<div class="stat" id="private-time-stat" hidden><small>Tiempo documentado · no total</small><strong id="time">—</strong></div>
 </div>
 <p class="summary-detail" id="summaryDetail"></p><p id="sim-source-status" role="status">Cargando las condiciones actuales del catálogo…</p>
 
-<div class="notice"><strong>Cómo leer la estimación.</strong> El simulador suma el valor indicado de cada recompensa, aunque algunas sean cupones, saldo de inversión, intereses, cripto o descuentos en factura y no dinero retirable. La aportación muestra los importes mínimos que tendrías que invertir, depositar o gastar según la ficha; no significa que ese capital se pierda. En promociones con requisitos o plazos no publicados, los marcamos como pendientes y el resultado puede cambiar. No equiparamos el plazo para cumplir requisitos con el periodo real hasta disponer del premio. Los intervalos documentados son referencias parciales, no estimaciones totales. Los importes no confirmados, aleatorios, no comparables en euros y el cashback variable no se suman. El objetivo máximo de la barra solo considera recompensas comparables en euros.</div>
+<div class="notice"><strong>Cómo leer la estimación.</strong> El simulador suma el valor indicado de cada recompensa, aunque algunas sean cupones, saldo de inversión, intereses, cripto o descuentos en factura y no dinero retirable. La aportación muestra los importes mínimos que tendrías que invertir, depositar o gastar según la ficha; no significa que ese capital se pierda. En promociones con requisitos o plazos no publicados, los marcamos como pendientes y el resultado puede cambiar. Los importes no confirmados, aleatorios, no comparables en euros y el cashback variable no se suman. El objetivo máximo de la barra solo considera recompensas comparables en euros.</div>
 <a class="btn" href="promociones.html">Ver condiciones de las promociones →</a>
 </section>
-<div class="results" id="results"></div><section class="panel time-panel"><h2>¿Cuánto se tarda en cada plataforma?</h2><p>No hay un plazo total comprobado para estas ofertas. Ordenamos primero los intervalos parciales documentados: cada uno indica desde qué hito se cuenta. Los plazos sin dato comparable quedan al final.</p><label for="time-filter">Mostrar</label><select id="time-filter"><option value="all">Todas las promociones</option><option value="known">Con intervalo documentado</option><option value="unknown">Sin intervalo comparable</option></select><div id="time-list"></div></section>
+<div class="results" id="results"></div><section class="panel time-panel" id="private-time-panel" hidden><h2>¿Cuánto se tarda en cada plataforma?</h2><p>No hay un plazo total comprobado para estas ofertas. Ordenamos primero los intervalos parciales documentados: cada uno indica desde qué hito se cuenta. Los plazos sin dato comparable quedan al final.</p><label for="time-filter">Mostrar</label><select id="time-filter"><option value="all">Todas las promociones</option><option value="known">Con intervalo documentado</option><option value="unknown">Sin intervalo comparable</option></select><div id="time-list"></div></section>
 </main>
 <footer>Rentavio · Estimación orientativa; comprueba siempre los requisitos y condiciones vigentes antes de contratar.</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (async function(){
 const sourceStatus=document.getElementById('sim-source-status');
+let privateTiming=false;
 let structured=[];
 try{
  const response=await fetch('/promociones.html',{cache:'no-cache'});if(!response.ok)throw Error();
@@ -145,7 +148,7 @@ function drawTiming(){
  const rows=sorted.filter(t=>filter==='all'||(filter==='known'&&t.knownDays!=null)||(filter==='unknown'&&t.knownDays==null));
  document.getElementById('time-list').innerHTML=rows.map(t=>'<article class="timing-row"><div><a href="'+escape(pageFor(t))+'">'+escape(t.name)+'</a><span class="time-badge '+(t.knownDays==null?'unknown':'partial')+'">'+(t.knownDays==null?'Sin intervalo comparable':'Tramo documentado')+'</span></div><strong>'+escape(t.summary)+'</strong><dl><div><dt>Requisitos</dt><dd>'+escape(t.requirements)+'</dd></div><div><dt>Abono</dt><dd>'+escape(t.credit)+'</dd></div><div><dt>Retirada o canje</dt><dd>'+escape(t.withdraw)+'</dd></div></dl><small>'+escape(t.total)+'</small></article>').join('');
 }
-document.getElementById('time-filter').addEventListener('change',drawTiming);drawTiming();
+document.getElementById('time-filter').addEventListener('change',drawTiming);
 const budget=document.getElementById("budget");
 const amount=document.getElementById("amount");
 const manualBudget=document.getElementById("manualBudget");
@@ -197,7 +200,7 @@ function enumerate(){
  }
  return dp;
 }
-const combinations=enumerate();
+let combinations=enumerate();
 function closestFor(targetUnits){
  let closest=Infinity,candidates=[];
  for(const [sum,bucket] of combinations){
@@ -226,9 +229,9 @@ function renderCandidate(c,index,target){
  let time=durationText(c);
  const items=c.selected.map((x,i)=>{
   const required=x.required==null?"Aportación mínima sin confirmar":(x.required===0?x.requiredLabel:"Requisito: "+x.requiredLabel);
-  return '<article class="step"><span class="num">'+(i+1)+'</span><div><h4>'+escape(x.name.toLocaleUpperCase("es-ES"))+'</h4><p>'+escape(x.step)+'</p><small>'+escape(x.kind)+' · '+escape(required)+'</small><p class="step-time"><b>Tiempo:</b> '+escape(x.timeLabel)+' <span>El total no está confirmado.</span></p><a class="step-article" href="'+escape(x.detailUrl)+'">Ver todos los detalles →</a></div><div class="reward">'+euro(x.reward)+'</div></article>';
+  return '<article class="step"><span class="num">'+(i+1)+'</span><div><h4>'+escape(x.name.toLocaleUpperCase("es-ES"))+'</h4><p>'+escape(x.step)+'</p><small>'+escape(x.kind)+' · '+escape(required)+'</small>'+(privateTiming?'<p class="step-time"><b>Tiempo:</b> '+escape(x.timeLabel||'Sin dato comparable')+' <span>El total no está confirmado.</span></p>':'')+'<a class="step-article" target="_blank" rel="noopener noreferrer" href="'+escape(x.detailUrl)+'">Ver todos los detalles →</a></div><div class="reward">'+euro(x.reward)+'</div></article>';
  }).join("");
- return '<section class="candidate"><div class="candidate-top"><h3>Opción '+index+' · '+priorityNames[priority]+'</h3><span class="result-gap '+fit.cls+'">'+fit.text+'</span></div><div class="candidate-metrics"><span class="metric-pill">Resultado: <strong>'+euro(c.sum/2)+'</strong></span><span class="metric-pill">Aportación conocida: <strong>'+costText+'</strong></span><span class="metric-pill">Tiempo: <strong>'+time+'</strong></span><span class="metric-pill">Promociones: <strong>'+c.selected.length+'</strong></span></div><div class="steps">'+items+'</div></section>';
+ return '<section class="candidate"><div class="candidate-top"><h3>Opción '+index+' · '+priorityNames[priority]+'</h3><span class="result-gap '+fit.cls+'">'+fit.text+'</span></div><div class="candidate-metrics"><span class="metric-pill">Resultado: <strong>'+euro(c.sum/2)+'</strong></span><span class="metric-pill">Aportación conocida: <strong>'+costText+'</strong></span>'+(privateTiming?'<span class="metric-pill">Tiempo: <strong>'+time+'</strong></span>':'')+'<span class="metric-pill">Promociones: <strong>'+c.selected.length+'</strong></span></div><div class="steps">'+items+'</div></section>';
 }
 function draw(){
  const target=Number(budget.value),targetUnits=Math.round(target*2);
@@ -254,6 +257,36 @@ const maxReward=offers.reduce((sum,o)=>sum+Math.max(...o.levels.map(x=>x.reward)
 budget.max=String(Math.max(0.5,maxReward));manualBudget.max=budget.max;
 document.getElementById("maxLabel").textContent=euro(maxReward);
 draw();
+// Timing data are not shipped in the public catalogue. Only the account owner
+// can retrieve them through the server policy; signed-out visitors keep the public simulator.
+function applyPrivateTiming(rows){
+ privateTiming=Array.isArray(rows)&&rows.length>0;
+ const map=new Map((rows||[]).map(r=>[r.promo_name,{summary:r.summary,requirements:r.requirements,credit:r.credit,withdraw:r.withdraw,total:r.total,knownDays:r.known_days,knownPhase:r.known_phase}]));
+ for(const t of structured){for(const k of ['summary','requirements','credit','withdraw','total','knownDays','knownPhase'])delete t[k];if(privateTiming)Object.assign(t,map.get(t.name)||{summary:'Sin dato comparable',requirements:'No confirmado',credit:'No confirmado',withdraw:'No confirmado',total:'Sin tiempo total confirmado',knownDays:null});}
+ for(const o of offers){const t=map.get(o.name);o.timing=structured.find(r=>r.name===o.name);for(const l of o.levels){l.days=privateTiming?t?.knownDays??null:null;l.timeLabel=privateTiming?t?.summary??'Sin dato comparable':null;}}
+ document.querySelector('[data-priority=time]').hidden=!privateTiming;
+ document.getElementById('private-time-stat').hidden=!privateTiming;
+ document.getElementById('private-time-panel').hidden=!privateTiming;
+ if(privateTiming)drawTiming();else{document.getElementById('time-list').replaceChildren();if(priority==='time'){priority='target';modes.forEach(x=>{const active=x.dataset.priority==='target';x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active));});document.getElementById('modeHelp').textContent=priorityHelp.target;}}
+ combinations=enumerate();draw();
+}
+if(window.supabase?.createClient){
+ const cloud=window.supabase.createClient('https://mjqurmymjjfedxqpfvbl.supabase.co','sb_publishable_lNdr2fKOZEPxUEJWnJVUog_Um2HXQ8E',{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
+ let requestVersion=0,currentOwner=null;
+ async function checkTiming(session){
+  const token=++requestVersion,uid=session?.user?.id||null;
+  if(uid!==currentOwner){currentOwner=uid;if(privateTiming)applyPrivateTiming([]);}
+  if(!uid)return;
+  try{
+   const {data,error}=await cloud.from('rentavio_promo_timing').select('promo_name,summary,requirements,credit,withdraw,total,known_days,known_phase');
+   if(token!==requestVersion)return;
+   if(!error&&Array.isArray(data)&&data.length)applyPrivateTiming(data);else if(privateTiming)applyPrivateTiming([]);
+  }catch{if(token===requestVersion&&privateTiming)applyPrivateTiming([]);}
+ }
+ const {data}=await cloud.auth.getSession();
+ void checkTiming(data?.session);
+ cloud.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>{void checkTiming(session)},0)});
+}
 })();
 </script>
 <script src="clarity-consent.js" defer></script>
