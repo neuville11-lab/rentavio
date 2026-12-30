@@ -131,7 +131,7 @@ try{
  const names=new Set([...doc.querySelectorAll('.promo:not(.coming-soon) h3')].map(e=>e.textContent.trim()));
  structured=structured.filter(x=>names.has(x.name));
 }catch(error){sourceStatus.textContent='No hemos podido cargar las promociones actuales. Recarga la página para evitar resultados desactualizados.';document.getElementById('budget').disabled=true;document.getElementById('manualBudget').disabled=true;return;}
-const slugMap={"Urbanitae":"urbanitae","Equito":"equito","Domoblock":"domoblock","Mintos":"mintos","wecity":"wecity","ether.fi":"etherfi","Robinhood":"robinhood","Bitvavo":"bitvavo","Coinbase":"coinbase","Krak":"krak","Quantfury":"quantfury","Trading 212":"trading212","MyInvestor":"myinvestor","Monzo":"monzo","N26":"n26","bunq":"bunq","imaginBank":"imaginbank","Octopus Energy":"octopus-energy","SumUp":"sumup","iGraal":"igraal","Promos":"promos","Gelt":"gelt","Bestprice":"bestprice"};
+const slugMap={"Urbanitae":"urbanitae","Equito":"equito","Domoblock":"domoblock","Mintos":"mintos","wecity":"wecity","ether.fi":"etherfi","Robinhood":"robinhood","Bitvavo":"bitvavo","Coinbase":"coinbase","Krak":"krak","Quantfury":"quantfury","Trading 212":"trading212","MyInvestor":"myinvestor","Monzo":"monzo","N26":"n26","bunq":"bunq","imaginBank":"imaginbank","SumUp":"sumup","iGraal":"igraal","Promos":"promos","Gelt":"gelt","Bestprice":"bestprice"};
 const pageFor=t=>slugMap[t.name]?'/promociones/'+slugMap[t.name]+'/':'/promociones/detalle.html?oferta='+encodeURIComponent(t.name);
 const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const offers=structured.flatMap((t,i)=>{
