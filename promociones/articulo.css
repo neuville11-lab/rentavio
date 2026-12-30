@@ -46,3 +46,80 @@
 @media(min-width:950px){.promo-steps{grid-template-columns:repeat(3,minmax(0,1fr))}.promo-steps li:last-child:nth-child(4){grid-column:1/-1}}
 @media(max-width:600px){.rv-promo-article{padding-top:10px}.promo-article-head{margin-bottom:9px}.promo-article-brand{gap:10px}.promo-article-brand img{width:92px;height:46px}.promo-live-top{padding:11px;grid-template-columns:1fr auto}.promo-live-top .state{max-width:100px;font-size:10px}.promo-article-links a{width:100%;min-height:42px;text-align:center}.promo-steps-section{margin-top:13px}.promo-steps{grid-template-columns:1fr;gap:6px}.promo-steps li{padding:8px 9px;grid-template-columns:28px minmax(0,1fr);gap:8px}.promo-step-num{width:28px;height:28px;font-size:11px}.promo-steps li p{font-size:13px}.promo-essential-note{padding:7px 9px;font-size:11px}.promo-official{margin-top:10px}}
 @media(prefers-reduced-motion:reduce){.promo-steps li,.promo-article-links a{transition:none!important;transform:none!important}}
+
+/* Spacious reward guide: short actions, separate numerical facts, optional details. */
+.rv-promo-article{max-width:1040px;padding-top:22px;padding-bottom:38px;font-size:15px}
+.promo-crumb{margin-bottom:14px}
+.promo-article{padding:clamp(17px,3vw,34px);border:1px solid #dedacc;box-shadow:0 12px 30px #172f220b}
+.promo-article-head{margin-bottom:20px}
+.promo-article-brand{gap:16px}
+.promo-article-brand img{width:128px;height:60px;border-color:#e8e4da}
+.promo-kicker{font-size:10px;color:#607067;letter-spacing:.08em}
+.promo-article-head h1{font-size:clamp(28px,4.2vw,43px);line-height:1.08}
+#promo-live-content{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:18px 22px;align-items:center}
+.promo-live-top{padding:18px 21px;gap:12px;min-height:110px;box-shadow:0 5px 15px #20273317}
+.promo-live-top:has(+.promo-actions[hidden]){grid-column:1/-1}
+.promo-live-top .promo-highlight>strong{font-size:clamp(29px,4.5vw,47px);margin:4px 0 0}
+.promo-live-top .promo-highlight>span,.promo-live-top .promo-highlight small{font-size:12px}
+.promo-live-top .state{max-width:160px;padding:7px 9px;border-radius:20px;text-align:center}
+.promo-actions{margin-top:0;padding:0;align-self:center}
+.promo-article-links{gap:8px;align-items:center}
+.promo-article-links a{min-height:49px;font-size:14px;padding:11px 15px;width:100%;border-radius:8px}
+.promo-actions small{font-size:11px;line-height:1.4;margin-top:8px;color:#6b756d}
+.promo-steps-section{grid-column:1/-1;margin:4px 0 0}
+.promo-steps-section h2{margin-bottom:15px;font-size:clamp(20px,2.7vw,27px);font-weight:770}
+.promo-steps{grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:13px;margin:0}
+.promo-steps li{background:#fffaf0;border:1px solid #e1dfd1;border-radius:11px;padding:17px 15px;align-items:start;grid-template-columns:38px minmax(0,1fr);gap:12px;box-shadow:0 3px 12px #25372a06}
+.promo-step-num{width:38px;height:38px;border-radius:50%;background:#e4eee0;color:#245d4b;font-size:12px}
+.promo-step-copy strong{display:block;color:#202733;font-size:15px;line-height:1.35;font-weight:780;margin:1px 0 5px}
+.promo-step-copy p{font-size:13px;color:#59685e;line-height:1.45}
+.promo-steps li:last-child:nth-child(4){grid-column:auto}
+.promo-code{max-width:380px;margin:0 0 13px;padding:9px 12px;gap:10px;border:1px solid #d5e0d1;background:#edf3e7}
+.promo-facts{margin-top:18px;padding:14px 16px;border:1px solid #d9e2d5;border-radius:10px;background:#f1f5ec}
+.promo-facts h3{margin:0 0 8px;font-size:15px;font-weight:750;color:#245d4b}
+.promo-facts table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:13px}
+.promo-facts th,.promo-facts td{text-align:left;padding:9px 7px;border-bottom:1px solid #dbe3d7;overflow-wrap:anywhere;line-height:1.35}
+.promo-facts th{font-size:11px;color:#627368;font-weight:700}
+.promo-facts tr:last-child td{border-bottom:0}
+.promo-facts td:not(:first-child){color:#245d4b;font-weight:800;font-variant-numeric:tabular-nums}
+.promo-essential-note{margin-top:16px!important;background:#f5efdF;border-left:3px solid #c79748;padding:10px 13px;color:#6b562f;font-size:12px;line-height:1.5;border-radius:7px}
+.promo-extra,.promo-source-details{min-width:0;background:#fffaf0;border:1px solid #e2ded1;border-radius:8px}
+.promo-extra{margin-top:13px}
+.promo-extra summary,.promo-source-details summary{cursor:pointer;list-style:none;padding:11px 13px;color:#365e49;font-size:13px;font-weight:750;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.promo-extra summary::-webkit-details-marker,.promo-source-details summary::-webkit-details-marker{display:none}
+.promo-extra summary:after,.promo-source-details summary:after{content:"＋";font-size:15px;color:#537960}
+.promo-extra[open] summary:after,.promo-source-details[open] summary:after{content:"−"}
+.promo-extra ul{margin:0 13px 13px;padding-left:17px;color:#617067;font-size:12px;line-height:1.55}
+.promo-extra li+li{margin-top:6px}
+.promo-official{margin-top:18px;padding-top:13px;gap:7px 10px}
+.promo-source-details{flex:1}
+.promo-source-details .promo-source-links{padding:0 13px 12px}
+.promo-source-links{gap:8px 14px}
+.promo-back{min-height:46px;color:#53645a;font-size:12px}
+@media(max-width:720px){
+ .rv-promo-article{padding:17px 14px 30px}
+ .promo-article{padding:16px}
+ .promo-article-head{margin-bottom:16px}
+ .promo-article-brand{gap:12px}
+ .promo-article-brand img{width:102px;height:51px}
+ #promo-live-content{display:block}
+ .promo-live-top{min-height:96px;padding:13px;gap:8px}
+ .promo-live-top .state{max-width:120px;font-size:10px;padding:6px 8px}
+ .promo-actions{margin-top:12px}
+ .promo-article-links a{min-height:47px}
+ .promo-steps-section{margin-top:23px}
+ .promo-steps-section h2{margin-bottom:13px}
+ .promo-steps{grid-template-columns:1fr;gap:10px}
+ .promo-steps li{padding:13px 11px;grid-template-columns:34px minmax(0,1fr);gap:10px}
+ .promo-step-num{width:34px;height:34px;font-size:11px}
+ .promo-step-copy strong{font-size:14px;margin:0 0 4px;line-height:1.3}
+ .promo-step-copy p{font-size:13px}
+ .promo-facts{padding:12px;margin-top:15px}
+ .promo-facts th,.promo-facts td{font-size:12px;padding:8px 4px}
+ .promo-facts th{font-size:10px}
+ .promo-essential-note{padding:10px 11px;margin-top:14px!important;font-size:12px}
+ .promo-extra{margin-top:12px}
+ .promo-official{margin-top:16px}
+}
+
+.promo-crumb span{display:none}

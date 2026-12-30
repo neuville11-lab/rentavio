@@ -37,8 +37,7 @@
   if(!document.body.dataset.promoName)document.title='Promoción de '+name+' | Rentavio';
   if(sourceLogo){const img=safeClone(sourceLogo);if(img.hasAttribute('src')){if(heroLogo)heroLogo.replaceWith(img);else hero.querySelector('.promo-article-brand').prepend(img);}}
   const reward=document.createElement('section');reward.className='promo-live-top';reward.setAttribute('aria-label','Recompensa');
-  const label=document.createElement('p');label.className='promo-reward-eyebrow';label.textContent='QUÉ CONSIGUES';reward.append(label);
-  if(highlight)reward.append(safeClone(highlight));
+  if(highlight){const copy=safeClone(highlight);for(const node of copy.querySelectorAll('small'))if(/^Oferta variable$/i.test(node.textContent.trim()))node.remove();reward.append(copy);}
   if(state){const badge=safeClone(state);reward.append(badge);}
   container.replaceChildren(reward);
   const links=document.querySelector('#promo-actions'),sources=document.querySelector('#promo-sources');
@@ -54,7 +53,8 @@
   content.querySelectorAll('.links,.topline').forEach(n=>n.remove());
   document.querySelector('#promo-action').hidden=!links.childElementCount;
   document.querySelector('#promo-disclosure').hidden=!hasReferral;
-  document.querySelector('#promo-source').hidden=!sources.childElementCount;
+  const sourcePanel=document.querySelector('#promo-source');sourcePanel.hidden=!sources.childElementCount;
+  if(sources.childElementCount>3){const sourceDetails=document.createElement('details');sourceDetails.className='promo-source-details';const sourceSummary=document.createElement('summary');sourceSummary.textContent='Fuentes oficiales ('+sources.childElementCount+')';sourceDetails.append(sourceSummary,sources);sourcePanel.replaceChildren(sourceDetails);}
   const structured=doc.querySelector('#promo-structured-data');let guide=null;try{guide=JSON.parse(structured?.textContent||'[]').find(t=>norm(t.name)===norm(name))?.guide;}catch{}
   const guideSection=document.createElement('section');guideSection.className='promo-steps-section';
   const heading=document.createElement('h2');heading.textContent='Cómo conseguirlo';guideSection.append(heading);
@@ -66,9 +66,24 @@
   }
   if(guide?.steps?.length){
    const list=document.createElement('ol');list.className='promo-steps';
-   for(const [i,step] of guide.steps.entries()){const li=document.createElement('li');const num=document.createElement('span');num.className='promo-step-num';num.textContent=String(i+1).padStart(2,'0');num.setAttribute('aria-hidden','true');const p=document.createElement('p');p.textContent=step;li.append(num,p);list.append(li);}
+   for(const [i,step] of guide.steps.entries()){
+     const li=document.createElement('li'), num=document.createElement('span');num.className='promo-step-num';num.textContent=String(i+1).padStart(2,'0');num.setAttribute('aria-hidden','true');
+     const copy=document.createElement('div');copy.className='promo-step-copy';
+     if(typeof step==='string'){const p=document.createElement('p');p.textContent=step;copy.append(p);}
+     else{const h=document.createElement('strong');h.textContent=step.title;copy.append(h);if(step.detail){const p=document.createElement('p');p.textContent=step.detail;copy.append(p);}}
+     li.append(num,copy);list.append(li);
+   }
    guideSection.append(list);
+   if(guide.facts?.headers?.length&&guide.facts.rows?.length){
+     const fact=document.createElement('div');fact.className='promo-facts';
+     const title=document.createElement('h3');title.textContent='Importes y tramos';fact.append(title);
+     const table=document.createElement('table');table.setAttribute('aria-label','Importes y tramos');const head=table.createTHead().insertRow();
+     for(const label of guide.facts.headers){const th=document.createElement('th');th.scope='col';th.textContent=label;head.append(th);}
+     const body=table.createTBody();for(const values of guide.facts.rows){const row=body.insertRow();for(const value of values){const td=row.insertCell();td.textContent=value;}}
+     fact.append(table);guideSection.append(fact);
+   }
    if(guide.note){const note=document.createElement('p');note.className='promo-essential-note';note.textContent=guide.note;guideSection.append(note);}
+   if(guide.extra?.length){const extra=document.createElement('details');extra.className='promo-extra';const summary=document.createElement('summary');summary.textContent='Condiciones adicionales';extra.append(summary);const ul=document.createElement('ul');for(const line of guide.extra){const li=document.createElement('li');li.textContent=line;ul.append(li);}extra.append(ul);guideSection.append(extra);}
   }else{
    content.querySelectorAll('.promo-code').forEach(n=>n.remove());content.className='promo-terms';guideSection.append(content);
   }
