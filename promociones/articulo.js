@@ -29,6 +29,7 @@
   const doc=new DOMParser().parseFromString(await response.text(),'text/html');
   const card=[...doc.querySelectorAll('.promo:not(.coming-soon)')].find(c=>norm(c.querySelector('h3')?.textContent)===norm(name));
   if(!card)throw Error('Esta promoción ya no figura en el catálogo.');
+  if(card.dataset.promoValidUntil&&Date.now()>=Date.parse(card.dataset.promoValidUntil))throw Error('La vigencia de esta promoción ha finalizado; consulta el catálogo para ver ofertas actuales.');
   const details=card.querySelector('.promo-detail-body');if(!details)throw Error('No se han publicado condiciones para esta promoción.');
   const highlight=card.querySelector('.promo-highlight'),state=card.querySelector('.promo-badges .state');
   const hero=document.querySelector('.promo-article-head'),heroLogo=hero.querySelector('img'),sourceLogo=card.querySelector('.promo-logo');
