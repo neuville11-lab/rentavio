@@ -1323,9 +1323,9 @@ body[data-rv="cuentas"] #controls{padding-top:12px}
 <div class="controls" id="controls">
   <div class="wrap">
     <div class="tabs" id="tabs">
-      <button class="tab-btn active" data-cat="todos">Todos <span class="count">(125)</span></button>
-      <button class="tab-btn" data-cat="remunerada">Cuentas remuneradas <span class="count">(40)</span></button>
-      <button class="tab-btn" data-cat="deposito">Depósitos a plazo <span class="count">(69)</span></button>
+      <button class="tab-btn active" data-cat="todos">Todos <span class="count">(155)</span></button>
+      <button class="tab-btn" data-cat="remunerada">Cuentas remuneradas <span class="count">(45)</span></button>
+      <button class="tab-btn" data-cat="deposito">Depósitos a plazo <span class="count">(94)</span></button>
       <button class="tab-btn" data-cat="nomina">Cuentas con bonificación <span class="count">(16)</span></button>
     </div>
     <button class="mobile-filter-toggle" id="mobileFilterToggle" type="button" aria-expanded="false" aria-controls="filterRow">
@@ -1417,6 +1417,8 @@ body[data-rv="cuentas"] #controls{padding-top:12px}
 
 <script>
 const LOGOS = {
+  "CaixaGuissona": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23376646%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2222%22%20text-anchor%3D%22middle%22%20font-family%3D%22Inter%2Csans-serif%22%20font-weight%3D%22700%22%20font-size%3D%2212%22%20fill%3D%22white%22%3ECG%3C%2Ftext%3E%3C%2Fsvg%3E",
+  "Caja Rural de Navarra": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23246736%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2222%22%20text-anchor%3D%22middle%22%20font-family%3D%22Inter%2Csans-serif%22%20font-weight%3D%22700%22%20font-size%3D%2212%22%20fill%3D%22white%22%3ECR%3C%2Ftext%3E%3C%2Fsvg%3E",
   "ABANCA": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%2300539B'/%3E%3Ctext%20x='16'%20y='22'%20text-anchor='middle'%20font-family='Inter,sans-serif'%20font-weight='700'%20font-size='13'%20fill='%23ffffff'%3EAB%3C/text%3E%3C/svg%3E",
   "Arquia": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%23E30613'/%3E%3Ctext%20x='16'%20y='22'%20text-anchor='middle'%20font-family='Inter,sans-serif'%20font-weight='700'%20font-size='13'%20fill='%23ffffff'%3EAR%3C/text%3E%3C/svg%3E",
   "B100": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%231A1A2E'/%3E%3Ctext%20x='16'%20y='22'%20text-anchor='middle'%20font-family='Inter,sans-serif'%20font-weight='700'%20font-size='13'%20fill='%23ffffff'%3EB1%3C/text%3E%3C/svg%3E",
@@ -2512,26 +2514,34 @@ const DATA =[
     "cat": "remunerada",
     "tipo": "tradicional",
     "entidad": "Banca March",
-    "producto": "Cuenta Online (con nómina)",
+    "producto": "Cuenta Online (ingresos recurrentes)",
     "rate": 2.02,
     "rateLabel": "TAE hasta 60k€",
-    "desc": "Hasta 60.000€ domiciliando nómina superior a 1.500€. Sin esa nómina, baja a 1,00% hasta 30.000€ con 10.000€ en cuenta o inversiones.",
+    "desc": "Hasta 60.000 € al 2,02% TAE (2% TIN) si mantienes ingresos recurrentes externos de al menos 1.500 €/mes; no deben ser necesariamente nómina. La tarifa sin ingresos remunera hasta 30.000 € al 1% TAE si cumples patrimonio mínimo de 10.000 € en productos elegibles. La ficha de cuenta indica comisión de 12,50 €/mes si no cumples las tarifas bonificadas. Algunas notas oficiales contienen ejemplos distintos; valida el contrato.",
     "cap": "Hasta 60.000€",
     "condiciones": [
       [
-        "Saldo máx.",
-        "60.000€"
+        "Saldo máximo",
+        "60.000 €"
       ],
       [
-        "Nómina mín.",
-        "1.500€"
+        "Ingreso recurrente",
+        "≥1.500 €/mes, nómina, pensión o transferencia externa elegible"
       ],
       [
-        "Sin nómina",
-        "1,00% hasta 30.000€"
+        "Tarifa reducida",
+        "1% TAE hasta 30.000 € con patrimonio elegible ≥10.000 €"
+      ],
+      [
+        "Tarifa estándar",
+        "Sin remuneración y 12,50 €/mes según condiciones"
+      ],
+      [
+        "Garantía",
+        "FGD español hasta 100.000 € por titular y entidad"
       ]
     ],
-    "verdict": "El tope de 60.000€ es de los más altos del comparador para quien domicilia nómina alta — interesante para perfiles con ingresos elevados.",
+    "verdict": "Comprueba que tus ingresos y patrimonio cumplen las condiciones de la tarifa aplicable; no es una cuenta sin requisitos.",
     "deadline": null,
     "top": false,
     "sinCondicion": false,
@@ -2543,11 +2553,11 @@ const DATA =[
       "medio",
       "largo"
     ],
-    "requiereNomina": true,
+    "requiereNomina": false,
     "extranjero": false,
     "dificultad": 3,
-    "url": "https://avantio.bancamarch.es/es/cuentas-y-depositos/cuenta-online/",
-    "actualizado": "30/10/2026"
+    "url": "https://avantio.bancamarch.es/es/cuentas-bancarias/cuenta-online/",
+    "actualizado": "30/12/2026"
   },
   {
     "cat": "remunerada",
@@ -2697,8 +2707,8 @@ const DATA =[
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 2,
-    "url": "https://portal.kutxabank.es/cs/Satellite/kb/es/particulares/cuenta-remunerada/pys",
-    "actualizado": "24/12/2026"
+    "url": "https://portal.kutxabank.es/cs/Satellite/kb/es/particulares/cuenta-remunerada/pys?c=PyS&cid=1306601848440&d=Touch&hizkuntza=es&localizador=1298547039252",
+    "actualizado": "30/12/2026"
   },
   {
     "cat": "remunerada",
@@ -3112,7 +3122,7 @@ const DATA =[
         "FGD neerlandés hasta 100.000 € por depositante"
       ]
     ],
-    "verdict": "No se aplica un 3,58% a todo el saldo de cada cliente durante todo el año. Comprueba el umbral personal.",
+    "verdict": "No se aplica un 3,58% a todo el saldo de cada cliente durante todo el año. Comprueba el umbral personal. El próximo cálculo del umbral es el 01/01/2027; el saldo de referencia puede reducir la parte que recibe el tipo extra.",
     "deadline": null,
     "top": true,
     "sinCondicion": true,
@@ -3128,7 +3138,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.bunq.com/es-es/personal/features/savings-accounts",
-    "actualizado": "25/12/2026"
+    "actualizado": "30/12/2026"
   },
   {
     "cat": "deposito",
@@ -3670,10 +3680,14 @@ const DATA =[
       [
         "Garantía",
         "FGD español: 100.000 € por depositante y entidad."
+      ],
+      [
+        "Vigencia",
+        "Hasta 31/01/2027"
       ]
     ],
     "verdict": "El rendimiento de la cartera no está garantizado; la tasa de la ficha es la modalidad sin inversión.",
-    "deadline": null,
+    "deadline": "Hasta 31/01/2027",
     "top": false,
     "sinCondicion": true,
     "montoMin": 10000,
@@ -3685,7 +3699,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://myinvestor.es/depositos/",
-    "actualizado": "24/12/2026"
+    "actualizado": "30/12/2026"
   },
   {
     "cat": "deposito",
@@ -4295,7 +4309,7 @@ const DATA =[
     "top": false,
     "sinCondicion": false,
     "montoMin": 10000,
-    "montoMax": 999999999,
+    "montoMax": 500000,
     "plazos": [
       "medio"
     ],
@@ -4303,7 +4317,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 3,
     "url": "https://cbnk.es/personas/depositos/deposito-nomina",
-    "actualizado": "16/11/2026",
+    "actualizado": "30/12/2026",
     "status": "pending"
   },
   {
@@ -4372,7 +4386,7 @@ const DATA =[
     "producto": "Depósito Flexible Avantio 12 meses (nuevos clientes)",
     "rate": 3.1,
     "rateLabel": "TAE 12 meses",
-    "desc": "Para nuevos clientes residentes en España con Cuenta Digital Avantio: 3,10% TAE (3,10% TIN) a 12 meses, de 30.000 € a 300.000 €. Intereses al vencimiento. Permite cancelación total anticipada al 1,50% TIN (1,51% TAE), no parcial. Disponible hasta 31/01/2027 o fin de emisión.",
+    "desc": "Para nuevos clientes residentes en España con Cuenta Digital Avantio: 3,10% TAE (3,10% TIN) a 12 meses, de 30.000 € a 300.000 €. Intereses al vencimiento. Permite cancelación total anticipada al 1,50% TIN (1,51% TAE), no parcial. Disponible hasta 31/01/2027 o fin de emisión. Algunas páginas comerciales oficiales muestran cifras anteriores diferentes; confirma el plazo, TAE y límites en la ficha precontractual antes de firmar.",
     "cap": "30.000–300.000 €",
     "condiciones": [
       [
@@ -4412,7 +4426,7 @@ const DATA =[
         "Hasta 31/01/2027 o fin de emisión"
       ]
     ],
-    "verdict": "El tipo fijo se aplica al vencimiento. Revisa la tarifa de la cuenta vinculada, especialmente tras recuperar el depósito.",
+    "verdict": "El tipo fijo se aplica al vencimiento. Revisa la tarifa de la cuenta vinculada, especialmente tras recuperar el depósito. No extrapolar a las distintas versiones de la oferta.",
     "deadline": "Hasta 31/01/2027 o fin de emisión",
     "top": false,
     "sinCondicion": false,
@@ -4425,7 +4439,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 2,
     "url": "https://avantio.bancamarch.es/es/depositos-bancarios/deposito-12-meses/",
-    "actualizado": "26/12/2026",
+    "actualizado": "30/12/2026",
     "status": "active"
   },
   {
@@ -4567,7 +4581,7 @@ const DATA =[
     "rate": 400,
     "rateLabel": "400€ brutos por nómina y Bizum",
     "isMoney": true,
-    "desc": "Para nuevos clientes que abran la Cuenta Online entre el 13/11/2026 y el 02/12/2026: domicilia una nueva nómina de al menos 1.000€ y activa Bizum en la misma cuenta dentro de los dos meses posteriores al alta. Recibirás 33,34€ brutos al mes durante 12 meses (400,08€ brutos en total) si mantienes ambos requisitos durante los 12 meses.",
+    "desc": "Para nuevos clientes que abran la Cuenta Online entre el 25/11/2026 y el 07/01/2027: domicilia una nueva nómina de al menos 1.000€ y activa Bizum en la misma cuenta dentro de los dos meses posteriores al alta. Recibirás 33,34€ brutos al mes durante 12 meses (400,08€ brutos en total) si mantienes ambos requisitos durante los 12 meses.",
     "cap": "400,08€ brutos en 12 pagos mensuales de 33,34€",
     "condiciones": [
       [
@@ -4592,11 +4606,11 @@ const DATA =[
       ],
       [
         "Periodo de alta",
-        "13/11/2026–02/12/2026"
+        "25/11/2026–07/01/2027"
       ]
     ],
     "verdict": "El incentivo depende de mantener la nómina y Bizum en la misma cuenta hasta el último pago. La promoción anunciada no incluye el cashback de compras Bizum de campañas anteriores.",
-    "deadline": "Alta entre 13/11/2026 y 02/12/2026",
+    "deadline": "Alta del 25/11/2026 al 07/01/2027",
     "top": true,
     "sinCondicion": false,
     "montoMin": 0,
@@ -4610,8 +4624,8 @@ const DATA =[
     "requiereNomina": true,
     "extranjero": false,
     "dificultad": 4,
-    "url": "https://www.bancsabadell.com/cs/Satellite/SabAtl/Indexed_Deposits/1191332203017/en/",
-    "actualizado": "14/11/2026"
+    "url": "https://www.bancsabadell.com/bsnacional/es/particulares/cuentas-bancarias/cuenta-nomina/",
+    "actualizado": "30/12/2026"
   },
   {
     "cat": "nomina",
@@ -4718,24 +4732,32 @@ const DATA =[
     "rate": 750,
     "rateLabel": "Hasta 750€ brutos",
     "isMoney": true,
-    "desc": "Bono por domiciliar por primera vez una nómina en Cajamar: 300€ (1.200–1.999€/mes), 500€ (2.000–3.999€/mes), 750€ (≥4.000€/mes). Permanencia 36 meses; campaña hasta 31/12/2026.",
+    "desc": "Bono por domiciliar por primera vez la nómina en Cajamar: 300 € (1.200–1.999,99 €/mes), 500 € (2.000–3.999,99 €), 750 € (≥4.000 €). La página oficial de Cuenta Online añade un tramo de 200 € para nóminas desde 600 hasta 1.199,99 €. Permanencia de 36 meses; un incentivo por cliente. Oferta prorrogada hasta 31/03/2027.",
     "cap": "Según tramo de nómina",
     "condiciones": [
       [
         "Nómina",
-        "Desde 1.200€/mes"
+        "Desde 1.200 €/mes en campaña general; desde 600 €/mes si alta Cuenta Online elegible"
+      ],
+      [
+        "Tramos",
+        "200 € (solo Cuenta Online elegible), 300 €, 500 € o 750 €"
       ],
       [
         "Bono máximo",
-        "750€ desde 4.000€/mes"
+        "750 € desde 4.000 €/mes"
       ],
       [
         "Permanencia",
         "36 meses"
+      ],
+      [
+        "Vigencia",
+        "Hasta 31/03/2027"
       ]
     ],
     "verdict": "La cuantía máxima exige nómina mensual de 4.000€ o más y mantener la relación durante 36 meses.",
-    "deadline": "Promoción hasta 31/12/2026",
+    "deadline": "Promoción hasta 31/03/2027",
     "top": false,
     "sinCondicion": false,
     "montoMin": 0,
@@ -4750,7 +4772,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 3,
     "url": "https://www.cajamar.es/es/comun/eventos/promo-nominas/",
-    "actualizado": "30/10/2026"
+    "actualizado": "30/12/2026"
   },
   {
     "cat": "nomina",
@@ -4760,7 +4782,7 @@ const DATA =[
     "rate": 600,
     "rateLabel": "€ brutos máximo por nómina",
     "isMoney": true,
-    "desc": "Por primera domiciliación de nómina o pensión hasta el 31/12/2026: 300€ brutos con nómina desde 800€/mes; 600€ desde 2.500€/mes (o 1.800€/mes para menores de 31 años). Requiere Bizum y saldo mínimo de 250€. Permanencia de 36 meses; para menores de 31 que obtengan 300€, 12 meses.",
+    "desc": "Por primera domiciliación de nómina o pensión hasta el 31/12/2026: 300€ brutos con nómina desde 800€/mes; 600€ desde 2.500€/mes (o pensión desde 2.000€/mes, o nómina de 1.800€/mes para menores de 31 años). Requiere Bizum y saldo mínimo de 250€. Permanencia de 36 meses; para menores de 31 que obtengan 300€, 12 meses. Las páginas oficiales muestran fechas diferentes para la promoción de nómina (31/12/2026 y 31/12/2027); no se da por confirmada la extensión hasta 2027.",
     "cap": "300€ o 600€",
     "condiciones": [
       [
@@ -4789,7 +4811,7 @@ const DATA =[
       ]
     ],
     "verdict": "La bonificación tiene una permanencia larga y penalización por incumplimiento. La remuneración de la cuenta se muestra por separado.",
-    "deadline": "Hasta 31/12/2026",
+    "deadline": "31/12/2026; extensión a 2027 pendiente de aclaración",
     "top": false,
     "sinCondicion": false,
     "montoMin": 0,
@@ -4804,7 +4826,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 4,
     "url": "https://portal.kutxabank.es/cs/Satellite/kb/es/particulares/trae-tu-nomina-1/pys",
-    "actualizado": "04/11/2026"
+    "actualizado": "30/12/2026"
   },
   {
     "cat": "nomina",
@@ -4856,7 +4878,7 @@ const DATA =[
     "rate": 500,
     "rateLabel": "Hasta 500€ brutos por nómina y Bizum",
     "isMoney": true,
-    "desc": "Oferta de nómina de Globalcaja: hasta 500€ brutos en 12 meses con nómina nueva de al menos 2.000€ y un Bizum al mes; hasta 300€ brutos si la nómina es de 700€ a 1.999€. Sin permanencia. No acumulable con otras ofertas de nómina de Globalcaja.",
+    "desc": "Oferta de nómina de Globalcaja: hasta 500€ brutos en 12 meses con nómina nueva de al menos 2.000€ y un Bizum al mes; hasta 300€ brutos si la nómina es de 700€ a 1.999€. Sin permanencia. No acumulable con otras ofertas de nómina de Globalcaja. El enlace comercial anterior redirige a la nueva Cuenta Suma. Las bases antiguas siguen enlazadas; consultar si admite nuevas adhesiones.",
     "cap": "Hasta 500€ brutos por nómina + Bizum",
     "condiciones": [
       [
@@ -4888,7 +4910,7 @@ const DATA =[
         "No acumulable con otras ofertas de nómina de Globalcaja"
       ]
     ],
-    "verdict": "Oferta distinta de Cuenta Suma y de la promoción de 150€ de alta. Globalcaja indica que sus campañas de nómina no son acumulables.",
+    "verdict": "No contar con 500 € hasta confirmar alta en esa campaña concreta; la Cuenta Suma tiene reglas diferentes.",
     "deadline": null,
     "top": false,
     "sinCondicion": false,
@@ -4903,8 +4925,9 @@ const DATA =[
     "requiereNomina": true,
     "extranjero": false,
     "dificultad": 3,
-    "url": "https://www.globalcaja.es/es/particulares/nominas",
-    "actualizado": "04/11/2026"
+    "url": "https://www.globalcaja.es/bases-promociones",
+    "actualizado": "30/12/2026",
+    "status": "pending"
   },
   {
     "cat": "nomina",
@@ -5092,28 +5115,32 @@ const DATA =[
     "rate": 250,
     "rateLabel": "150€–250€ netos",
     "isMoney": true,
-    "desc": "Importe neto ingresado en cuenta: 250€ con una nómina de al menos 1.500€/mes, o 150€ con una nómina de 900€ a 1.499,99€/mes. Exige domiciliar la nómina durante 24 meses y seguir como cliente otros 24 meses.",
+    "desc": "imagin anuncia hasta 250 € netos en efectivo con nómina desde 1.500 €/mes (150 € con 900–1.499,99 €). Su ficha exige mantener la nómina y la cuenta durante 48 meses y domiciliar la nómina antes de cuatro meses desde el alta. Alternativamente anuncia cupones Facilitea de 100 € (nómina 400–899,99 €) o 400 € (≥2.500 €, existencias limitadas) con validez hasta 31/12/2026. No son efectivo.",
     "cap": "150€–250€ netos",
     "condiciones": [
       [
-        "Nómina",
-        "≥900€/mes"
+        "Nómina elegible",
+        "≥900 €/mes para efectivo; transferencias ordinarias excluidas"
       ],
       [
-        "Bonificación",
-        "150€ netos (900€–1.499,99€) o 250€ netos (≥1.500€)"
+        "Efectivo",
+        "150 € netos (900–1.499,99 €) o 250 € netos (≥1.500 €)"
       ],
       [
         "Permanencia",
-        "24 meses con nómina + 24 meses como cliente"
+        "48 meses según página oficial"
       ],
       [
-        "Vigencia",
-        "Hasta el 31/12/2026"
+        "Alta",
+        "Domiciliar nómina antes de 4 meses"
+      ],
+      [
+        "Alternativa",
+        "Cupón Facilitea 100 € o 400 € según nómina; hasta 31/12/2026 y existencias"
       ]
     ],
     "verdict": "No acumulable con otras promociones de nómina realizadas desde el 01/01/2024 ni con nóminas que ya procedan de CaixaBank.",
-    "deadline": "2026-12-31",
+    "deadline": "Cupones hasta 31/12/2026; verificar vigencia del efectivo al alta",
     "top": false,
     "sinCondicion": false,
     "montoMin": 0,
@@ -5124,8 +5151,8 @@ const DATA =[
     "requiereNomina": true,
     "extranjero": false,
     "dificultad": 3,
-    "url": "https://www.imagin.com/cuentas/domiciliar-nomina",
-    "actualizado": "05/11/2026"
+    "url": "https://www.imagin.com/cuentas/domicilia-tu-nomina",
+    "actualizado": "30/12/2026"
   },
   {
     "cat": "nomina",
@@ -5255,8 +5282,9 @@ const DATA =[
     "requiereNomina": true,
     "extranjero": false,
     "dificultad": 3,
-    "url": "https://www.ing.es/cuenta-nomina-ing",
-    "actualizado": "25/11/2026"
+    "url": "https://www.ing.es/sobre-ing/pdf/bases-legales-promo-ING400-2026-10-AP.pdf",
+    "actualizado": "30/12/2026",
+    "status": "expired"
   },
   {
     "cat": "nomina",
@@ -5266,7 +5294,7 @@ const DATA =[
     "rate": 0.5,
     "rateLabel": "0,5% devolución de recibos",
     "isMoney": false,
-    "desc": "Devolución del 0,5% de recibos de luz, gas, teléfono, móvil e internet. Requiere domiciliar nómina, pensión o prestación por desempleo desde 900€, o una transferencia mensual elegible. Puede combinarse con otras promociones según bases.",
+    "desc": "Devolución del 0,5% de recibos de luz, gas, teléfono, móvil e internet. Requiere domiciliar nómina, pensión o prestación por desempleo desde 900€, o una transferencia mensual elegible. Puede combinarse con otras promociones según bases. El enlace de la campaña anterior redirige al listado de ofertas; el 0,5% está descrito por el banco en su guía informativa, pero confirma que continúa en las condiciones actuales de tu cuenta.",
     "cap": "0,5% de recibos",
     "condiciones": [
       [
@@ -5282,7 +5310,7 @@ const DATA =[
         "Según bases"
       ]
     ],
-    "verdict": "No es un bono fijo: el importe depende del coste de los recibos elegibles.",
+    "verdict": "Ventaja general descrita por Openbank; su vigencia contractual exacta no está confirmada.",
     "deadline": null,
     "top": false,
     "sinCondicion": false,
@@ -5297,8 +5325,9 @@ const DATA =[
     "requiereNomina": true,
     "extranjero": false,
     "dificultad": 3,
-    "url": "https://www.openbank.es/ofertas-bancarias/hasta-360-euros-trae-tu-nomina",
-    "actualizado": "30/10/2026"
+    "url": "https://www.openbank.es/open-to-learn/tipos-comisiones-bancarias/",
+    "actualizado": "30/12/2026",
+    "status": "pending"
   },
   {
     "cat": "remunerada",
@@ -5471,8 +5500,8 @@ const DATA =[
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
-    "url": "https://www.cuentafacto.es/",
-    "actualizado": "30/10/2026"
+    "url": "https://cuentafacto.bff.com/",
+    "actualizado": "30/12/2026"
   },
   {
     "cat": "deposito",
@@ -6132,10 +6161,14 @@ const DATA =[
       [
         "Garantía",
         "FGD español: 100.000 € por depositante y entidad."
+      ],
+      [
+        "Vigencia",
+        "Hasta 31/01/2027"
       ]
     ],
     "verdict": "El rendimiento de la cartera no está garantizado; la tasa de la ficha es la modalidad sin inversión.",
-    "deadline": null,
+    "deadline": "Hasta 31/01/2027",
     "top": false,
     "sinCondicion": true,
     "montoMin": 10000,
@@ -6147,7 +6180,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://myinvestor.es/depositos/",
-    "actualizado": "24/12/2026"
+    "actualizado": "30/12/2026"
   },
   {
     "cat": "deposito",
@@ -6182,10 +6215,14 @@ const DATA =[
       [
         "Garantía",
         "FGD español: 100.000 € por depositante y entidad."
+      ],
+      [
+        "Vigencia",
+        "Hasta 31/01/2027"
       ]
     ],
     "verdict": "El rendimiento de la cartera no está garantizado; la tasa de la ficha es la modalidad sin inversión.",
-    "deadline": null,
+    "deadline": "Hasta 31/01/2027",
     "top": false,
     "sinCondicion": true,
     "montoMin": 10000,
@@ -6198,7 +6235,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://myinvestor.es/depositos/",
-    "actualizado": "24/12/2026"
+    "actualizado": "30/12/2026"
   },
   {
     "cat": "deposito",
@@ -6233,10 +6270,14 @@ const DATA =[
       [
         "Garantía",
         "FGD español: 100.000 € por depositante y entidad."
+      ],
+      [
+        "Vigencia",
+        "Hasta 31/01/2027"
       ]
     ],
     "verdict": "El rendimiento de la cartera no está garantizado; la tasa de la ficha es la modalidad sin inversión.",
-    "deadline": null,
+    "deadline": "Hasta 31/01/2027",
     "top": false,
     "sinCondicion": true,
     "montoMin": 10000,
@@ -6249,7 +6290,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://myinvestor.es/depositos/",
-    "actualizado": "24/12/2026"
+    "actualizado": "30/12/2026"
   },
   {
     "cat": "deposito",
@@ -6935,7 +6976,7 @@ const DATA =[
     "producto": "Depósito Solidez 12 meses",
     "rate": 2.75,
     "rateLabel": "TAE 12 meses",
-    "desc": "Depósito a 12 meses al 2,75% TAE, desde 3.000€ hasta 100.000€, según la documentación facilitada.",
+    "desc": "La ficha oficial anterior del Depósito Solidez devuelve 404. No se ha podido confirmar la disponibilidad ni el 2,75% TAE en un producto actual.",
     "cap": "3.000€–100.000€",
     "condiciones": [
       [
@@ -6955,14 +6996,14 @@ const DATA =[
         "100.000€"
       ]
     ],
-    "verdict": "Oferta distinta del Depósito Confianza; confirma las condiciones de cancelación antes de contratar.",
+    "verdict": "No se muestra entre las ofertas vigentes hasta encontrar información oficial actualizada.",
     "deadline": null,
     "url": "https://www.deutsche-bank.es/es/particulares/ahorro-inversion/productos/depositos/deposito-solidez.html",
-    "actualizado": "30/10/2026",
+    "actualizado": "30/12/2026",
     "top": false,
     "sinCondicion": true,
-    "montoMin": 3000100000,
-    "montoMax": 999999999,
+    "montoMin": 3000,
+    "montoMax": 100000,
     "plazos": [
       "corto",
       "medio",
@@ -6970,7 +7011,8 @@ const DATA =[
     ],
     "requiereNomina": false,
     "extranjero": false,
-    "dificultad": 1
+    "dificultad": 1,
+    "status": "unverified"
   },
   {
     "cat": "deposito",
@@ -7083,7 +7125,7 @@ const DATA =[
     "producto": "Depósito Flexible Avantio 6 meses (nuevos clientes)",
     "rate": 2.52,
     "rateLabel": "TAE 6 meses",
-    "desc": "Para nuevos clientes residentes en España con Cuenta Digital Avantio: 2,52% TAE (2,50% TIN) a 6 meses, de 30.000 € a 300.000 €. Intereses al vencimiento. Permite cancelación total anticipada al 1,50% TIN (1,51% TAE), no parcial. Disponible hasta 31/01/2027 o fin de emisión.",
+    "desc": "Para nuevos clientes residentes en España con Cuenta Digital Avantio: 2,52% TAE (2,50% TIN) a 6 meses, de 30.000 € a 300.000 €. Intereses al vencimiento. Permite cancelación total anticipada al 1,50% TIN (1,51% TAE), no parcial. Disponible hasta 31/01/2027 o fin de emisión. Algunas páginas comerciales oficiales muestran cifras anteriores diferentes; confirma el plazo, TAE y límites en la ficha precontractual antes de firmar.",
     "cap": "30.000–300.000 €",
     "condiciones": [
       [
@@ -7123,10 +7165,10 @@ const DATA =[
         "Hasta 31/01/2027 o fin de emisión"
       ]
     ],
-    "verdict": "El tipo fijo se aplica al vencimiento. Revisa la tarifa de la cuenta vinculada, especialmente tras recuperar el depósito.",
+    "verdict": "El tipo fijo se aplica al vencimiento. Revisa la tarifa de la cuenta vinculada, especialmente tras recuperar el depósito. No extrapolar a las distintas versiones de la oferta.",
     "deadline": "Hasta 31/01/2027 o fin de emisión",
     "url": "https://avantio.bancamarch.es/es/depositos-bancarios/deposito-6-meses/",
-    "actualizado": "26/12/2026",
+    "actualizado": "30/12/2026",
     "top": false,
     "sinCondicion": false,
     "montoMin": 30000,
@@ -8757,6 +8799,845 @@ const DATA =[
     "guideUrl": "/ahorro-depositos-hoistspar.html",
     "actualizado": "29/12/2026",
     "status": "active"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "top": false,
+    "sinCondicion": true,
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 2,
+    "status": "active",
+    "actualizado": "30/12/2026",
+    "deadline": null,
+    "entidad": "CaixaGuissona",
+    "producto": "Depósito Plus 3 meses",
+    "rate": 2.32,
+    "rateLabel": "TAE 3 meses · pago al vencimiento",
+    "desc": "Depósito Plus a 3 meses al 2,32% TAE (2,30% TIN), con abono al vencimiento. Sin importe mínimo ni máximo publicado por la entidad, ni gastos del depósito. Requiere una cuenta corriente vinculada; el alta y formalización inicial pueden requerir acudir a oficina.",
+    "cap": "Sin mínimo ni máximo; FGD hasta 100.000 €",
+    "condiciones": [
+      [
+        "TAE / TIN",
+        "2,32% / 2,30%"
+      ],
+      [
+        "Plazo",
+        "3 meses"
+      ],
+      [
+        "Pago",
+        "al vencimiento"
+      ],
+      [
+        "Importe",
+        "Sin mínimo ni máximo"
+      ],
+      [
+        "Cancelación",
+        "Descuento de 1 punto porcentual al interés contratado"
+      ],
+      [
+        "Fiscalidad",
+        "Retención 19%"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad"
+      ]
+    ],
+    "verdict": "La cobertura del FGD no se amplía aunque el banco permita cantidades superiores. Comprueba condiciones de apertura presencial y cuenta vinculada.",
+    "montoMin": 0,
+    "montoMax": 999999999,
+    "plazos": [
+      "corto"
+    ],
+    "url": "https://www.caixaguissona.com/es/public/depositplus",
+    "guideUrl": "/ahorro-depositos-caixaguissona.html"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "top": false,
+    "sinCondicion": true,
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 2,
+    "status": "active",
+    "actualizado": "30/12/2026",
+    "deadline": null,
+    "entidad": "CaixaGuissona",
+    "producto": "Depósito Plus 6 meses",
+    "rate": 2.47,
+    "rateLabel": "TAE 6 meses · pago al vencimiento",
+    "desc": "Depósito Plus a 6 meses al 2,47% TAE (2,45% TIN), con abono al vencimiento. Sin importe mínimo ni máximo publicado por la entidad, ni gastos del depósito. Requiere una cuenta corriente vinculada; el alta y formalización inicial pueden requerir acudir a oficina.",
+    "cap": "Sin mínimo ni máximo; FGD hasta 100.000 €",
+    "condiciones": [
+      [
+        "TAE / TIN",
+        "2,47% / 2,45%"
+      ],
+      [
+        "Plazo",
+        "6 meses"
+      ],
+      [
+        "Pago",
+        "al vencimiento"
+      ],
+      [
+        "Importe",
+        "Sin mínimo ni máximo"
+      ],
+      [
+        "Cancelación",
+        "Descuento de 1 punto porcentual al interés contratado"
+      ],
+      [
+        "Fiscalidad",
+        "Retención 19%"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad"
+      ]
+    ],
+    "verdict": "La cobertura del FGD no se amplía aunque el banco permita cantidades superiores. Comprueba condiciones de apertura presencial y cuenta vinculada.",
+    "montoMin": 0,
+    "montoMax": 999999999,
+    "plazos": [
+      "corto"
+    ],
+    "url": "https://www.caixaguissona.com/es/public/depositplus",
+    "guideUrl": "/ahorro-depositos-caixaguissona.html"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "top": false,
+    "sinCondicion": true,
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 2,
+    "status": "active",
+    "actualizado": "30/12/2026",
+    "deadline": null,
+    "entidad": "CaixaGuissona",
+    "producto": "Depósito Plus 9 meses",
+    "rate": 2.61,
+    "rateLabel": "TAE 9 meses · pago al vencimiento",
+    "desc": "Depósito Plus a 9 meses al 2,61% TAE (2,60% TIN), con abono al vencimiento. Sin importe mínimo ni máximo publicado por la entidad, ni gastos del depósito. Requiere una cuenta corriente vinculada; el alta y formalización inicial pueden requerir acudir a oficina.",
+    "cap": "Sin mínimo ni máximo; FGD hasta 100.000 €",
+    "condiciones": [
+      [
+        "TAE / TIN",
+        "2,61% / 2,60%"
+      ],
+      [
+        "Plazo",
+        "9 meses"
+      ],
+      [
+        "Pago",
+        "al vencimiento"
+      ],
+      [
+        "Importe",
+        "Sin mínimo ni máximo"
+      ],
+      [
+        "Cancelación",
+        "Descuento de 1 punto porcentual al interés contratado"
+      ],
+      [
+        "Fiscalidad",
+        "Retención 19%"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad"
+      ]
+    ],
+    "verdict": "La cobertura del FGD no se amplía aunque el banco permita cantidades superiores. Comprueba condiciones de apertura presencial y cuenta vinculada.",
+    "montoMin": 0,
+    "montoMax": 999999999,
+    "plazos": [
+      "medio"
+    ],
+    "url": "https://www.caixaguissona.com/es/public/depositplus",
+    "guideUrl": "/ahorro-depositos-caixaguissona.html"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "top": false,
+    "sinCondicion": true,
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 2,
+    "status": "active",
+    "actualizado": "30/12/2026",
+    "deadline": null,
+    "entidad": "CaixaGuissona",
+    "producto": "Depósito Plus 12 meses",
+    "rate": 2.7,
+    "rateLabel": "TAE 12 meses · pago al vencimiento",
+    "desc": "Depósito Plus a 12 meses al 2,70% TAE (2,70% TIN), con abono al vencimiento. Sin importe mínimo ni máximo publicado por la entidad, ni gastos del depósito. Requiere una cuenta corriente vinculada; el alta y formalización inicial pueden requerir acudir a oficina.",
+    "cap": "Sin mínimo ni máximo; FGD hasta 100.000 €",
+    "condiciones": [
+      [
+        "TAE / TIN",
+        "2,70% / 2,70%"
+      ],
+      [
+        "Plazo",
+        "12 meses"
+      ],
+      [
+        "Pago",
+        "al vencimiento"
+      ],
+      [
+        "Importe",
+        "Sin mínimo ni máximo"
+      ],
+      [
+        "Cancelación",
+        "Descuento de 1 punto porcentual al interés contratado"
+      ],
+      [
+        "Fiscalidad",
+        "Retención 19%"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad"
+      ]
+    ],
+    "verdict": "La cobertura del FGD no se amplía aunque el banco permita cantidades superiores. Comprueba condiciones de apertura presencial y cuenta vinculada.",
+    "montoMin": 0,
+    "montoMax": 999999999,
+    "plazos": [
+      "medio"
+    ],
+    "url": "https://www.caixaguissona.com/es/public/depositplus",
+    "guideUrl": "/ahorro-depositos-caixaguissona.html"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "top": false,
+    "sinCondicion": true,
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 2,
+    "status": "active",
+    "actualizado": "30/12/2026",
+    "deadline": null,
+    "entidad": "CaixaGuissona",
+    "producto": "Depósito Plus 18 meses",
+    "rate": 2.78,
+    "rateLabel": "TAE 18 meses · pago al vencimiento",
+    "desc": "Depósito Plus a 18 meses al 2,78% TAE (2,80% TIN), con abono al vencimiento. Sin importe mínimo ni máximo publicado por la entidad, ni gastos del depósito. Requiere una cuenta corriente vinculada; el alta y formalización inicial pueden requerir acudir a oficina.",
+    "cap": "Sin mínimo ni máximo; FGD hasta 100.000 €",
+    "condiciones": [
+      [
+        "TAE / TIN",
+        "2,78% / 2,80%"
+      ],
+      [
+        "Plazo",
+        "18 meses"
+      ],
+      [
+        "Pago",
+        "al vencimiento"
+      ],
+      [
+        "Importe",
+        "Sin mínimo ni máximo"
+      ],
+      [
+        "Cancelación",
+        "Descuento de 1 punto porcentual al interés contratado"
+      ],
+      [
+        "Fiscalidad",
+        "Retención 19%"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad"
+      ]
+    ],
+    "verdict": "La cobertura del FGD no se amplía aunque el banco permita cantidades superiores. Comprueba condiciones de apertura presencial y cuenta vinculada.",
+    "montoMin": 0,
+    "montoMax": 999999999,
+    "plazos": [
+      "largo"
+    ],
+    "url": "https://www.caixaguissona.com/es/public/depositplus",
+    "guideUrl": "/ahorro-depositos-caixaguissona.html"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "top": false,
+    "sinCondicion": true,
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 2,
+    "status": "active",
+    "actualizado": "30/12/2026",
+    "deadline": null,
+    "entidad": "CaixaGuissona",
+    "producto": "Depósito Plus 24 meses · abono al vencimiento",
+    "rate": 2.86,
+    "rateLabel": "TAE 24 meses · pago al vencimiento",
+    "desc": "Depósito Plus a 24 meses al 2,86% TAE (2,90% TIN), con abono al vencimiento. Sin importe mínimo ni máximo publicado por la entidad, ni gastos del depósito. Requiere una cuenta corriente vinculada; el alta y formalización inicial pueden requerir acudir a oficina.",
+    "cap": "Sin mínimo ni máximo; FGD hasta 100.000 €",
+    "condiciones": [
+      [
+        "TAE / TIN",
+        "2,86% / 2,90%"
+      ],
+      [
+        "Plazo",
+        "24 meses"
+      ],
+      [
+        "Pago",
+        "al vencimiento"
+      ],
+      [
+        "Importe",
+        "Sin mínimo ni máximo"
+      ],
+      [
+        "Cancelación",
+        "Descuento de 1 punto porcentual al interés contratado"
+      ],
+      [
+        "Fiscalidad",
+        "Retención 19%"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad"
+      ]
+    ],
+    "verdict": "La cobertura del FGD no se amplía aunque el banco permita cantidades superiores. Comprueba condiciones de apertura presencial y cuenta vinculada.",
+    "montoMin": 0,
+    "montoMax": 999999999,
+    "plazos": [
+      "largo"
+    ],
+    "url": "https://www.caixaguissona.com/es/public/depositplus",
+    "guideUrl": "/ahorro-depositos-caixaguissona.html"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "top": false,
+    "sinCondicion": true,
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 2,
+    "status": "active",
+    "actualizado": "30/12/2026",
+    "deadline": null,
+    "entidad": "CaixaGuissona",
+    "producto": "Depósito Plus 24 meses · abono anual",
+    "rate": 2.9,
+    "rateLabel": "TAE 24 meses · pago anual",
+    "desc": "Depósito Plus a 24 meses al 2,90% TAE (2,90% TIN), con abono anual. Sin importe mínimo ni máximo publicado por la entidad, ni gastos del depósito. Requiere una cuenta corriente vinculada; el alta y formalización inicial pueden requerir acudir a oficina.",
+    "cap": "Sin mínimo ni máximo; FGD hasta 100.000 €",
+    "condiciones": [
+      [
+        "TAE / TIN",
+        "2,90% / 2,90%"
+      ],
+      [
+        "Plazo",
+        "24 meses"
+      ],
+      [
+        "Pago",
+        "anual"
+      ],
+      [
+        "Importe",
+        "Sin mínimo ni máximo"
+      ],
+      [
+        "Cancelación",
+        "Descuento de 1 punto porcentual al interés contratado"
+      ],
+      [
+        "Fiscalidad",
+        "Retención 19%"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad"
+      ]
+    ],
+    "verdict": "La cobertura del FGD no se amplía aunque el banco permita cantidades superiores. Comprueba condiciones de apertura presencial y cuenta vinculada.",
+    "montoMin": 0,
+    "montoMax": 999999999,
+    "plazos": [
+      "largo"
+    ],
+    "url": "https://www.caixaguissona.com/es/public/depositplus",
+    "guideUrl": "/ahorro-depositos-caixaguissona.html"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "top": false,
+    "sinCondicion": true,
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 2,
+    "status": "active",
+    "actualizado": "30/12/2026",
+    "deadline": null,
+    "entidad": "CaixaGuissona",
+    "producto": "Depósito Plus 36 meses · abono al vencimiento",
+    "rate": 2.91,
+    "rateLabel": "TAE 36 meses · pago al vencimiento",
+    "desc": "Depósito Plus a 36 meses al 2,91% TAE (3,00% TIN), con abono al vencimiento. Sin importe mínimo ni máximo publicado por la entidad, ni gastos del depósito. Requiere una cuenta corriente vinculada; el alta y formalización inicial pueden requerir acudir a oficina.",
+    "cap": "Sin mínimo ni máximo; FGD hasta 100.000 €",
+    "condiciones": [
+      [
+        "TAE / TIN",
+        "2,91% / 3,00%"
+      ],
+      [
+        "Plazo",
+        "36 meses"
+      ],
+      [
+        "Pago",
+        "al vencimiento"
+      ],
+      [
+        "Importe",
+        "Sin mínimo ni máximo"
+      ],
+      [
+        "Cancelación",
+        "Descuento de 1 punto porcentual al interés contratado"
+      ],
+      [
+        "Fiscalidad",
+        "Retención 19%"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad"
+      ]
+    ],
+    "verdict": "La cobertura del FGD no se amplía aunque el banco permita cantidades superiores. Comprueba condiciones de apertura presencial y cuenta vinculada.",
+    "montoMin": 0,
+    "montoMax": 999999999,
+    "plazos": [
+      "largo"
+    ],
+    "url": "https://www.caixaguissona.com/es/public/depositplus",
+    "guideUrl": "/ahorro-depositos-caixaguissona.html"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "top": false,
+    "sinCondicion": true,
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 2,
+    "status": "active",
+    "actualizado": "30/12/2026",
+    "deadline": null,
+    "entidad": "CaixaGuissona",
+    "producto": "Depósito Plus 36 meses · abono anual",
+    "rate": 3,
+    "rateLabel": "TAE 36 meses · pago anual",
+    "desc": "Depósito Plus a 36 meses al 3,00% TAE (3,00% TIN), con abono anual. Sin importe mínimo ni máximo publicado por la entidad, ni gastos del depósito. Requiere una cuenta corriente vinculada; el alta y formalización inicial pueden requerir acudir a oficina.",
+    "cap": "Sin mínimo ni máximo; FGD hasta 100.000 €",
+    "condiciones": [
+      [
+        "TAE / TIN",
+        "3,00% / 3,00%"
+      ],
+      [
+        "Plazo",
+        "36 meses"
+      ],
+      [
+        "Pago",
+        "anual"
+      ],
+      [
+        "Importe",
+        "Sin mínimo ni máximo"
+      ],
+      [
+        "Cancelación",
+        "Descuento de 1 punto porcentual al interés contratado"
+      ],
+      [
+        "Fiscalidad",
+        "Retención 19%"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad"
+      ]
+    ],
+    "verdict": "La cobertura del FGD no se amplía aunque el banco permita cantidades superiores. Comprueba condiciones de apertura presencial y cuenta vinculada.",
+    "montoMin": 0,
+    "montoMax": 999999999,
+    "plazos": [
+      "largo"
+    ],
+    "url": "https://www.caixaguissona.com/es/public/depositplus",
+    "guideUrl": "/ahorro-depositos-caixaguissona.html"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "top": false,
+    "sinCondicion": false,
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 2,
+    "status": "active",
+    "actualizado": "30/12/2026",
+    "deadline": "Hasta 31/12/2026",
+    "entidad": "Caja Rural de Navarra",
+    "producto": "Súper Depósito 12 meses (dinero nuevo + Bizum)",
+    "rate": 3.25,
+    "rateLabel": "Hasta 3,25% TAE; base 3%",
+    "desc": "Súper Depósito a 12 meses, 3% TAE base y 3,25% TAE si realizas al menos seis operaciones Bizum de cargo o abono en el segundo semestre. Aumentar el ahorro neto respecto a los 90 días anteriores; excluye quienes tengan financiación vigente en la entidad. Intereses al vencimiento.",
+    "cap": "Hasta 300.000 € por unidad familiar; mínimo no publicado",
+    "condiciones": [
+      [
+        "TAE/TIN base",
+        "3,00% / 3,00%"
+      ],
+      [
+        "TAE/TIN bonificada",
+        "3,25% / 3,25%"
+      ],
+      [
+        "Bizum",
+        "6 movimientos en segundo semestre"
+      ],
+      [
+        "Capital",
+        "Máximo conjunto 300.000 € por unidad familiar; mínimo no indicado"
+      ],
+      [
+        "Cancelación",
+        "Comisión de reintegro anticipado 1%"
+      ],
+      [
+        "Vigencia",
+        "Hasta 31/12/2026"
+      ],
+      [
+        "Garantía",
+        "FGD español hasta 100.000 € por titular y entidad"
+      ]
+    ],
+    "verdict": "Solicitar información y confirmar importe mínimo y disponibilidad antes de contratar. No es 3,25% sin cumplir Bizum.",
+    "montoMin": 0,
+    "montoMax": 300000,
+    "plazos": [
+      "medio"
+    ],
+    "url": "https://www.cajaruraldenavarra.com/es/superdeposito",
+    "guideUrl": "/ahorro-depositos-caja-rural-navarra.html"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "top": false,
+    "sinCondicion": false,
+    "requiereNomina": true,
+    "extranjero": false,
+    "dificultad": 2,
+    "status": "active",
+    "actualizado": "30/12/2026",
+    "deadline": "Hasta 31/12/2026",
+    "entidad": "Caja Rural de Navarra",
+    "producto": "Depósito Nómina 12 meses",
+    "rate": 3,
+    "rateLabel": "Hasta 3% TAE; base 1,75%",
+    "desc": "Depósito a 12 meses, 1,75% TAE base y 3% TAE con nueva nómina o pensión de al menos 1.200 €/mes del titular. Primer ingreso antes de cumplir cuatro meses de vigencia. Máximo un depósito por unidad familiar; cancelación anticipada 1% y se devenga el tipo base.",
+    "cap": "Hasta 100.000 €; mínimo no publicado",
+    "condiciones": [
+      [
+        "Base",
+        "1,75% TAE/TIN"
+      ],
+      [
+        "Bonificación",
+        "3,00% TAE/TIN con nómina o pensión nueva ≥1.200 €"
+      ],
+      [
+        "Plazo",
+        "12 meses, intereses a vencimiento"
+      ],
+      [
+        "Importe",
+        "Hasta 100.000 €, un depósito por familia"
+      ],
+      [
+        "Cancelación",
+        "1% y tipo base 1,75%"
+      ],
+      [
+        "Vigencia",
+        "Hasta 31/12/2026"
+      ],
+      [
+        "Garantía",
+        "FGD español hasta 100.000 € por titular y entidad"
+      ]
+    ],
+    "verdict": "La nómina debe ser real y cumplir las bases; confirmar importe mínimo en oficina.",
+    "montoMin": 0,
+    "montoMax": 100000,
+    "plazos": [
+      "medio"
+    ],
+    "url": "https://www.cajaruraldenavarra.com/es/particulares/depositos/deposito-nomina",
+    "guideUrl": "/ahorro-depositos-caja-rural-navarra.html"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "top": false,
+    "sinCondicion": true,
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 2,
+    "status": "active",
+    "actualizado": "30/12/2026",
+    "deadline": "Hasta 31/03/2027",
+    "entidad": "Caja Rural de Navarra",
+    "producto": "Depósito Ruralvía 12 meses",
+    "rate": 1.254,
+    "rateLabel": "TAE 12 meses",
+    "desc": "Depósito de contratación exclusiva por banca digital Ruralvía, 1,254% TAE (1,25% TIN), a 12 meses, intereses semestrales. Mínimo 5.000 € y para personas físicas mayores de 18 años.",
+    "cap": "Desde 5.000 €; máximo no publicado",
+    "condiciones": [
+      [
+        "TAE/TIN",
+        "1,254% / 1,25%"
+      ],
+      [
+        "Plazo",
+        "12 meses"
+      ],
+      [
+        "Liquidación",
+        "Semestral"
+      ],
+      [
+        "Mínimo",
+        "5.000 €"
+      ],
+      [
+        "Cancelación",
+        "Comisión 1% según condiciones oficiales"
+      ],
+      [
+        "Vigencia",
+        "Hasta 31/03/2027"
+      ],
+      [
+        "Garantía",
+        "FGD español hasta 100.000 € por titular y entidad"
+      ]
+    ],
+    "verdict": "Confirmar máximo y condiciones de apertura de cuenta antes de contratar.",
+    "montoMin": 5000,
+    "montoMax": 999999999,
+    "plazos": [
+      "medio"
+    ],
+    "url": "https://www.cajaruraldenavarra.com/es/particulares/depositos/deposito-ruralvia",
+    "guideUrl": "/ahorro-depositos-caja-rural-navarra.html"
+  },
+  {
+    "cat": "remunerada",
+    "tipo": "tradicional",
+    "top": false,
+    "sinCondicion": true,
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 2,
+    "status": "active",
+    "actualizado": "30/12/2026",
+    "deadline": "Hasta 30/06/2027",
+    "entidad": "Caja Rural de Navarra",
+    "producto": "Cuenta Siempre Cerca (nuevos clientes)",
+    "rate": 2.015,
+    "rateLabel": "TAE primer año",
+    "desc": "Para nuevos clientes mayores de 18 años en Navarra, País Vasco y La Rioja: 2,015% TAE (2% TIN) durante 12 meses hasta 10.000 €, pago trimestral de intereses; sin mantenimiento ni transferencias SEPA por Ruralvía/cajero. Máximo una por unidad familiar.",
+    "cap": "Hasta 10.000 € durante 12 meses",
+    "condiciones": [
+      [
+        "TAE/TIN",
+        "2,015% / 2%"
+      ],
+      [
+        "Saldo",
+        "Hasta 10.000 €"
+      ],
+      [
+        "Duración",
+        "12 primeros meses"
+      ],
+      [
+        "Liquidación",
+        "Trimestral"
+      ],
+      [
+        "Región",
+        "Navarra, País Vasco y La Rioja"
+      ],
+      [
+        "Vigencia",
+        "Hasta 30/06/2027"
+      ],
+      [
+        "Garantía",
+        "FGD español hasta 100.000 € por titular y entidad"
+      ]
+    ],
+    "verdict": "No es una oferta nacional; comprobar la tarifa a partir del primer año.",
+    "montoMin": 0,
+    "montoMax": 10000,
+    "plazos": [
+      "disponible",
+      "corto",
+      "medio",
+      "largo"
+    ],
+    "url": "https://www.cajaruraldenavarra.com/es/particulares/cuentas/cuenta-siempre-cerca",
+    "guideUrl": "/ahorro-depositos-caja-rural-navarra.html"
+  },
+  {
+    "cat": "nomina",
+    "tipo": "tradicional",
+    "top": false,
+    "sinCondicion": false,
+    "requiereNomina": true,
+    "extranjero": false,
+    "dificultad": 2,
+    "status": "active",
+    "actualizado": "30/12/2026",
+    "deadline": "Hasta 30/06/2027",
+    "isMoney": true,
+    "entidad": "Caja Rural de Navarra",
+    "producto": "Cuenta Siempre Cerca (bonificación nómina)",
+    "rate": 500,
+    "rateLabel": "500 € brutos",
+    "desc": "La Cuenta Siempre Cerca ofrece 500 € brutos por nueva domiciliación de nómina o pensión de al menos 1.200 €/mes con permanencia de 30 meses. Oferta para nuevos clientes mayores de 18 años en Navarra, País Vasco y La Rioja, hasta 30/06/2027.",
+    "cap": "500 € brutos; retención fiscal aplicable",
+    "condiciones": [
+      [
+        "Nómina/pensión",
+        "≥1.200 €/mes"
+      ],
+      [
+        "Permanencia",
+        "30 meses"
+      ],
+      [
+        "Región",
+        "Navarra, País Vasco y La Rioja"
+      ],
+      [
+        "Vigencia",
+        "Hasta 30/06/2027"
+      ]
+    ],
+    "verdict": "Consulta las bases y consecuencias de incumplir permanencia. No sumes automáticamente la bonificación de otra campaña.",
+    "montoMin": 0,
+    "montoMax": 999999999,
+    "plazos": [
+      "disponible",
+      "corto",
+      "medio",
+      "largo"
+    ],
+    "url": "https://www.cajaruraldenavarra.com/es/particulares/cuentas/cuenta-siempre-cerca",
+    "guideUrl": "/ahorro-depositos-caja-rural-navarra.html"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "top": false,
+    "sinCondicion": false,
+    "requiereNomina": false,
+    "extranjero": true,
+    "dificultad": 2,
+    "status": "active",
+    "actualizado": "30/12/2026",
+    "deadline": null,
+    "entidad": "Banco BiG",
+    "producto": "Gran Depósito 6 meses (nuevos clientes)",
+    "rate": 3.5,
+    "rateLabel": "TAE 6 meses",
+    "desc": "Gran Depósito de bienvenida a 6 meses: 3,50% TAE (3,4699% TIN), desde 10.000 hasta 75.000 €, para nuevos clientes con cuenta abierta como máximo tres meses antes y dinero procedente de otra entidad. Pago al vencimiento, sin renovación automática; cancelación total con pérdida de todos los intereses.",
+    "cap": "10.000–75.000 €; un Gran Depósito por domicilio",
+    "condiciones": [
+      [
+        "TAE/TIN",
+        "3,50% / 3,4699%"
+      ],
+      [
+        "Plazo",
+        "6 meses"
+      ],
+      [
+        "Importe",
+        "10.000–75.000 €"
+      ],
+      [
+        "Requisito",
+        "Nuevo cliente ≤3 meses y dinero externo"
+      ],
+      [
+        "Límite",
+        "Un Gran Depósito de 1, 3 o 6 meses por domicilio"
+      ],
+      [
+        "Pago",
+        "Al vencimiento"
+      ],
+      [
+        "Cancelación",
+        "Total, sin intereses"
+      ],
+      [
+        "Garantía",
+        "FGD portugués hasta 100.000 € por depositante y entidad"
+      ]
+    ],
+    "verdict": "Alternativa al Gran Depósito de 3 meses, no acumulable con otro Gran Depósito del mismo domicilio.",
+    "montoMin": 10000,
+    "montoMax": 75000,
+    "plazos": [
+      "corto",
+      "medio"
+    ],
+    "url": "https://www.bancobig.es/ahorrar/depositos-a-plazo-fijo/gran-deposito-6-meses/"
   }
 ].filter(item => !["expired", "unverified"].includes(item.status) && !/\braisin\b/i.test([item.entidad,item.producto,item.url,item.guideUrl,item.canal,item.contratacion,...(Array.isArray(item.condiciones)?item.condiciones.flat():[])].filter(Boolean).join(" ")));
 
