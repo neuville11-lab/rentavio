@@ -59,6 +59,15 @@
   document.querySelector('#promo-action').hidden=!actions.childElementCount;
   if(!sources.childElementCount){const note=document.createElement('p');note.textContent='No hay un enlace público de condiciones adicionales en la ficha. Comprueba los requisitos antes de registrarte.';sources.append(note);}
   if(content.querySelector('table'))for(const t of content.querySelectorAll('table')) t.setAttribute('aria-label','Tramos y condiciones de la promoción');
+  const timingData=doc.querySelector('#promo-structured-data');let timing=null;try{timing=JSON.parse(timingData?.textContent||'[]').find(t=>norm(t.name)===norm(name));}catch{}
+  if(timing){
+    const block=document.createElement('section');block.className='promo-timeline';
+    const title=document.createElement('h3');title.textContent='¿Cuánto se tarda?';block.append(title);
+    for(const [label,value] of [['Cumplir requisitos',timing.requirements],['Abono o acreditación',timing.credit],['Canje, bloqueo o retirada',timing.withdraw],['Tiempo total',timing.total]]){
+      const row=document.createElement('div');const key=document.createElement('strong');key.textContent=label;const text=document.createElement('p');text.textContent=value;row.append(key,text);block.append(row);
+    }
+    container.append(block);
+  }
   container.append(content);
   status.hidden=true;container.hidden=false;
  }catch(error){container.hidden=true;fail(error?.message||'No se pudieron cargar las condiciones actuales.');}
