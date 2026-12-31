@@ -1473,7 +1473,7 @@ const LOGOS = {
   "imagin": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%2300C896'/%3E%3Ctext%20x='16'%20y='22'%20text-anchor='middle'%20font-family='Inter,sans-serif'%20font-weight='700'%20font-size='13'%20fill='%23ffffff'%3EIM%3C/text%3E%3C/svg%3E",
 };
 
-const DATA =[
+const DATA = [
   {
     "cat": "remunerada",
     "tipo": "neobanco",
@@ -2407,10 +2407,14 @@ const DATA =[
       [
         "Clientes existentes",
         "1,74% TIN / 1,75% TAE"
+      ],
+      [
+        "Contratación",
+        "Hasta 24/02/2027"
       ]
     ],
     "verdict": "No compares el 3,00% TIN de tres meses como si fuera una TAE anual. La TAE representativa del primer año publicada por Cetelem es 2,49%.",
-    "deadline": null,
+    "deadline": "Alta nuevos clientes hasta 24/02/2027",
     "top": false,
     "sinCondicion": true,
     "montoMin": 0,
@@ -2425,7 +2429,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 2,
     "url": "https://www.cetelem.es/cuenta-ahorro-cetelem",
-    "actualizado": "08/11/2026"
+    "actualizado": "31/12/2026"
   },
   {
     "cat": "remunerada",
@@ -3815,8 +3819,9 @@ const DATA =[
     "extranjero": false,
     "dificultad": 2,
     "url": "https://cbnk.es/personas/depositos/Deposito-extra-a-12-meses",
-    "actualizado": "26/12/2026",
-    "status": "active"
+    "actualizado": "31/12/2026",
+    "status": "active",
+    "validUntil": "2027-01-01T00:00:00+01:00"
   },
   {
     "cat": "deposito",
@@ -3961,7 +3966,8 @@ const DATA =[
     "extranjero": false,
     "dificultad": 2,
     "url": "https://www.laboralkutxa.com/es/personas/hazte-cliente-nomina-pension-noviembre26/",
-    "actualizado": "04/11/2026"
+    "actualizado": "31/12/2026",
+    "validUntil": "2027-01-01T00:00:00+01:00"
   },
   {
     "cat": "deposito",
@@ -4129,7 +4135,8 @@ const DATA =[
     "extranjero": false,
     "dificultad": 2,
     "url": "https://www.ing.es/depositos-naranja",
-    "actualizado": "30/10/2026"
+    "actualizado": "31/12/2026",
+    "validUntil": "2027-01-01T00:00:00+01:00"
   },
   {
     "cat": "deposito",
@@ -4262,8 +4269,8 @@ const DATA =[
         "6.000€–50.000€"
       ]
     ],
-    "verdict": "La web oficial confirma 3,03% TAE; el bono de hasta 750€ exige mantener la pensión 36 meses.",
-    "deadline": "Bono de pensión hasta 31/12/2026",
+    "verdict": "La web oficial confirma 3,03% TAE; el bono de hasta 750€ exige mantener la pensión 36 meses. La fecha vigente del bono es 31/03/2027; no se presupone que determine el plazo de contratación del depósito.",
+    "deadline": "Bono de pensión hasta 31/03/2027",
     "top": true,
     "sinCondicion": false,
     "montoMin": 6000,
@@ -4275,7 +4282,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 3,
     "url": "https://www.cajamar.es/es/particulares/productos-y-servicios/ahorro-e-inversion/depositos/deposito-nueva-pension/",
-    "actualizado": "30/10/2026"
+    "actualizado": "31/12/2026"
   },
   {
     "cat": "deposito",
@@ -4388,8 +4395,9 @@ const DATA =[
     "extranjero": false,
     "dificultad": 2,
     "url": "https://www.arquia.com/particulares/depositos/deposito-respira",
-    "actualizado": "25/12/2026",
-    "status": "active"
+    "actualizado": "31/12/2026",
+    "status": "active",
+    "validUntil": "2027-01-01T00:00:00+01:00"
   },
   {
     "cat": "deposito",
@@ -4689,36 +4697,40 @@ const DATA =[
     "rate": 5.1,
     "rateLabel": "5,10% TAE año 1; 2,02% TAE año 2",
     "isMoney": false,
-    "desc": "Cuenta remunerada para nuevos clientes: 5,10% TAE el primer año y 2,02% TAE el segundo, hasta 20.000€. Exige domiciliar nómina/pensión de al menos 600€, recibir 6 recibos y hacer 6 pagos con tarjeta por semestre. Alta hasta 31/12/2026.",
+    "desc": "Cuenta remunerada para nuevos clientes o con antigüedad máxima de 6 meses: 5,10% TAE el primer año y 2,02% TAE el segundo, hasta 20.000€. Alta simultánea de cuenta, tarjeta y banca digital; ingresos ≥600 €/mes (primer ingreso dentro de los dos meses naturales siguientes), 6 recibos y 6 movimientos de tarjeta por semestre. Contratación hasta 19/01/2027.",
     "cap": "Hasta 20.000€ remunerados",
     "condiciones": [
       [
         "Año 1",
-        "5,10% TAE"
+        "5,10% TAE (5% TIN)"
       ],
       [
         "Año 2",
-        "2,02% TAE"
+        "2,02% TAE (2% TIN)"
       ],
       [
         "Saldo máximo",
         "20.000€"
       ],
       [
-        "Nómina/pensión",
-        "≥600€/mes"
+        "Nómina/pensión/desempleo",
+        "≥600 €/mes; primera entrada dentro de 2 meses naturales"
       ],
       [
         "Actividad",
-        "6 recibos + 6 pagos con tarjeta por semestre"
+        "6 recibos + 6 movimientos con tarjeta por semestre"
       ],
       [
         "Alta",
-        "Hasta 31/12/2026"
+        "Hasta 19/01/2027; cuenta, tarjeta y banca digital"
+      ],
+      [
+        "Garantía",
+        "FGD español hasta 100.000 € por titular y entidad"
       ]
     ],
     "verdict": "El interés cambia después del primer año; el simulador aplica el 5,10% TAE durante el año 1 y el 2,02% durante el año 2.",
-    "deadline": "Alta hasta 31/12/2026",
+    "deadline": "Alta hasta 19/01/2027",
     "top": false,
     "sinCondicion": false,
     "montoMin": 0,
@@ -4733,7 +4745,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 4,
     "url": "https://www.ibercaja.es/particulares/cuentas-tarjetas/cuentas/cuenta-vamos/",
-    "actualizado": "04/11/2026",
+    "actualizado": "31/12/2026",
     "simType": "ibercaja_tiered"
   },
   {
@@ -4848,7 +4860,7 @@ const DATA =[
     "rate": 500,
     "rateLabel": "500€ brutos (405€ netos)",
     "isMoney": true,
-    "desc": "ABANCA paga 500€ brutos con nómina o pensión desde 1.200€/mes, o 185€ brutos si está entre 800€ y 1.199,99€. Nuevos clientes, permanencia 24 meses y alta hasta 31/12/2026.",
+    "desc": "ABANCA paga 500€ brutos con nómina o pensión desde 1.200€/mes, o 185€ brutos si está entre 800€ y 1.199,99€. Nuevos clientes, permanencia 24 meses y alta hasta 31/01/2027. La entidad indica 405 € netos para el tramo de 500 € y 150 € netos para el de 185 €.",
     "cap": "500€ brutos",
     "condiciones": [
       [
@@ -4862,10 +4874,18 @@ const DATA =[
       [
         "Permanencia",
         "24 meses"
+      ],
+      [
+        "Vigencia",
+        "Hasta 31/01/2027"
+      ],
+      [
+        "Neto anunciado por ABANCA",
+        "405 € o 150 € según tramo"
       ]
     ],
     "verdict": "El importe alto requiere nómina de al menos 1.200€ y compromiso de dos años.",
-    "deadline": "Oferta hasta 31/12/2026",
+    "deadline": "Oferta hasta 31/01/2027",
     "top": false,
     "sinCondicion": false,
     "montoMin": 0,
@@ -4880,7 +4900,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 3,
     "url": "https://www.abanca.com/es/cuentas/cuenta-online/#cuenta-nomina",
-    "actualizado": "30/10/2026"
+    "actualizado": "31/12/2026"
   },
   {
     "cat": "nomina",
@@ -7116,7 +7136,7 @@ const DATA =[
     "verdict": "Confirma las condiciones de disposición anticipada en la contratación.",
     "deadline": "Alta hasta 31/12/2026",
     "url": "https://www.arquia.com/particulares/depositos/",
-    "actualizado": "25/12/2026",
+    "actualizado": "31/12/2026",
     "top": false,
     "sinCondicion": true,
     "montoMin": 10000,
@@ -7128,7 +7148,8 @@ const DATA =[
     ],
     "requiereNomina": false,
     "extranjero": false,
-    "dificultad": 1
+    "dificultad": 1,
+    "validUntil": "2027-01-01T00:00:00+01:00"
   },
   {
     "cat": "deposito",
@@ -7472,6 +7493,10 @@ const DATA =[
       [
         "Tipo sobre el exceso y después de 12 meses",
         "Confírmalo en la app antes de contratar"
+      ],
+      [
+        "Garantía",
+        "Sistema irlandés de garantía de depósitos hasta 100.000 € por cliente en Monzo"
       ]
     ],
     "verdict": "La página oficial de Monzo anuncia públicamente la hucha potenciada. El 4% se aplica hasta 5.000€ durante 12 meses; requiere cuenta corriente Monzo.",
@@ -7490,7 +7515,8 @@ const DATA =[
     "extranjero": false,
     "dificultad": 1,
     "url": "https://monzo.com/es/ahorros",
-    "actualizado": "08/11/2026"
+    "actualizado": "31/12/2026",
+    "validUntil": "2027-01-01T00:00:00+01:00"
   },
   {
     "cat": "nomina",
@@ -7790,7 +7816,8 @@ const DATA =[
     "extranjero": false,
     "dificultad": 3,
     "url": "https://www.laboralkutxa.com/es/personas/hazte-cliente-nomina-pension-noviembre26/",
-    "actualizado": "04/11/2026"
+    "actualizado": "31/12/2026",
+    "validUntil": "2027-01-01T00:00:00+01:00"
   },
   {
     "cat": "deposito",
@@ -7853,7 +7880,8 @@ const DATA =[
     "extranjero": false,
     "dificultad": 2,
     "url": "https://www.cbnk.es/personas/depositos/nuevo-deposito-325",
-    "actualizado": "24/12/2026"
+    "actualizado": "31/12/2026",
+    "validUntil": "2027-01-01T00:00:00+01:00"
   },
   {
     "cat": "deposito",
@@ -8285,8 +8313,9 @@ const DATA =[
     "extranjero": false,
     "dificultad": 2,
     "url": "https://avantio.bancamarch.es/es/depositos-bancarios/deposito-bonificado-12-meses/",
-    "actualizado": "26/12/2026",
-    "status": "active"
+    "actualizado": "31/12/2026",
+    "status": "active",
+    "validUntil": "2027-01-01T00:00:00+01:00"
   },
   {
     "cat": "deposito",
@@ -9325,7 +9354,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 2,
     "status": "active",
-    "actualizado": "30/12/2026",
+    "actualizado": "31/12/2026",
     "deadline": "Hasta 31/12/2026",
     "entidad": "Caja Rural de Navarra",
     "producto": "Súper Depósito 12 meses (dinero nuevo + Bizum)",
@@ -9370,7 +9399,8 @@ const DATA =[
       "medio"
     ],
     "url": "https://www.cajaruraldenavarra.com/es/superdeposito",
-    "guideUrl": "/ahorro-depositos-caja-rural-navarra.html"
+    "guideUrl": "/ahorro-depositos-caja-rural-navarra.html",
+    "validUntil": "2027-01-01T00:00:00+01:00"
   },
   {
     "cat": "deposito",
@@ -9381,7 +9411,7 @@ const DATA =[
     "extranjero": false,
     "dificultad": 2,
     "status": "active",
-    "actualizado": "30/12/2026",
+    "actualizado": "31/12/2026",
     "deadline": "Hasta 31/12/2026",
     "entidad": "Caja Rural de Navarra",
     "producto": "Depósito Nómina 12 meses",
@@ -9426,7 +9456,8 @@ const DATA =[
       "medio"
     ],
     "url": "https://www.cajaruraldenavarra.com/es/particulares/depositos/deposito-nomina",
-    "guideUrl": "/ahorro-depositos-caja-rural-navarra.html"
+    "guideUrl": "/ahorro-depositos-caja-rural-navarra.html",
+    "validUntil": "2027-01-01T00:00:00+01:00"
   },
   {
     "cat": "deposito",
@@ -9650,8 +9681,182 @@ const DATA =[
       "medio"
     ],
     "url": "https://www.bancobig.es/ahorrar/depositos-a-plazo-fijo/gran-deposito-6-meses/"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "neobanco",
+    "entidad": "Scalable Capital",
+    "top": false,
+    "requiereNomina": false,
+    "extranjero": true,
+    "dificultad": 2,
+    "status": "active",
+    "actualizado": "31/12/2026",
+    "deadline": null,
+    "montoMin": 1,
+    "url": "https://es.scalable.capital/deposito-a-plazo-fijo",
+    "guideUrl": "/ahorro-depositos-scalable-capital.html",
+    "producto": "Depósito a 4 meses · PRIME+ (4,99 €/mes)",
+    "rate": 4.57,
+    "rateLabel": "TAE 4 meses antes de cuota",
+    "displayRate": "4,57%*",
+    "desc": "Depósito bancario a 4 meses al 4,57% TAE (4,50% TIN), desde 1 € hasta 100.000 €; exige PRIME+ con cuota de 4,99 €/mes. La rentabilidad efectiva tras pagar el plan es menor. Interés fijo desde el ingreso, abono del capital e intereses al vencimiento, sin retiradas parciales ni cancelación anticipada ordinaria. Distribución entre Scalable o bancos colaboradores; garantía legal de 100.000 € por titular y banco.",
+    "cap": "1–100.000 € · cuota 4,99 €/mes",
+    "condiciones": [
+      [
+        "TAE/TIN",
+        "4,57% / 4,50%"
+      ],
+      [
+        "Plazo",
+        "4 meses"
+      ],
+      [
+        "Importe",
+        "1–100.000 € (0% sobre exceso)"
+      ],
+      [
+        "Plan",
+        "PRIME+ · 4,99 €/mes"
+      ],
+      [
+        "Pago",
+        "Al vencimiento"
+      ],
+      [
+        "Cancelación",
+        "No ordinaria; solo situaciones excepcionales"
+      ],
+      [
+        "Garantía legal",
+        "100.000 € por titular y banco; revisar distribución"
+      ]
+    ],
+    "verdict": "*TAE anunciada sin descontar el coste de suscripción. Con 10.000 € durante cuatro meses, unos 150 € brutos antes de cuota, menos 19,96 € de cuatro mensualidades (si fueran cuatro) y después fiscalidad. No equivale al 4,57% neto.",
+    "montoMax": 100000,
+    "plazos": [
+      "corto",
+      "medio"
+    ],
+    "sinCondicion": false,
+    "simExclude": true
+  },
+  {
+    "cat": "deposito",
+    "tipo": "neobanco",
+    "entidad": "Scalable Capital",
+    "top": false,
+    "requiereNomina": false,
+    "extranjero": true,
+    "dificultad": 2,
+    "status": "active",
+    "actualizado": "31/12/2026",
+    "deadline": null,
+    "montoMin": 1,
+    "url": "https://es.scalable.capital/deposito-a-plazo-fijo",
+    "guideUrl": "/ahorro-depositos-scalable-capital.html",
+    "producto": "Depósito a 6 meses",
+    "rate": 2.77,
+    "rateLabel": "TAE 6 meses",
+    "desc": "Depósito bancario a 6 meses al 2,77% TAE (2,75% TIN), desde 1 €; sin máximo de contratación publicado y disponible también con FREE, sin cuota mensual. Interés fijo desde el ingreso, abono del capital e intereses al vencimiento, sin retiradas parciales ni cancelación anticipada ordinaria. Distribución entre Scalable o bancos colaboradores; garantía legal de 100.000 € por titular y banco.",
+    "cap": "Desde 1 €; sin máximo publicado",
+    "condiciones": [
+      [
+        "TAE/TIN",
+        "2,77% / 2,75%"
+      ],
+      [
+        "Plazo",
+        "6 meses"
+      ],
+      [
+        "Importe",
+        "Desde 1 €; sin máximo publicado"
+      ],
+      [
+        "Plan",
+        "FREE (0 €/mes) o PRIME+"
+      ],
+      [
+        "Pago",
+        "Al vencimiento"
+      ],
+      [
+        "Cancelación",
+        "No ordinaria; solo situaciones excepcionales"
+      ],
+      [
+        "Garantía legal",
+        "100.000 € por titular y banco; revisar distribución"
+      ]
+    ],
+    "verdict": "No confundir con la cuenta de ahorro flexible, que puede incluir fondos monetarios en el plan FREE. Comprueba el banco depositario antes de contratar.",
+    "montoMax": 999999999,
+    "plazos": [
+      "corto",
+      "medio"
+    ],
+    "sinCondicion": true,
+    "simExclude": false
+  },
+  {
+    "cat": "deposito",
+    "tipo": "neobanco",
+    "entidad": "Scalable Capital",
+    "top": false,
+    "requiereNomina": false,
+    "extranjero": true,
+    "dificultad": 2,
+    "status": "active",
+    "actualizado": "31/12/2026",
+    "deadline": null,
+    "montoMin": 1,
+    "url": "https://es.scalable.capital/deposito-a-plazo-fijo",
+    "guideUrl": "/ahorro-depositos-scalable-capital.html",
+    "producto": "Depósito a 12 meses",
+    "rate": 3,
+    "rateLabel": "TAE 12 meses",
+    "desc": "Depósito bancario a 12 meses al 3% TAE (3,00% TIN), desde 1 €; sin máximo de contratación publicado y disponible también con FREE, sin cuota mensual. Interés fijo desde el ingreso, abono del capital e intereses al vencimiento, sin retiradas parciales ni cancelación anticipada ordinaria. Distribución entre Scalable o bancos colaboradores; garantía legal de 100.000 € por titular y banco.",
+    "cap": "Desde 1 €; sin máximo publicado",
+    "condiciones": [
+      [
+        "TAE/TIN",
+        "3% / 3,00%"
+      ],
+      [
+        "Plazo",
+        "12 meses"
+      ],
+      [
+        "Importe",
+        "Desde 1 €; sin máximo publicado"
+      ],
+      [
+        "Plan",
+        "FREE (0 €/mes) o PRIME+"
+      ],
+      [
+        "Pago",
+        "Al vencimiento"
+      ],
+      [
+        "Cancelación",
+        "No ordinaria; solo situaciones excepcionales"
+      ],
+      [
+        "Garantía legal",
+        "100.000 € por titular y banco; revisar distribución"
+      ]
+    ],
+    "verdict": "No confundir con la cuenta de ahorro flexible, que puede incluir fondos monetarios en el plan FREE. Comprueba el banco depositario antes de contratar.",
+    "montoMax": 999999999,
+    "plazos": [
+      "medio"
+    ],
+    "sinCondicion": true,
+    "simExclude": false
   }
-].filter(item => !["expired", "unverified"].includes(item.status) && !/\braisin\b/i.test([item.entidad,item.producto,item.url,item.guideUrl,item.canal,item.contratacion,...(Array.isArray(item.condiciones)?item.condiciones.flat():[])].filter(Boolean).join(" ")));
+].filter(item => !["expired", "unverified"].includes(item.status) && (!item.validUntil || Date.now() < Date.parse(item.validUntil)) && !/\braisin\b/i.test([item.entidad,item.producto,item.url,item.guideUrl,item.canal,item.contratacion,...(Array.isArray(item.condiciones)?item.condiciones.flat():[])].filter(Boolean).join(" ")));
 
 function syncOfferTabCounts() {
   const counts = DATA.reduce((totals, item) => {
