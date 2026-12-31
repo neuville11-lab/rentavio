@@ -1307,7 +1307,7 @@ function renderDailyResults() {
   note.hidden = !notes.length;
   note.textContent = notes.join(' ');
 }
-function registrationDayBalance(dayBets) {
+function registrationDayBalance(dayBets, bonus = {amountCents:0,count:0}) {
   let confirmedCents = 0, pendingCents = 0;
   for (const bet of dayBets) {
     if (isSettledResult(bet.result)) {
@@ -1318,10 +1318,12 @@ function registrationDayBalance(dayBets) {
       if (Number.isFinite(estimate)) pendingCents += Math.round(estimate * 100);
     }
   }
-  return {confirmedCents, pendingCents, totalCents:confirmedCents + pendingCents};
+  const bonusCents=bonus.amountCents||0, bonusCount=bonus.count||0;
+  pendingCents+=bonusCents;
+  return {confirmedCents, pendingCents, bonusCents, bonusCount, totalCents:confirmedCents + pendingCents};
 }
 
-function registrationMonthBalances(month, allBets) {
+function registrationMonthBalances(month, allBets, bonusDays = new Map()) {
   const days = new Date(Date.UTC(+month.slice(0,4), +month.slice(5,7), 0)).getUTCDate();
   const buckets = Array.from({length:days}, () => []);
   for (const bet of allBets) {
@@ -1329,7 +1331,7 @@ function registrationMonthBalances(month, allBets) {
     if (day?.startsWith(month + '-')) buckets[+day.slice(8) - 1].push(bet);
   }
   return buckets.map((dayBets, i) => ({
-    ...registrationDayBalance(dayBets),
+    ...registrationDayBalance(dayBets,bonusDays.get(month + '-' + String(i+1).padStart(2,'0'))),
     count:dayBets.length,
     day:month + '-' + String(i+1).padStart(2,'0')
   }));
@@ -1341,7 +1343,9 @@ function renderRegistrationEstimateChart() {
   const details = $('#registration-estimate-values');
   if (!plot || !picker || !dayPicker || !details) return;
   const today = todayKey(), currentMonth = today.slice(0,7);
+  const bonusDays=manualBonusUI.pendingDays();
   const knownMonths = new Set([currentMonth]);
+  for(const date of bonusDays.keys())knownMonths.add(date.slice(0,7));
   for (const bet of bets) {
     const date = dateKey(bet.date);
     if (date && date <= today) knownMonths.add(date.slice(0,7));
@@ -1361,18 +1365,18 @@ function renderRegistrationEstimateChart() {
     picker.dataset.months = monthKeys.join(',');
   }
   const month = picker.value;
-  const rows = registrationMonthBalances(month, bets);
+  const rows = registrationMonthBalances(month, bets,bonusDays);
   if (dayPicker.dataset.month !== month) {
     dayPicker.replaceChildren(...rows.map((row,i) => new Option(row.day === today ? 'Hoy ('+(i+1)+')' : String(i+1), String(i))));
-    dayPicker.value = String(month === currentMonth ? +today.slice(8)-1 : Math.max(0,rows.map(row=>Boolean(row.count)).lastIndexOf(true)));
+    dayPicker.value = String(month === currentMonth ? +today.slice(8)-1 : Math.max(0,rows.map(row=>Boolean(row.count||row.bonusCount)).lastIndexOf(true)));
     dayPicker.dataset.month = month;
   }
   const showDay = () => {
     const row = rows[+dayPicker.value];
     if (!row) return;
-    details.innerHTML = row.count
-      ? '<span>Confirmado: <b>'+signedCents(row.confirmedCents)+'</b></span><span>Pendiente: <b>'+signedCents(row.pendingCents)+'</b></span><strong>Balance estimado: '+signedCents(row.totalCents)+'</strong>'
-      : '<span>Sin apuestas registradas este día.</span><strong>Balance estimado: '+signedCents(0)+'</strong>';
+    details.innerHTML = row.count || row.bonusCount
+      ? '<span>Confirmado: <b>'+signedCents(row.confirmedCents)+'</b></span><span>Pendiente: <b>'+signedCents(row.pendingCents)+'</b></span>'+(row.bonusCount?'<span>Incluye bonos previstos: <b>'+signedCents(row.bonusCents)+'</b></span>':'')+'<strong>Balance estimado: '+signedCents(row.totalCents)+'</strong>'
+      : '<span>Sin apuestas ni bonos previstos este día.</span><strong>Balance estimado: '+signedCents(0)+'</strong>';
     plot.querySelector('[data-estimate-marker]')?.setAttribute('x', String((+dayPicker.value)*12));
   };
   picker.onchange = renderRegistrationEstimateChart;
@@ -1415,7 +1419,7 @@ function renderRegistrationEstimateChart() {
 }
 function updateDashboard() {
   const today = todayKey(), todayBets = bets.filter(b => b.date === today);
-  const todayBalance = registrationDayBalance(todayBets);
+  const todayBalance = registrationDayBalance(todayBets,manualBonusUI.pendingDays().get(today));
   const pending = bets.filter(openBet).length;
   const current = madridDay(new Date().toISOString());
   const writePeriod = (prefix, profitId, summaryId) => {
@@ -1434,7 +1438,9 @@ function updateDashboard() {
   $('#total-profit').textContent = signedCents(todayBalance.totalCents);
   $('#today-registration-breakdown').textContent =
     'Confirmado: ' + signedCents(todayBalance.confirmedCents) +
-    ' · Pendiente (estimado): ' + signedCents(todayBalance.pendingCents);
+    ' · Pendiente (estimado): ' + signedCents(todayBalance.pendingCents) +
+    (todayBalance.bonusCount ? ' · Incluye bonos previstos: '+signedCents(todayBalance.bonusCents) : '') +
+    (manualBonusUI.hasSyncError() ? ' · No se pudieron actualizar los bonos previstos.' : '');
   renderRegistrationEstimateChart();
   renderDailyResults();
   renderMonthlyProfitChart();
@@ -1961,7 +1967,7 @@ function createManualBonusUI() {
     panel=document.createElement('section'); panel.className='panel'; panel.id='expected-bonuses';
     panel.innerHTML=`<div class="expected-bonus-head"><div><h2>Bonos previstos</h2><p class="subtitle">Registra la ganancia que esperas por una promoción.</p></div><button type="button" class="primary-button" data-bonus-new>Añadir bono</button></div>
       <form data-bonus-form hidden><h3 data-bonus-form-title>Añadir bono</h3><div class="expected-bonus-fields"><label>Casa de apuestas<input name="bookmaker" list="expected-bonus-houses" required maxlength="90" autocomplete="off" placeholder="Selecciona o escribe"></label><datalist id="expected-bonus-houses"></datalist><label>Fecha esperada<input name="expected_date" type="date" required></label><label>Ganancia esperada (€)<input name="amount" type="number" inputmode="decimal" min="0.01" max="9999999999.99" step="0.01" required></label><label data-bonus-edit-status hidden>Estado<select name="status"><option value="pending">Pendiente</option><option value="received">Confirmado</option><option value="cancelled">Anulado</option></select></label></div><div class="expected-bonus-actions"><button type="button" class="secondary-button" data-bonus-cancel>Cancelar</button><button type="submit" class="primary-button">Guardar bono</button></div></form>
-      <div class="expected-bonus-totals"><div><small>Pendiente</small><strong data-bonus-pending>—</strong></div><div><small>Confirmado</small><strong data-bonus-received>—</strong></div></div><p class="subtitle">Seguimiento independiente: no suma al balance de apuestas ni a las ganancias netas. Si ya anotaste el beneficio en una apuesta, no necesitas registrarlo también aquí.</p><div class="expected-bonus-head"><p data-bonus-status role="status" aria-live="polite"></p><button type="button" class="secondary-button" data-bonus-reload>Actualizar</button></div><div data-bonus-list></div>`;
+      <div class="expected-bonus-totals"><div><small>Pendiente</small><strong data-bonus-pending>—</strong></div><div><small>Confirmado</small><strong data-bonus-received>—</strong></div></div><p class="subtitle">Los bonos pendientes se incluyen en el balance estimado en la fecha prevista. Al confirmarlos o anularlos salen del potencial. No se suman a las ganancias netas; evita anotar dos veces la misma ganancia.</p><div class="expected-bonus-head"><p data-bonus-status role="status" aria-live="polite"></p><button type="button" class="secondary-button" data-bonus-reload>Actualizar</button></div><div data-bonus-list></div>`;
     const style=document.createElement('style');style.textContent=`
 #expected-bonuses{padding:16px;margin-bottom:16px;min-width:0;display:grid;gap:12px}
 #expected-bonuses [hidden]{display:none!important}
@@ -2018,16 +2024,29 @@ function createManualBonusUI() {
         if(error)throw error;
         if(data?.length!==1)throw Error('El registro cambió. Actualiza la lista.');
         resetForm();await load();if(identity===owner&&loaded)setStatus('Bono guardado.');
+        if(identity===owner&&cloudUser?.id===owner){try{localStorage.setItem('bet4fun-expected-bonuses-updated:'+owner,crypto.randomUUID());}catch{}}
       }catch(error){if(identity===owner)setStatus(error?.code==='23505'?'Ya existe ese bono; actualiza la lista.':'No se pudo confirmar el cambio. '+(error.message||'Actualiza antes de repetir.'),true);}
       finally{if(identity===owner){busy=false;controls();}}
     });
     resetForm();render();
   }
+  let lastLoad=0, fetching=false, syncFailed=false;
+  const rerenderBalance=()=>{if(cloudLoaded&&cloudUser?.id===identity)updateDashboard();};
+  function pendingDays(){
+    const grouped=new Map(), latest=new Map();
+    if(!ready())return grouped;
+    for(const row of rows){if(!row.id)continue;const prior=latest.get(row.id);if(!prior||String(row.updated_at||'')>=String(prior.updated_at||''))latest.set(row.id,row);}
+    for(const row of latest.values()){
+      const date=dateKey(row.expected_date), amount=Math.round(Number(row.amount)*100);
+      if(row.status!=='pending'||!date||!Number.isSafeInteger(amount)||amount<=0)continue;
+      const prior=grouped.get(date)||{amountCents:0,count:0};grouped.set(date,{amountCents:prior.amountCents+amount,count:prior.count+1});
+    }
+    return grouped;
+  }
   async function load(){
-    if(!panel)return;
     if(!identity||!cloud||cloudUser?.id!==identity){loaded=false;rows=[];resetForm();render();setStatus('Inicia sesión con Google para guardar bonos privados.');return;}
     const owner=identity, token=++version;
-    loaded=false; rows=[];render();setStatus('Cargando bonos…');
+    fetching=true;render();setStatus('Cargando bonos…');
     try{
       const gathered=[];
       for(let offset=0;;offset+=500){
@@ -2035,17 +2054,23 @@ function createManualBonusUI() {
         if(token!==version||identity!==owner||cloudUser?.id!==owner)return;
         if(error)throw error;gathered.push(...(data||[]));if((data||[]).length<500)break;
       }
-      rows=gathered;loaded=true;render();setStatus('Bonos privados sincronizados.');
-    }catch(error){if(token!==version)return;loaded=false;rows=[];render();setStatus('No se pudieron cargar los bonos. Pulsa Actualizar.',true);}
+      rows=gathered;loaded=true;syncFailed=false;lastLoad=Date.now();render();setStatus('Bonos privados sincronizados.');rerenderBalance();
+    }catch(error){if(token!==version)return;loaded=false;syncFailed=true;rows=[];render();setStatus('No se pudieron cargar los bonos. Pulsa Actualizar.',true);rerenderBalance();}
+    finally{if(token===version)fetching=false;}
   }
   function session(user){
     const next=user?.id||null;if(next===identity)return;
-    identity=next;version++;rows=[];loaded=false;busy=false;resetForm();render();if(panel&&$('#page-capturas')?.classList.contains('active-page'))load();
+    identity=next;version++;rows=[];loaded=false;busy=false;fetching=false;syncFailed=false;lastLoad=0;resetForm();render();if(identity||panel)load();
   }
-  function open(){mount();if(identity!==(cloudUser?.id||null))session(cloudUser);else load();}
-  return {session,open};
+  function refresh(force=false){if(!identity||busy||fetching)return;if(force||Date.now()-lastLoad>=10000)void load();}
+  function open(){mount();if(identity!==(cloudUser?.id||null))session(cloudUser);else if(identity)refresh(true);else void load();}
+  return {session,open,pendingDays,refresh,hasSyncError:()=>syncFailed};
 }
 const manualBonusUI=createManualBonusUI();
+window.addEventListener('focus',()=>manualBonusUI.refresh(true));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)manualBonusUI.refresh(true);});
+window.addEventListener('storage',event=>{if(cloudUser&&event.key==='bet4fun-expected-bonuses-updated:'+cloudUser.id)manualBonusUI.refresh(true);});
+setInterval(()=>{if(!document.hidden&&($('#page-dashboard')?.classList.contains('active-page')||$('#page-capturas')?.classList.contains('active-page')))manualBonusUI.refresh();},15000);
 function showPage(name) {
   const expensesPage = name === 'gastos';
   if (expensesPage) name = 'datos';
@@ -2055,6 +2080,7 @@ function showPage(name) {
   $('#crumb-name').textContent = ({ dashboard: 'Resumen', apuestas: 'Mis apuestas', surebet: 'Apuesta Segura', promos: 'Freebets', datos: 'Datos', movimientos: 'Movimientos', capturas: 'Capturas', usuarios: 'Usuarios' })[name] || 'Resumen';
   history.replaceState(null, '', `#${expensesPage ? 'gastos' : name}`);
   if (expensesPage) requestAnimationFrame(() => $('#surebet-costs')?.scrollIntoView({block:'start'}));
+  if (name === 'dashboard') manualBonusUI.refresh(true);
   if (name === 'movimientos') movementUI.open();
   if (name === 'capturas') { setupReceiptCapture(); manualBonusUI.open(); return renderCaptures(); }
   if (name === 'usuarios') return loadAdminUsers();
