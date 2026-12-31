@@ -27,9 +27,9 @@
   if(!name)throw Error('No se indicó ninguna promoción.');
   const response=await fetch('/promociones.html',{cache:'no-cache'});if(!response.ok)throw Error('No se pudo consultar el catálogo.');
   const doc=new DOMParser().parseFromString(await response.text(),'text/html');
-  const card=[...doc.querySelectorAll('.promo:not(.coming-soon)')].find(c=>norm(c.querySelector('h3')?.textContent)===norm(name));
+  let card=[...doc.querySelectorAll('.promo:not(.coming-soon)')].find(c=>norm(c.querySelector('h3')?.textContent)===norm(name));
   if(!card)throw Error('Esta promoción ya no figura en el catálogo.');
-  if(card.dataset.promoValidUntil&&Date.now()>=Date.parse(card.dataset.promoValidUntil))throw Error('La vigencia de esta promoción ha finalizado; consulta el catálogo para ver ofertas actuales.');
+  if(card.dataset.promoValidUntil&&Date.now()>=Date.parse(card.dataset.promoValidUntil)){const next=card.dataset.promoNext&&doc.getElementById(card.dataset.promoNext)?.content?.firstElementChild;if(next)card=next;else throw Error('La vigencia de esta promoción ha finalizado; consulta el catálogo para ver ofertas actuales.');}
   const details=card.querySelector('.promo-detail-body');if(!details)throw Error('No se han publicado condiciones para esta promoción.');
   const highlight=card.querySelector('.promo-highlight'),state=card.querySelector('.promo-badges .state');
   const hero=document.querySelector('.promo-article-head'),heroLogo=hero.querySelector('img'),sourceLogo=card.querySelector('.promo-logo');
@@ -56,7 +56,7 @@
   document.querySelector('#promo-disclosure').hidden=!hasReferral;
   const sourcePanel=document.querySelector('#promo-source');sourcePanel.hidden=!sources.childElementCount;
   if(sources.childElementCount>3){const sourceDetails=document.createElement('details');sourceDetails.className='promo-source-details';const sourceSummary=document.createElement('summary');sourceSummary.textContent='Fuentes oficiales ('+sources.childElementCount+')';sourceDetails.append(sourceSummary,sources);sourcePanel.replaceChildren(sourceDetails);}
-  const structured=doc.querySelector('#promo-structured-data');let guide=null;try{guide=JSON.parse(structured?.textContent||'[]').find(t=>norm(t.name)===norm(name))?.guide;}catch{}
+  const structured=doc.querySelector('#promo-structured-data');let guide=null;try{const entry=JSON.parse(structured?.textContent||'[]').find(t=>norm(t.name)===norm(name));guide=entry?.guideNext&&Date.now()>=Date.parse(entry.guideNext.from)?entry.guideNext.guide:entry?.guide;}catch{}
   const guideSection=document.createElement('section');guideSection.className='promo-steps-section';
   const heading=document.createElement('h2');heading.textContent='Cómo conseguirlo';guideSection.append(heading);
   const code=content.querySelector('.promo-code');if(code){
