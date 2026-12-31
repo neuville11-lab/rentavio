@@ -35,12 +35,13 @@ const isDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFin
 const validMonth=x=>typeof x==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(x);
 const validCents=x=>Number.isInteger(x)&&Math.abs(x)<=1000000000;
 const validId=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(x);
-function calculateRentavio(payload,betRows,costs,selected){
+function calculateRentavio(payload,betRows,costs,selected,bonusRows=[]){
  const result=[],manual=new Set((payload.entries||[]).filter(x=>x.source==='Surebets'&&x.status==='settled').map(x=>x.date)),both=new Set(payload.bet4funBothDays||[]);
  const add=(id,date,amount,source,monthOnly=false)=>{if(!isDate(date)||!date.startsWith(selected+'-')||!validCents(amount)||!amount)return;result.push({id:'rv:'+id,expense_date:date,amount_cents:amount,description:source,category:'Ganancias Rentavio',kind:'automatic',direction:'rentavio',monthOnly})};
  for(const x of payload.entries||[]){if(x.status!=='settled'||x.discount?.cash===false)continue;const amount=x.amountCents-(x.cashExpense?.euroCents||0);add('entry:'+x.id,x.date,amount,x.source||'Ganancias')}
  for(const x of payload.sales||[]){if(x.status!=='sold')continue;const date=isDate(x.saleDate)?x.saleDate:isDate(x.accountDate)?x.accountDate:validMonth(x.accountDate)?x.accountDate+'-01':'';const monthOnly=!isDate(x.saleDate)&&validMonth(x.accountDate);const expenses=x.version===2||x.version===3?(x.expenses||[]):x.promotionCents?[{amount:x.promotionCents}]:[];const cb=x.version===3?(x.cashbackShares||[]):x.cashback?[x.cashback]:[];const net=x.saleCents-x.purchaseCents-(x.shippingCents||0)-expenses.reduce((n,e)=>n+e.amount,0)+cb.reduce((n,c)=>n+c.amount,0);add('sale:'+x.id,date,net,'Ventas',monthOnly)}
  const betDays=new Map(),seen=new Set();for(const x of betRows){if(!x||!validId(x.id)||seen.has(x.id)||x.placed===false||!['won','lost'].includes(x.result))continue;if(typeof x.profit!=='number'&&!(typeof x.profit==='string'&&x.profit.trim()))continue;const amount=Math.round(Number(x.profit)*100);if(!validCents(amount))continue;const start=typeof x.start==='string'?Date.parse(x.start):NaN;const date=isDate(x.finished)?x.finished:Number.isFinite(start)?new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(start):x.day;if(!isDate(date))continue;seen.add(x.id);betDays.set(date,(betDays.get(date)||0)+amount)}
+ const bonusLatest=new Map();for(const row of bonusRows){if(!row||!validId(row.id))continue;const previous=bonusLatest.get(row.id);if(!previous||String(row.updated_at||'')>=String(previous.updated_at||''))bonusLatest.set(row.id,row)}const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());for(const row of bonusLatest.values()){const date=row.actual_date;if(row.status!=='received'||!isDate(date)||date>today||row.actual_amount==null)continue;const amount=Math.round(Number(row.actual_amount)*100);if(!validCents(amount)||amount<0)continue;betDays.set(date,(betDays.get(date)||0)+amount)}
  for(const [date,amount] of betDays)if(!manual.has(date)||both.has(date))add('bet:'+date,date,amount,'Bet4fun · neto del día');
  const seenCosts=new Set();for(const c of Array.isArray(costs)?costs:[]){if(!c||!validId(c.id)||seenCosts.has(c.id)||!isDate(c.date)||typeof c.amount!=='number')continue;const amount=Math.round(c.amount*100);if(!validCents(amount)||amount<=0)continue;seenCosts.add(c.id);add('cost:'+c.id,c.date,-amount,'Gastos de acceso Bet4fun')}
  return result;
@@ -52,7 +53,8 @@ async function loadRentavio(uid,selected,token){
   const {data,error}=await client.from('rentavio_ganancias').select('payload').eq('user_id',uid).maybeSingle();if(!current())return;if(error)throw error;
   const payload=data?.payload||{entries:[],sales:[]};if(!Array.isArray(payload.entries)||!Array.isArray(payload.sales))throw Error('Datos no válidos');
   const all=[];for(let from=0;;from+=250){const {data:batch,error:err}=await client.from('bets').select('id,result:payload->>result,profit:payload->actualProfit,finished:payload->>eventFinishedDate,start:payload->>eventAt,day:payload->>eventDate,placed:payload->placed').eq('user_id',uid).in('payload->>result',['won','lost']).order('id').range(from,from+249);if(!current())return;if(err||!Array.isArray(batch))throw Error('Bet4fun');all.push(...batch);if(batch.length<250)break}
-  rentavioRows=calculateRentavio(payload,all,user.user_metadata?.bet4fun_access_costs,selected);rentavioState='ready';render();
+  const bonuses=[];for(let from=0;;from+=250){const {data:batch,error:err}=await client.from('bet4fun_expected_bonuses').select('id,status,actual_date,actual_amount,updated_at').eq('user_id',uid).eq('status','received').order('id').range(from,from+249);if(!current())return;if(err||!Array.isArray(batch))throw Error('Bonos');bonuses.push(...batch);if(batch.length<250)break}
+  rentavioRows=calculateRentavio(payload,all,user.user_metadata?.bet4fun_access_costs,selected,bonuses);rentavioState='ready';render();
  }catch{if(current()){rentavioRows=[];rentavioState='error';render()}}
 }
 function dayAmounts(date){const exp=sum(rows.filter(r=>r.direction!=='income'&&r.expense_date===date)),income=sum(rows.filter(r=>r.direction==='income'&&r.expense_date===date)),auto=sum(rentavioRows.filter(r=>r.expense_date===date&&!r.monthOnly));return {exp,income,auto}}
@@ -105,5 +107,7 @@ async function boot(){if(!window.supabase?.createClient||!window.rentavioGananci
  client.auth.onAuthStateChange((event,session)=>{if(event!=='INITIAL_SESSION'&&event!=='TOKEN_REFRESHED')setTimeout(()=>void applySession(session),0)});
  try{const {data,error}=await client.auth.getSession();if(error)throw error;await applySession(data.session)}catch{$('gate-msg').textContent='No se pudo comprobar la sesión. Puedes volver a iniciar sesión.'}
 }
+let bonusRefreshTimer=0;function refreshBonusNet(){if(!user||working||modal.open)return;clearTimeout(bonusRefreshTimer);bonusRefreshTimer=setTimeout(()=>{if(user&&!working&&!modal.open&&!document.hidden)void loadMonth()},250)}
+window.addEventListener('focus',refreshBonusNet);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshBonusNet()});window.addEventListener('storage',event=>{if(user&&event.key==='bet4fun-expected-bonuses-updated:'+user.id)refreshBonusNet()});
 void boot();
 })();
