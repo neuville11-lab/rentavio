@@ -204,13 +204,32 @@ function generatePDF(d){
 
 
  if(d.comparison){
-  const c=d.comparison,progress=c.goal?d.net/c.goal:0,percent=v=>new Intl.NumberFormat("es-ES",{style:"percent",maximumFractionDigits:1}).format(v);
-  begin("OBJETIVO Y EVOLUCIÓN");
-  text(M,126,"Objetivo mensual",25,ink,true);text(M,146,"Progreso hacia la meta de "+euro(c.goal)+" en ganancias netas confirmadas.",10,muted);
-  rect(M,169,W-2*M,111,ink);text(M+14,191,"GANADO HASTA AHORA",9,"#d4d7da",true);
-  text(M+14,222,sign(d.net),26,gold,true);right(W-M-14,191,"Progreso de la meta",9,"#d4d7da");right(W-M-14,222,percent(progress),24,"#ffffff",true);
-  rect(M+14,237,W-2*M-28,10,"#56616b");if(progress>0)rect(M+14,237,(W-2*M-28)*Math.min(1,progress),10,gold);
-  text(M+14,266,d.net>=c.goal?"Objetivo alcanzado · Superado en "+euro(d.net-c.goal):"Faltan "+euro(Math.max(0,c.goal-d.net))+" para alcanzar la meta.",10,"#ffffff");
+  const c=d.comparison,goal=100000,is2027=d.month.startsWith("2027-");
+  begin(is2027?"OBJETIVO 2027 Y EVOLUCIÓN":"EVOLUCIÓN MENSUAL");
+  text(M,126,is2027?"Objetivo mensual 2027":"Evolución mensual",25,ink,true);
+  text(M,146,is2027?"Alcanzar 1.000 € netos extra en al menos un mes de 2027.":"Comparación de las ganancias netas confirmadas.",10,muted);
+  if(is2027){
+   const delta=d.net-goal,achieved=delta>=0,lo=Math.min(0,d.net),hi=Math.max(goal,d.net);
+   const cx=M+87,cw=W-2*M-101,scale=v=>cx+(v-lo)/(hi-lo)*cw,zero=scale(0),target=scale(goal),actual=scale(d.net);
+   rect(M,159,W-2*M,61,ink);
+   text(M+14,178,"NETO EXTRA CONFIRMADO",9,"#d4d7da",true);
+   text(M+14,205,sign(d.net),24,gold,true);
+   text(M+300,178,delta===0?"OBJETIVO ALCANZADO":achieved?"SUPERADO EN":"FALTAN PARA LA META",9,"#d4d7da",true);
+   text(M+300,205,euro(Math.abs(delta)),22,"#ffffff",true);
+   text(M,237,"Meta · 1.000 €",9,muted,true);rect(zero,228,target-zero,10,"#edb665");
+   text(M,256,"Confirmado",9,muted,true);
+   if(d.net!==0)rect(Math.min(actual,zero),247,Math.abs(actual-zero),10,d.net>=0?green:red);
+   add(rgb(muted)+" RG 0.6 w "+n(zero)+" "+n(H-225)+" m "+n(zero)+" "+n(H-261)+" l S");
+   add(rgb(gold)+" RG 0.7 w [2 2] 0 d "+n(target)+" "+n(H-225)+" m "+n(target)+" "+n(H-261)+" l S [] 0 d");
+   const axisLabel=(xx,s)=>text(Math.max(cx,Math.min(xx-width(s,8)/2,cx+cw-width(s,8))),272,s,8,muted,true);
+   axisLabel(zero,"0 €");
+   text(M,289,"Solo balance confirmado: sin nómina, pendientes, movimientos de capital ni ahorros no monetarios.",8,muted);
+  }else{
+   rect(M,169,W-2*M,111,ink);
+   text(M+14,191,"BALANCE NETO CONFIRMADO",9,"#d4d7da",true);
+   text(M+14,229,sign(d.net),28,gold,true);
+   right(W-M-14,191,"Mes anterior",9,"#d4d7da");right(W-M-14,229,sign(c.previous.net),22,"#ffffff",true);
+  }
   text(M,307,"Evolución de seis meses",16,ink,true);text(M,322,"Balance confirmado de cada mes; sin movimientos donde no hay registros.",9,muted);
   const x=M+42,y=351,h=126,w=W-2*M-48,max=Math.max(100,...c.periods.map(p=>Math.abs(p.net))),base=y+h/2,step=w/6;
   hline(x,base,w,"#a6b8ad");right(x-5,base+3,"0 €",8,muted);
