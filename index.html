@@ -4051,7 +4051,7 @@ const DATA = [
     "entidad": "Banco BiG",
     "producto": "Gran Depósito 3 meses (nuevos clientes)",
     "rate": 4,
-    "rateLabel": "TAE 3 meses para nuevos clientes",
+    "rateLabel": "Tipo en revisión: ficha 4%, titular alternativo 3,25%",
     "desc": "Gran Depósito a 3 meses al 4,00% TAE, solo para nuevos clientes con dinero procedente de otra entidad. Importe mínimo 10.000€ y máximo 75.000€. Intereses abonados al vencimiento; no admite ingresos ni reembolsos parciales. La cancelación anticipada supone perder los intereses.",
     "cap": "10.000€–75.000€; nuevos clientes",
     "condiciones": [
@@ -4080,7 +4080,7 @@ const DATA = [
         "Total; pérdida de intereses"
       ]
     ],
-    "verdict": "El 4% TAE corresponde al Gran Depósito de 3 meses para nuevos clientes; no se aplica a los demás depósitos BiG.",
+    "verdict": "El 4% TAE corresponde al Gran Depósito de 3 meses para nuevos clientes; no se aplica a los demás depósitos BiG. La web oficial actual presenta un titular de 3,25% en una URL y ejemplo contractual de 4,00% en su ficha; confirma el tipo exacto antes de contratar.",
     "deadline": null,
     "top": true,
     "sinCondicion": false,
@@ -4093,7 +4093,9 @@ const DATA = [
     "extranjero": false,
     "dificultad": 2,
     "url": "https://www.bancobig.es/ahorrar/depositos-a-plazo-fijo/detalles/gran-deposito-3-meses",
-    "actualizado": "30/10/2026"
+    "actualizado": "31/12/2026",
+    "status": "pending",
+    "displayRate": "4%?"
   },
   {
     "cat": "deposito",
@@ -5191,27 +5193,35 @@ const DATA = [
     "tipo": "tradicional",
     "entidad": "CaixaBank",
     "producto": "Cuenta Online",
-    "rate": 308.64,
-    "rateLabel": "Hasta 308,64€ netos en efectivo",
+    "rate": 250,
+    "rateLabel": "Hasta 250 € netos en efectivo",
     "isMoney": true,
-    "desc": "Efectivo de 185,19€ a 308,64€ netos según nómina, o premio alternativo (cupón Facilitea, TV o móvil). Requiere nueva domiciliación, 24 meses con nómina y 24 meses adicionales como cliente, además de 3 recibos y 3 pagos con tarjeta por trimestre.",
-    "cap": "185,19€–308,64€ netos o premio",
+    "desc": "Efectivo de 150 € netos por nómina de al menos 900 €/mes o 250 € netos desde 1.500 €/mes (185,19 € y 308,64 € brutos respectivamente); el banco aplica retención del 19%. Alternativa en especie no canjeable por efectivo. Nueva domiciliación, 24 meses con nómina y 24 adicionales como cliente con saldo superior a 5 €, más 3 recibos y 3 compras con tarjeta por trimestre.",
+    "cap": "150–250 € netos o premio en especie",
     "condiciones": [
       [
         "Nómina",
-        "Desde 900€/mes"
+        "900–1.499,99 €/mes: 150 € netos; ≥1.500 €/mes: 250 € netos"
       ],
       [
         "Permanencia",
-        "24 meses nómina + 24 cliente"
+        "24 meses nómina + 24 meses cliente con saldo >5 €"
       ],
       [
         "Actividad",
         "3 recibos + 3 compras/trimestre"
       ],
       [
+        "Importes brutos",
+        "185,19 € y 308,64 €"
+      ],
+      [
+        "Fiscalidad",
+        "Retención 19%; los importes mostrados son netos"
+      ],
+      [
         "Premio",
-        "No equivale a efectivo"
+        "La alternativa en especie no equivale a efectivo"
       ]
     ],
     "verdict": "El valor de un premio en especie no se presenta como dinero disponible.",
@@ -5227,7 +5237,7 @@ const DATA = [
     "extranjero": false,
     "dificultad": 4,
     "url": "https://www.caixabank.es/particular/domiciliar-nomina.html",
-    "actualizado": "30/10/2026"
+    "actualizado": "31/12/2026"
   },
   {
     "cat": "nomina",
