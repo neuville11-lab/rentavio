@@ -220,7 +220,7 @@ async function acceptCloudSession(session) {
   window.rentavioRegistrationAlert?.connect(cloud, user);
   if (!user) {
     void checkAdminAccess(null);
-    cloudUser = null; cloudLoaded = false; movementUI.session(null);
+    cloudUser = null; cloudLoaded = false; movementUI.session(null); manualBonusUI.session(null);
     try { bets = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { bets = []; }
     try { expenses = JSON.parse(localStorage.getItem(EXPENSES_KEY) || '[]'); } catch { expenses = []; }
     updateDashboard(); hideCloudGate(); setCloudStatus('Solo en este navegador');
@@ -229,7 +229,7 @@ async function acceptCloudSession(session) {
   void checkAdminAccess(user);
   if (cloudUser?.id === user.id && cloudLoaded) return;
   const firstBet4funVisitThisPage = cloudUser?.id !== user.id;
-  cloudUser = user; cloudLoaded = false; movementUI.session(user);
+  cloudUser = user; cloudLoaded = false; movementUI.session(user); manualBonusUI.session(user);
   if (firstBet4funVisitThisPage) {
     void (async () => {
       try {
@@ -1913,6 +1913,139 @@ const movementUI = (() => {
   },open(){if(!busy)void load();}};
 })();
 
+function createManualBonusUI() {
+  let panel, form, list, status, rows=[], identity=null, version=0, loaded=false, editing=null, pendingId=null, busy=false;
+  const labels={pending:'Pendiente',received:'Confirmado',cancelled:'Anulado'};
+  const key=s=>String(s||'').trim().toLocaleLowerCase('es');
+  const ready=()=>Boolean(loaded && identity && cloud && cloudUser?.id===identity);
+  const sum=items=>money(items.reduce((total,row)=>total+Math.round(Number(row.amount)*100),0)/100);
+  const formatDate=value=>new Intl.DateTimeFormat('es-ES',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value+'T00:00:00Z'));
+  const setStatus=(message,error=false)=>{if(status){status.textContent=message; status.classList.toggle('is-error',error);}};
+  const controls=()=>{
+    if(!panel)return;
+    for(const input of form.elements)input.disabled=busy||!ready();
+    panel.querySelector('[data-bonus-new]').disabled=busy||!ready();
+    panel.querySelector('[data-bonus-reload]').disabled=busy||!identity;
+    list.querySelectorAll('button').forEach(button=>button.disabled=busy||!ready());
+  };
+  function resetForm(){
+    editing=null; pendingId=null; if(!form)return;
+    form.reset(); form.hidden=true; form.elements.expected_date.value=todayKey();form.elements.status.value='pending';
+    form.querySelector('[data-bonus-edit-status]').hidden=true;
+    form.querySelector('[data-bonus-form-title]').textContent='Añadir bono';
+  }
+  function showForm(row=null){
+    if(!ready()||busy)return;
+    resetForm();editing=row;pendingId=row?.id||crypto.randomUUID();
+    form.elements.bookmaker.value=row?.bookmaker||'';
+    form.elements.expected_date.value=row?.expected_date||todayKey();
+    form.elements.amount.value=row?.amount||'';
+    form.elements.status.value=row?.status||'pending';
+    form.querySelector('[data-bonus-edit-status]').hidden=!row;
+    form.querySelector('[data-bonus-form-title]').textContent=row?'Editar bono':'Añadir bono';
+    form.hidden=false;form.elements.bookmaker.focus();
+  }
+  function render(){
+    if(!panel)return;
+    panel.querySelector('[data-bonus-pending]').textContent=loaded?sum(rows.filter(r=>r.status==='pending')):'—';
+    panel.querySelector('[data-bonus-received]').textContent=loaded?sum(rows.filter(r=>r.status==='received')):'—';
+    list.innerHTML=loaded?rows.map(row=>{
+      const late=row.status==='pending'&&row.expected_date<todayKey();
+      return '<article class="expected-bonus-card"><div class="expected-bonus-title"><strong>'+escapeHtml(row.bookmaker)+'</strong><span class="expected-bonus-amount">'+sum([row])+'</span></div><div class="expected-bonus-meta"><span>Fecha esperada: '+formatDate(row.expected_date)+'</span><span class="expected-bonus-state '+escapeHtml(row.status)+'">'+escapeHtml(labels[row.status]||'Pendiente')+(late?' · retrasado':'')+'</span></div><button type="button" class="secondary-button" data-bonus-edit="'+escapeHtml(row.id)+'">Editar / cambiar estado</button></article>';
+    }).join('') || '<p class="subtitle">No hay bonos registrados.</p>' : '';
+    controls();
+  }
+  function mount(){
+    if(panel)return;
+    const upload=$('#receipt-import')||$('#upload-zone'); if(!upload)return;
+    panel=document.createElement('section'); panel.className='panel'; panel.id='expected-bonuses';
+    panel.innerHTML=`<div class="expected-bonus-head"><div><h2>Bonos previstos</h2><p class="subtitle">Registra la ganancia que esperas por una promoción.</p></div><button type="button" class="primary-button" data-bonus-new>Añadir bono</button></div>
+      <form data-bonus-form hidden><h3 data-bonus-form-title>Añadir bono</h3><div class="expected-bonus-fields"><label>Casa de apuestas<input name="bookmaker" list="expected-bonus-houses" required maxlength="90" autocomplete="off" placeholder="Selecciona o escribe"></label><datalist id="expected-bonus-houses"></datalist><label>Fecha esperada<input name="expected_date" type="date" required></label><label>Ganancia esperada (€)<input name="amount" type="number" inputmode="decimal" min="0.01" max="9999999999.99" step="0.01" required></label><label data-bonus-edit-status hidden>Estado<select name="status"><option value="pending">Pendiente</option><option value="received">Confirmado</option><option value="cancelled">Anulado</option></select></label></div><div class="expected-bonus-actions"><button type="button" class="secondary-button" data-bonus-cancel>Cancelar</button><button type="submit" class="primary-button">Guardar bono</button></div></form>
+      <div class="expected-bonus-totals"><div><small>Pendiente</small><strong data-bonus-pending>—</strong></div><div><small>Confirmado</small><strong data-bonus-received>—</strong></div></div><p class="subtitle">Seguimiento independiente: no suma al balance de apuestas ni a las ganancias netas. Si ya anotaste el beneficio en una apuesta, no necesitas registrarlo también aquí.</p><div class="expected-bonus-head"><p data-bonus-status role="status" aria-live="polite"></p><button type="button" class="secondary-button" data-bonus-reload>Actualizar</button></div><div data-bonus-list></div>`;
+    const style=document.createElement('style');style.textContent=`
+#expected-bonuses{padding:16px;margin-bottom:16px;min-width:0;display:grid;gap:12px}
+#expected-bonuses [hidden]{display:none!important}
+#expected-bonuses .expected-bonus-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#expected-bonuses .expected-bonus-head>div{flex:1;min-width:min(100%,170px)}
+#expected-bonuses h2,#expected-bonuses h3,#expected-bonuses p{margin:0;overflow-wrap:anywhere}
+#expected-bonuses [data-bonus-form]{display:grid;gap:12px;padding:12px;border:1px solid var(--line,#d6d9d3);border-radius:8px;min-width:0}
+#expected-bonuses .expected-bonus-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;min-width:0}
+#expected-bonuses label{display:grid;gap:4px;min-width:0}
+#expected-bonuses input,#expected-bonuses select{width:100%;min-width:0;max-width:100%;min-height:44px;font-size:16px}
+#expected-bonuses .expected-bonus-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#expected-bonuses button{min-height:44px;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+#expected-bonuses .expected-bonus-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#expected-bonuses .expected-bonus-totals>div,#expected-bonuses .expected-bonus-card{border:1px solid var(--line,#d6d9d3);border-radius:8px;padding:12px;min-width:0}
+#expected-bonuses .expected-bonus-totals>div{display:grid;gap:3px;overflow-wrap:anywhere}
+#expected-bonuses .expected-bonus-totals strong,#expected-bonuses .expected-bonus-amount{font-weight:750;color:#254d3f}
+#expected-bonuses [data-bonus-list]{display:grid;gap:8px;min-width:0}
+#expected-bonuses .expected-bonus-card{display:grid;gap:9px}
+#expected-bonuses .expected-bonus-title,#expected-bonuses .expected-bonus-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;overflow-wrap:anywhere}
+#expected-bonuses .expected-bonus-state{font-size:.77rem;padding:3px 8px;border-radius:20px;background:#f8eed5;color:#74551b}
+#expected-bonuses .expected-bonus-state.received{background:#e2f0e5;color:#24593e}
+#expected-bonuses .expected-bonus-state.cancelled{background:#eceeea;color:#5a625b}
+#expected-bonuses .expected-bonus-card button{justify-self:start}
+#expected-bonuses [data-bonus-status]{flex:1;min-width:min(100%,160px);font-size:.85rem}
+#expected-bonuses [data-bonus-status].is-error{color:#a13430}
+@media(max-width:600px){#expected-bonuses{padding:12px}#expected-bonuses .expected-bonus-head>button{width:100%}#expected-bonuses .expected-bonus-actions>button{flex:1}}
+`;
+    document.head.append(style); upload.before(panel);
+    form=panel.querySelector('[data-bonus-form]'); status=panel.querySelector('[data-bonus-status]'); list=panel.querySelector('[data-bonus-list]');
+    panel.querySelector('#expected-bonus-houses').replaceChildren(...BOOKMAKER_CHOICES.map(name=>new Option(name,name)));
+    panel.querySelector('[data-bonus-new]').addEventListener('click',()=>showForm());
+    panel.querySelector('[data-bonus-reload]').addEventListener('click',()=>load());
+    form.querySelector('[data-bonus-cancel]').addEventListener('click',()=>resetForm());
+    list.addEventListener('click',event=>{const btn=event.target.closest('[data-bonus-edit]'); if(btn)showForm(rows.find(r=>r.id===btn.dataset.bonusEdit));});
+    form.addEventListener('submit',async event=>{
+      event.preventDefault(); if(!ready()||busy)return;
+      const owner=identity, values=Object.fromEntries(new FormData(form)), amount=Math.round(Number(values.amount)*100)/100;
+      const bookmakerInput=String(values.bookmaker||'').trim();
+      const bookmaker=[...BOOKMAKER_CHOICES,...rows.map(r=>r.bookmaker)].find(name=>key(name)===key(bookmakerInput))||bookmakerInput;
+      const expected=values.expected_date;
+      if(!bookmaker||bookmaker.length>90||!Number.isFinite(amount)||amount<=0||amount>9999999999.99||!/^\d{4}-\d{2}-\d{2}$/.test(expected)||!form.checkValidity()){
+        setStatus('Indica casa, fecha válida e importe mayor que cero.',true);return;
+      }
+      if(rows.some(r=>r.id!==pendingId&&key(r.bookmaker)===key(bookmaker)&&r.expected_date===expected&&Math.round(Number(r.amount)*100)===Math.round(amount*100))){
+        setStatus('Ya existe un bono con esa casa, fecha e importe. Edítalo en la lista.',true);return;
+      }
+      const payload={bookmaker,expected_date:expected,amount,status:editing?values.status:'pending',updated_at:new Date().toISOString()};
+      busy=true;controls();setStatus('Guardando bono…');
+      try{
+        let req=cloud.from('bet4fun_expected_bonuses');
+        req=editing?req.update(payload).eq('user_id',owner).eq('id',editing.id).eq('updated_at',editing.updated_at):req.insert({id:pendingId,user_id:owner,...payload});
+        const {data,error}=await req.select('id');
+        if(identity!==owner||cloudUser?.id!==owner)return;
+        if(error)throw error;
+        if(data?.length!==1)throw Error('El registro cambió. Actualiza la lista.');
+        resetForm();await load();if(identity===owner&&loaded)setStatus('Bono guardado.');
+      }catch(error){if(identity===owner)setStatus(error?.code==='23505'?'Ya existe ese bono; actualiza la lista.':'No se pudo confirmar el cambio. '+(error.message||'Actualiza antes de repetir.'),true);}
+      finally{if(identity===owner){busy=false;controls();}}
+    });
+    resetForm();render();
+  }
+  async function load(){
+    if(!panel)return;
+    if(!identity||!cloud||cloudUser?.id!==identity){loaded=false;rows=[];resetForm();render();setStatus('Inicia sesión con Google para guardar bonos privados.');return;}
+    const owner=identity, token=++version;
+    loaded=false; rows=[];render();setStatus('Cargando bonos…');
+    try{
+      const gathered=[];
+      for(let offset=0;;offset+=500){
+        const {data,error}=await cloud.from('bet4fun_expected_bonuses').select('id,bookmaker,expected_date,amount,status,updated_at').eq('user_id',owner).order('expected_date',{ascending:true}).order('id').range(offset,offset+499);
+        if(token!==version||identity!==owner||cloudUser?.id!==owner)return;
+        if(error)throw error;gathered.push(...(data||[]));if((data||[]).length<500)break;
+      }
+      rows=gathered;loaded=true;render();setStatus('Bonos privados sincronizados.');
+    }catch(error){if(token!==version)return;loaded=false;rows=[];render();setStatus('No se pudieron cargar los bonos. Pulsa Actualizar.',true);}
+  }
+  function session(user){
+    const next=user?.id||null;if(next===identity)return;
+    identity=next;version++;rows=[];loaded=false;busy=false;resetForm();render();if(panel&&$('#page-capturas')?.classList.contains('active-page'))load();
+  }
+  function open(){mount();if(identity!==(cloudUser?.id||null))session(cloudUser);else load();}
+  return {session,open};
+}
+const manualBonusUI=createManualBonusUI();
 function showPage(name) {
   const expensesPage = name === 'gastos';
   if (expensesPage) name = 'datos';
@@ -1923,7 +2056,7 @@ function showPage(name) {
   history.replaceState(null, '', `#${expensesPage ? 'gastos' : name}`);
   if (expensesPage) requestAnimationFrame(() => $('#surebet-costs')?.scrollIntoView({block:'start'}));
   if (name === 'movimientos') movementUI.open();
-  if (name === 'capturas') { setupReceiptCapture(); return renderCaptures(); }
+  if (name === 'capturas') { setupReceiptCapture(); manualBonusUI.open(); return renderCaptures(); }
   if (name === 'usuarios') return loadAdminUsers();
 }
 
