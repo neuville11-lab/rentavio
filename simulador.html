@@ -701,6 +701,7 @@ footer{border-color:var(--line);color:var(--ink-faint)}
 
 <script>
 const LOGOS = {
+  "Cajasiete": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23426b37%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2222%22%20text-anchor%3D%22middle%22%20font-family%3D%22Inter%2Csans-serif%22%20font-weight%3D%22700%22%20font-size%3D%2213%22%20fill%3D%22%23fff%22%3EC7%3C%2Ftext%3E%3C%2Fsvg%3E",
   "ABANCA": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%2300539B'/%3E%3Ctext%20x='16'%20y='22'%20text-anchor='middle'%20font-family='Inter,sans-serif'%20font-weight='700'%20font-size='13'%20fill='%23ffffff'%3EAB%3C/text%3E%3C/svg%3E",
   "Arquia": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%23E30613'/%3E%3Ctext%20x='16'%20y='22'%20text-anchor='middle'%20font-family='Inter,sans-serif'%20font-weight='700'%20font-size='13'%20fill='%23ffffff'%3EAR%3C/text%3E%3C/svg%3E",
   "B100": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%231A1A2E'/%3E%3Ctext%20x='16'%20y='22'%20text-anchor='middle'%20font-family='Inter,sans-serif'%20font-weight='700'%20font-size='13'%20fill='%23ffffff'%3EB1%3C/text%3E%3C/svg%3E",
@@ -1993,8 +1994,8 @@ const DATA = [
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 2,
-    "url": "https://portal.kutxabank.es/cs/Satellite/kb/es/particulares/cuenta-remunerada/pys?c=PyS&cid=1306601848440&d=Touch&hizkuntza=es&localizador=1298547039252",
-    "actualizado": "30/12/2026"
+    "url": "https://portal.kutxabank.es/cs/Satellite/kb/es/particulares/cuenta-remunerada/pys?c=",
+    "actualizado": "01/01/2027"
   },
   {
     "cat": "remunerada",
@@ -2376,7 +2377,7 @@ const DATA = [
     "producto": "Cuenta Remunerada",
     "rate": 3.58,
     "rateLabel": "TAE máxima variable (3,52% TIN extra)",
-    "desc": "bunq subió su tipo extra al 3,52% TIN (3,58% TAE) el 15/12/2026. Se aplica al ahorro por encima del umbral personal, hasta 100.000 €. Los nuevos ahorradores reciben el tipo extra hasta el siguiente cálculo del umbral: 1 de enero o 1 de julio. Por debajo, 1,61% TIN sobre los primeros 10.000 € y 1,51% TIN sobre el resto. Pago semanal; tipos variables.",
+    "desc": "bunq ofrece hasta 3,58% TAE (3,52% TIN) variable para el saldo que supere el umbral personal, hasta 100.000 €. Para nuevos ahorradores se aplica al saldo hasta el siguiente cálculo del umbral (1 de enero o 1 de julio). El tipo base anunciado actualmente para saldo hasta el umbral es 1,26% TIN. Pago semanal. La sucursal española practica retención en origen a quienes opten por vincularse a ella.",
     "cap": "Hasta 100.000 €; depende de umbral individual",
     "condiciones": [
       [
@@ -2384,16 +2385,12 @@ const DATA = [
         "3,58% TAE / 3,52% TIN"
       ],
       [
-        "Inicial",
-        "1,61% TIN sobre los primeros 10.000 € por debajo del umbral"
-      ],
-      [
         "Base",
-        "1,51% TIN restante por debajo del umbral"
+        "1,26% TIN hasta el umbral personal"
       ],
       [
         "Umbral",
-        "Mayor saldo del semestre anterior; recalculado 1/1 y 1/7"
+        "Mayor saldo de los 6 meses anteriores; recálculo 1/1 y 1/7"
       ],
       [
         "Plan",
@@ -2404,14 +2401,18 @@ const DATA = [
         "Dos gratuitas al mes; tres después del primer año"
       ],
       [
+        "Fiscalidad",
+        "Retención en origen para quienes se vinculen a la sucursal española desde 1/1/2027"
+      ],
+      [
         "Garantía",
         "FGD neerlandés hasta 100.000 € por depositante"
       ]
     ],
-    "verdict": "No se aplica un 3,58% a todo el saldo de cada cliente durante todo el año. Comprueba el umbral personal. El próximo cálculo del umbral es el 01/01/2027; el saldo de referencia puede reducir la parte que recibe el tipo extra.",
+    "verdict": "No se aplica un 3,58% a todo el saldo durante todo el año. Verifica tu umbral y el tipo personal en la app; el siguiente recálculo es el 01/07/2027.",
     "deadline": null,
     "top": true,
-    "sinCondicion": true,
+    "sinCondicion": false,
     "montoMin": 0,
     "montoMax": 100000,
     "plazos": [
@@ -2424,7 +2425,8 @@ const DATA = [
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.bunq.com/es-es/personal/features/savings-accounts",
-    "actualizado": "30/12/2026"
+    "actualizado": "01/01/2027",
+    "simExclude": true
   },
   {
     "cat": "deposito",
@@ -2690,10 +2692,26 @@ const DATA = [
       [
         "Penalización",
         "Pérdida de intereses del importe retirado"
+      ],
+      [
+        "TAE / TIN",
+        "3,03% / 3,00%"
+      ],
+      [
+        "Vigencia",
+        "Hasta 31/01/2027"
+      ],
+      [
+        "Cuenta",
+        "Asociada Pibank, sin mantenimiento"
+      ],
+      [
+        "Garantía",
+        "FGD español hasta 100.000 € por titular y entidad"
       ]
     ],
     "verdict": "La cancelación ofrece flexibilidad, pero puede hacer perder los intereses del importe retirado.",
-    "deadline": null,
+    "deadline": "Hasta 31/01/2027",
     "top": false,
     "sinCondicion": true,
     "montoMin": 0,
@@ -2705,7 +2723,8 @@ const DATA = [
     "extranjero": false,
     "dificultad": 1,
     "url": "https://www.pibank.es/deposito-bancario-plazo-fijo/",
-    "actualizado": "30/10/2026"
+    "actualizado": "01/01/2027",
+    "validUntil": "2027-02-01T00:00:00+01:00"
   },
   {
     "cat": "deposito",
@@ -3073,11 +3092,11 @@ const DATA = [
       ],
       [
         "Vigencia",
-        "Hasta 31/12/2026"
+        "Hasta 31/01/2027"
       ]
     ],
-    "verdict": "La ficha oficial anuncia nuevamente disponibilidad hasta el 31/12/2026. Comprueba condiciones al contratar.",
-    "deadline": "Hasta 31/12/2026",
+    "verdict": "La ficha oficial anuncia nuevamente disponibilidad hasta el 31/01/2027. Comprueba condiciones al contratar.",
+    "deadline": "Hasta 31/01/2027",
     "top": false,
     "sinCondicion": false,
     "montoMin": 20000,
@@ -3089,9 +3108,9 @@ const DATA = [
     "extranjero": false,
     "dificultad": 2,
     "url": "https://cbnk.es/personas/depositos/Deposito-extra-a-12-meses",
-    "actualizado": "31/12/2026",
+    "actualizado": "01/01/2027",
     "status": "active",
-    "validUntil": "2027-01-01T00:00:00+01:00"
+    "validUntil": "2027-02-01T00:00:00+01:00"
   },
   {
     "cat": "deposito",
@@ -3941,14 +3960,22 @@ const DATA = [
       [
         "Saldo medio Cuenta Nómina",
         "≥3.000€ durante 12 meses"
+      ],
+      [
+        "Comisión",
+        "Si incumples requisitos, 60 € por trimestre"
+      ],
+      [
+        "Cliente",
+        "Nuevos clientes que no hayan sido clientes antes"
       ]
     ],
-    "verdict": "Esta cifra es solo la bonificación por nómina/pensión; no suma los intereses de la Cuenta Ahorro DB.",
+    "verdict": "Esta cifra es solo la bonificación por nómina/pensión; no suma los intereses de la Cuenta Ahorro DB. Si dejas de cumplir nómina y saldo, se puede aplicar mantenimiento de 60 €/trimestre.",
     "deadline": null,
     "top": true,
     "sinCondicion": false,
-    "montoMin": 10000,
-    "montoMax": 300000,
+    "montoMin": 3000,
+    "montoMax": 999999999,
     "plazos": [
       "disponible",
       "corto",
@@ -3958,8 +3985,8 @@ const DATA = [
     "requiereNomina": true,
     "extranjero": false,
     "dificultad": 4,
-    "url": "https://www.deutsche-bank.es/es/particulares/cuentas-tarjetas/cuentas/mas-db.html",
-    "actualizado": "30/10/2026"
+    "url": "https://www.deutsche-bank.es/es/soluciones-db/cuenta-mas-db.html",
+    "actualizado": "01/01/2027"
   },
   {
     "cat": "remunerada",
@@ -4078,12 +4105,12 @@ const DATA = [
     "rate": 600,
     "rateLabel": "€ brutos máximo por nómina",
     "isMoney": true,
-    "desc": "Por primera domiciliación de nómina o pensión hasta el 31/12/2026: 300€ brutos con nómina desde 800€/mes; 600€ desde 2.500€/mes (o pensión desde 2.000€/mes, o nómina de 1.800€/mes para menores de 31 años). Requiere Bizum y saldo mínimo de 250€. Permanencia de 36 meses; para menores de 31 que obtengan 300€, 12 meses. Las páginas oficiales muestran fechas diferentes para la promoción de nómina (31/12/2026 y 31/12/2027); no se da por confirmada la extensión hasta 2027.",
+    "desc": "Por primera domiciliación de nómina o pensión antes del 31/12/2027: 300 € brutos con nómina neta ≥800 €/mes; 600 € con nómina ≥2.500 €, pensión ≥2.000 €, o nómina ≥1.800 € para menores de 31 años. Requiere mantener saldo mínimo de 250 € y Bizum asociado para campaña de nómina. Permanencia 36 meses; jóvenes hasta 30 años en modalidad de 300 €, 12 meses.",
     "cap": "300€ o 600€",
     "condiciones": [
       [
         "Alta",
-        "Domiciliación por primera vez antes del 31/12/2026"
+        "Domiciliación por primera vez antes del 31/12/2027"
       ],
       [
         "Nómina desde 800€/mes",
@@ -4107,7 +4134,7 @@ const DATA = [
       ]
     ],
     "verdict": "La bonificación tiene una permanencia larga y penalización por incumplimiento. La remuneración de la cuenta se muestra por separado.",
-    "deadline": "31/12/2026; extensión a 2027 pendiente de aclaración",
+    "deadline": "Hasta 31/12/2027",
     "top": false,
     "sinCondicion": false,
     "montoMin": 0,
@@ -4122,7 +4149,8 @@ const DATA = [
     "extranjero": false,
     "dificultad": 4,
     "url": "https://portal.kutxabank.es/cs/Satellite/kb/es/particulares/trae-tu-nomina-1/pys",
-    "actualizado": "30/12/2026"
+    "actualizado": "01/01/2027",
+    "validUntil": "2028-01-01T00:00:00+01:00"
   },
   {
     "cat": "nomina",
@@ -6741,46 +6769,46 @@ const DATA = [
     "tipo": "neobanco",
     "entidad": "Monzo",
     "producto": "Hucha remunerada potenciada",
-    "rate": 4,
-    "rateLabel": "4,00% TAE (3,93% TIN) durante 12 meses",
-    "desc": "Oferta pública de Monzo España: abre una Hucha remunerada potenciada antes del 31/12/2026 y obtén un 4,00% TAE (3,93% TIN) durante 12 meses, hasta 5.000€. Requiere tener una cuenta corriente Monzo. Intereses mensuales; acceso al dinero al instante. El tipo aplicable al saldo superior a 5.000€ y tras la promoción debe confirmarse en la app antes de contratar.",
-    "cap": "4% hasta 5.000€ durante 12 meses; campaña hasta 31/12/2026",
+    "rate": 5,
+    "rateLabel": "5% TAE actual (4,89% TIN variable)",
+    "desc": "Primera Hucha potenciada abierta antes del 31/01/2027: aumento fijo de 2,42 puntos porcentuales durante 12 meses sobre el TIN base variable (2,47% actual), total ilustrativo 4,89% TIN / 5% TAE hasta 5.000 €. Requiere cuenta corriente; sin nómina, recibos ni compras. Intereses mensuales y retirada inmediata sin comisión. Quienes ya tenían el 4% reciben además una bonificación variable del 1% sin cambiar la fecha original.",
+    "cap": "Hasta 5.000 €; alta antes del 31/01/2027",
     "condiciones": [
       [
-        "Tipo promocional",
-        "4,00% TAE (3,93% TIN) durante 12 meses"
+        "Tipo actual ilustrativo",
+        "5% TAE / 4,89% TIN; variable si cambia la base"
       ],
       [
-        "Saldo máximo al tipo promocional",
-        "5.000€"
+        "Potenciación",
+        "2,42 puntos fijos durante 12 meses + 2,47% TIN base actual"
       ],
       [
-        "Fecha límite para abrir la hucha potenciada",
-        "31/12/2026"
+        "Saldo máximo aportado",
+        "5.000 € en huchas personales; cuenta compartida con límite adicional compartido"
       ],
       [
-        "Requisito",
-        "Tener una cuenta corriente Monzo"
+        "Alta",
+        "Primera hucha potenciada antes del 31/01/2027"
+      ],
+      [
+        "Requisitos",
+        "Cuenta corriente; sin nómina ni compras"
       ],
       [
         "Intereses y disponibilidad",
-        "Abono mensual; retiradas al instante"
+        "Mensuales; retirar al instante sin comisión"
       ],
       [
-        "Intereses brutos orientativos",
-        "196,50€ con 5.000€ mantenidos durante 12 meses"
-      ],
-      [
-        "Tipo sobre el exceso y después de 12 meses",
-        "Confírmalo en la app antes de contratar"
+        "Ejemplo oficial",
+        "244,50 € brutos con 5.000 € constantes 12 meses si no cambia el tipo base"
       ],
       [
         "Garantía",
-        "Sistema irlandés de garantía de depósitos hasta 100.000 € por cliente en Monzo"
+        "FGD irlandés, 100.000 € por cliente"
       ]
     ],
-    "verdict": "La página oficial de Monzo anuncia públicamente la hucha potenciada. El 4% se aplica hasta 5.000€ durante 12 meses; requiere cuenta corriente Monzo.",
-    "deadline": "31/12/2026",
+    "verdict": "El 5% es el tipo actual, no rentabilidad fija garantizada todo el año. Tras 12 meses queda el interés estándar vigente. En huchas anteriores al 4%, el 1% adicional es variable.",
+    "deadline": "Alta antes del 31/01/2027",
     "top": false,
     "sinCondicion": false,
     "montoMin": 0,
@@ -6794,9 +6822,11 @@ const DATA = [
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 1,
-    "url": "https://monzo.com/es/ahorros",
-    "actualizado": "31/12/2026",
-    "validUntil": "2027-01-01T00:00:00+01:00"
+    "url": "https://monzo.com/es/ayuda/gestionar-dinero/ayuda-hucha-potenciada",
+    "actualizado": "01/01/2027",
+    "validUntil": "2027-01-31T00:00:00+01:00",
+    "status": "active",
+    "simExclude": true
   },
   {
     "cat": "nomina",
@@ -6928,8 +6958,8 @@ const DATA = [
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 2,
-    "url": "https://www.deutsche-bank.es/es/particulares/cuentas-tarjetas/cuentas/mas-db.html",
-    "actualizado": "30/10/2026"
+    "url": "https://www.deutsche-bank.es/es/soluciones-db/cuenta-mas-db.html",
+    "actualizado": "01/01/2027"
   },
   {
     "cat": "remunerada",
@@ -7106,7 +7136,7 @@ const DATA = [
     "producto": "Nuevo Depósito 3,25% a 6 meses",
     "rate": 3.25,
     "rateLabel": "TAE 6 meses",
-    "desc": "Nuevo depósito CBNK a 6 meses: 3,25% TAE (3,22% TIN), desde 10.000€ y sin máximo. Solo para nuevos ingresos desde otra entidad, sin vinculación. Intereses al vencimiento, sin renovación automática. Contratable por personas físicas. Comercialización hasta el 31/12/2026 o hasta agotar la emisión de 250 millones de euros.",
+    "desc": "Nuevo depósito CBNK a 6 meses: 3,25% TAE (3,22% TIN), desde 10.000€ y sin máximo. Solo para nuevos ingresos desde otra entidad, sin vinculación. Intereses al vencimiento, sin renovación automática. Contratable por personas físicas. Comercialización hasta el 31/01/2027 o hasta agotar la emisión de 250 millones de euros.",
     "cap": "Desde 10.000€; sin máximo",
     "condiciones": [
       [
@@ -7139,7 +7169,7 @@ const DATA = [
       ],
       [
         "Vigencia",
-        "31/12/2026 o límite de emisión"
+        "31/01/2027 o límite de emisión"
       ],
       [
         "Garantía",
@@ -7147,7 +7177,7 @@ const DATA = [
       ]
     ],
     "verdict": "Tipo fijo por seis meses y sin vinculación, pero exige dinero nuevo. La cancelación anticipada implica perder el 75% de los intereses ya percibidos sobre el importe cancelado.",
-    "deadline": "Hasta 31/12/2026 o emisión de 250 M € agotada",
+    "deadline": "Hasta 31/01/2027 o emisión de 250 M € agotada",
     "top": false,
     "sinCondicion": false,
     "montoMin": 10000,
@@ -7160,8 +7190,9 @@ const DATA = [
     "extranjero": false,
     "dificultad": 2,
     "url": "https://www.cbnk.es/personas/depositos/nuevo-deposito-325",
-    "actualizado": "31/12/2026",
-    "validUntil": "2027-01-01T00:00:00+01:00"
+    "actualizado": "01/01/2027",
+    "validUntil": "2027-02-01T00:00:00+01:00",
+    "status": "active"
   },
   {
     "cat": "deposito",
@@ -9135,6 +9166,215 @@ const DATA = [
     ],
     "sinCondicion": true,
     "simExclude": false
+  },
+  {
+    "tipo": "tradicional",
+    "entidad": "Cajasiete",
+    "top": false,
+    "sinCondicion": false,
+    "requiereNomina": true,
+    "extranjero": false,
+    "dificultad": 3,
+    "status": "active",
+    "actualizado": "01/01/2027",
+    "deadline": "Hasta 30/06/2027 o 1.000 inscripciones válidas",
+    "validUntil": "2027-07-01T00:00:00+02:00",
+    "url": "https://www.cajasiete.com/traetunomina",
+    "guideUrl": "/ahorro-depositos-cajasiete.html",
+    "simExclude": true,
+    "cat": "remunerada",
+    "producto": "Cuenta remunerada con nómina y Bizum",
+    "rate": 3.25,
+    "rateLabel": "3,25% TAE / 3,203% TIN durante 12 meses",
+    "desc": "Cajasiete ofrece como una de tres modalidades excluyentes una cuenta de ahorro al 3,25% TAE durante 12 meses hasta 20.000 €, con abono mensual. Requiere nueva nómina neta ≥1.500 € y un Bizum cada mes durante un año; inscripción y cuenta En Plan Fácil. Si incumples permanencia podrían retroceder los intereses.",
+    "cap": "Hasta 20.000 € por contrato y persona",
+    "condiciones": [
+      [
+        "TAE / TIN",
+        "3,25% / 3,203%"
+      ],
+      [
+        "Saldo",
+        "Desde primer euro hasta 20.000 €"
+      ],
+      [
+        "Liquidación",
+        "Mensual, durante 12 meses"
+      ],
+      [
+        "Nómina nueva",
+        "≥1.500 € netos en único abono; sin nómina en la entidad durante 12 meses previos"
+      ],
+      [
+        "Bizum",
+        "Al menos una operación mensual"
+      ],
+      [
+        "Permanencia",
+        "12 meses; cuenta En Plan Fácil operativa"
+      ],
+      [
+        "Vigencia",
+        "Hasta 30/06/2027 o 1.000 inscripciones válidas"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por titular y entidad"
+      ],
+      [
+        "Comisiones",
+        "En Plan Fácil gratis con nómina ≥600 €; si no cumples condiciones de gratuidad, 10 €/mes"
+      ]
+    ],
+    "verdict": "No acumulable con el depósito de la misma campaña ni con el bono. Las condiciones del contrato determinan disponibilidad.",
+    "montoMin": 0,
+    "montoMax": 20000,
+    "plazos": [
+      "disponible",
+      "corto",
+      "medio"
+    ]
+  },
+  {
+    "tipo": "tradicional",
+    "entidad": "Cajasiete",
+    "top": false,
+    "sinCondicion": false,
+    "requiereNomina": true,
+    "extranjero": false,
+    "dificultad": 3,
+    "status": "active",
+    "actualizado": "01/01/2027",
+    "deadline": "Hasta 30/06/2027 o 1.000 inscripciones válidas",
+    "validUntil": "2027-07-01T00:00:00+02:00",
+    "url": "https://www.cajasiete.com/traetunomina",
+    "guideUrl": "/ahorro-depositos-cajasiete.html",
+    "simExclude": true,
+    "cat": "deposito",
+    "producto": "Depósito a 12 meses con nómina y Bizum",
+    "rate": 3.25,
+    "rateLabel": "Hasta 3,25% TAE / TIN; base 1,50%",
+    "desc": "Depósito promocional de 12 meses desde 3.000 € hasta 30.000 €. Tipo base 1,50% TAE, hasta 3,25% TAE/TIN si mantienes nueva nómina neta ≥1.500 € y un Bizum mensual todo el año. Abono al vencimiento. Cancelación anticipada: 1% sobre el capital reintegrado por los días restantes, limitado a intereses brutos abonados y devengados.",
+    "cap": "3.000–30.000 €",
+    "condiciones": [
+      [
+        "TAE/TIN",
+        "Hasta 3,25%; base 1,50% TAE"
+      ],
+      [
+        "Plazo",
+        "12 meses"
+      ],
+      [
+        "Importe",
+        "3.000–30.000 € por persona"
+      ],
+      [
+        "Pago",
+        "Al vencimiento"
+      ],
+      [
+        "Cancelación",
+        "Penalización 1% prorrateada por días restantes, limitada a intereses brutos"
+      ],
+      [
+        "Nómina nueva",
+        "≥1.500 € netos en único abono; sin nómina en la entidad durante 12 meses previos"
+      ],
+      [
+        "Bizum",
+        "Al menos una operación mensual"
+      ],
+      [
+        "Permanencia",
+        "12 meses; cuenta En Plan Fácil operativa"
+      ],
+      [
+        "Vigencia",
+        "Hasta 30/06/2027 o 1.000 inscripciones válidas"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por titular y entidad"
+      ],
+      [
+        "Comisiones",
+        "En Plan Fácil gratis con nómina ≥600 €; si no cumples condiciones de gratuidad, 10 €/mes"
+      ]
+    ],
+    "verdict": "Si no mantienes la nómina o el Bizum, solo cobrarías al tipo base. No acumulable con otras modalidades de esta campaña.",
+    "montoMin": 3000,
+    "montoMax": 30000,
+    "plazos": [
+      "medio"
+    ]
+  },
+  {
+    "tipo": "tradicional",
+    "entidad": "Cajasiete",
+    "top": false,
+    "sinCondicion": false,
+    "requiereNomina": true,
+    "extranjero": false,
+    "dificultad": 3,
+    "status": "active",
+    "actualizado": "01/01/2027",
+    "deadline": "Hasta 30/06/2027 o 1.000 inscripciones válidas",
+    "validUntil": "2027-07-01T00:00:00+02:00",
+    "url": "https://www.cajasiete.com/traetunomina",
+    "guideUrl": "/ahorro-depositos-cajasiete.html",
+    "simExclude": true,
+    "cat": "nomina",
+    "producto": "Cuenta En Plan Fácil (bono nómina)",
+    "rate": 500,
+    "rateLabel": "Hasta 500 € netos",
+    "isMoney": true,
+    "desc": "Alternativa a la cuenta remunerada o al depósito: bonificación neta de 200 € (nómina entre 1.500 y 2.499,99 €), 300 € (2.500–3.999,99 €) o 500 € (≥4.000 €). Mantener cuenta, nómina y Bizum mensual 12 meses. Si incumples, Cajasiete podrá reclamar el importe recibido.",
+    "cap": "200 / 300 / 500 € netos",
+    "condiciones": [
+      [
+        "Nómina 1.500–2.499,99 €",
+        "200 € netos"
+      ],
+      [
+        "Nómina 2.500–3.999,99 €",
+        "300 € netos"
+      ],
+      [
+        "Nómina ≥4.000 €",
+        "500 € netos"
+      ],
+      [
+        "Nómina nueva",
+        "≥1.500 € netos en único abono; sin nómina en la entidad durante 12 meses previos"
+      ],
+      [
+        "Bizum",
+        "Al menos una operación mensual"
+      ],
+      [
+        "Permanencia",
+        "12 meses; cuenta En Plan Fácil operativa"
+      ],
+      [
+        "Vigencia",
+        "Hasta 30/06/2027 o 1.000 inscripciones válidas"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por titular y entidad"
+      ],
+      [
+        "Comisiones",
+        "En Plan Fácil gratis con nómina ≥600 €; si no cumples condiciones de gratuidad, 10 €/mes"
+      ]
+    ],
+    "verdict": "Elegir únicamente una modalidad. El máximo depende de la nómina, no del saldo; no se suma a la cuenta ni al depósito.",
+    "montoMin": 0,
+    "montoMax": 999999999,
+    "plazos": [
+      "medio"
+    ]
   }
 ].filter(item => !["expired", "unverified"].includes(item.status) && (!item.validUntil || Date.now() < Date.parse(item.validUntil)) && !/\braisin\b/i.test([item.entidad,item.producto,item.url,item.guideUrl,item.canal,item.contratacion,...(Array.isArray(item.condiciones)?item.condiciones.flat():[])].filter(Boolean).join(" ")));
 
@@ -9324,7 +9564,7 @@ document.getElementById('simBtn').addEventListener('click',()=>{
 <script id="visual-account-compare-script">
 (function(){
   const data=DATA;
-  const offers=data.map((item,index)=>({item,index})).filter(x=>{const item=x.item,label=String(x.item.rateLabel||'');return item.cat==='remunerada'&&item.status!=='pending'&&item.status!=='expired'&&!item.isMoney&&Number.isFinite(Number(item.rate))&&Number(item.rate)>0&&Number(item.rate)<20&&/TAE|TIN/i.test(label)&&!/equivalente|no es TAE|APY|cashback|ejemplo|estimada/i.test(label)&&(!item.simType||item.simType==='ibercaja_tiered')&&monthlyFee(item)===0;});
+  const offers=data.map((item,index)=>({item,index})).filter(x=>{const item=x.item,label=String(x.item.rateLabel||'');return !item.simExclude&&item.cat==='remunerada'&&item.status!=='pending'&&item.status!=='expired'&&!item.isMoney&&Number.isFinite(Number(item.rate))&&Number(item.rate)>0&&Number(item.rate)<20&&/TAE|TIN/i.test(label)&&!/equivalente|no es TAE|APY|cashback|ejemplo|estimada/i.test(label)&&(!item.simType||item.simType==='ibercaja_tiered')&&monthlyFee(item)===0;});
   if(!offers.length)return;
   const colors=['#087b63','#d28a18'];
   const eur=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',minimumFractionDigits:0,maximumFractionDigits:2});
