@@ -128,7 +128,13 @@ try{
  const doc=new DOMParser().parseFromString(await response.text(),'text/html');structured=JSON.parse(doc.getElementById('promo-structured-data').textContent);
  if(!Array.isArray(structured)||!structured.length)throw Error();
  // Offers removed from the catalogue are never retained by the simulator.
- const names=new Set([...doc.querySelectorAll('.promo:not(.coming-soon) h3')].map(e=>e.textContent.trim()));
+ const names=new Set([...doc.querySelectorAll('.promo:not(.coming-soon)')].flatMap(card=>{
+  if(card.dataset.promoValidUntil&&Date.now()>=Date.parse(card.dataset.promoValidUntil)){
+   const next=card.dataset.promoNext&&doc.getElementById(card.dataset.promoNext)?.content?.firstElementChild;
+   return next?.querySelector('h3')?[next.querySelector('h3').textContent.trim()]:[];
+  }
+  return card.querySelector('h3')?[card.querySelector('h3').textContent.trim()]:[];
+ }));
  structured=structured.filter(x=>names.has(x.name));
 }catch(error){sourceStatus.textContent='No hemos podido cargar las promociones actuales. Recarga la página para evitar resultados desactualizados.';document.getElementById('budget').disabled=true;document.getElementById('manualBudget').disabled=true;return;}
 const slugMap={"Urbanitae":"urbanitae","Equito":"equito","Domoblock":"domoblock","Mintos":"mintos","wecity":"wecity","Reental":"reental","ether.fi":"etherfi","Robinhood":"robinhood","Bitvavo":"bitvavo","Coinbase":"coinbase","Krak":"krak","Trading 212":"trading212","MyInvestor":"myinvestor","Monzo":"monzo","N26":"n26","bunq":"bunq","imaginBank":"imaginbank","SumUp":"sumup","iGraal":"igraal","Promos":"promos","Gelt":"gelt","Bestprice":"bestprice"};
