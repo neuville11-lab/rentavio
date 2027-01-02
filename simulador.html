@@ -1994,8 +1994,8 @@ const DATA = [
     "requiereNomina": false,
     "extranjero": false,
     "dificultad": 2,
-    "url": "https://portal.kutxabank.es/cs/Satellite/kb/es/particulares/cuenta-remunerada/pys?c=",
-    "actualizado": "01/01/2027"
+    "url": "https://portal.kutxabank.es/cs/Satellite/kb/es/particulares/cuenta-remunerada/pys?c=PyS&cid=1306601848440&d=Touch&hizkuntza=es&localizador=1298547039252",
+    "actualizado": "02/01/2027"
   },
   {
     "cat": "remunerada",
@@ -4447,7 +4447,7 @@ const DATA = [
     "rate": 250,
     "rateLabel": "150€–250€ netos",
     "isMoney": true,
-    "desc": "imagin anuncia hasta 250 € netos en efectivo con nómina desde 1.500 €/mes (150 € con 900–1.499,99 €). Su ficha exige mantener la nómina y la cuenta durante 48 meses y domiciliar la nómina antes de cuatro meses desde el alta. Alternativamente anuncia cupones Facilitea de 100 € (nómina 400–899,99 €) o 400 € (≥2.500 €, existencias limitadas) con validez hasta 31/12/2026. No son efectivo.",
+    "desc": "imagin anuncia hasta 250 € netos en efectivo con nómina desde 1.500 €/mes (150 € con 900–1.499,99 €). Su ficha exige mantener la nómina y la cuenta durante 48 meses y domiciliar la nómina antes de cuatro meses desde el alta. Los cupones Facilitea de 100 € o 400 € tenían vigencia hasta el 31/12/2026 y no se ha confirmado renovación.",
     "cap": "150€–250€ netos",
     "condiciones": [
       [
@@ -4467,12 +4467,12 @@ const DATA = [
         "Domiciliar nómina antes de 4 meses"
       ],
       [
-        "Alternativa",
-        "Cupón Facilitea 100 € o 400 € según nómina; hasta 31/12/2026 y existencias"
+        "Cupones Facilitea",
+        "Vencidos el 31/12/2026; sin renovación confirmada"
       ]
     ],
     "verdict": "No acumulable con otras promociones de nómina realizadas desde el 01/01/2024 ni con nóminas que ya procedan de CaixaBank.",
-    "deadline": "Cupones hasta 31/12/2026; verificar vigencia del efectivo al alta",
+    "deadline": "Efectivo: confirmar vigencia al alta; cupones vencidos",
     "top": false,
     "sinCondicion": false,
     "montoMin": 0,
@@ -4484,7 +4484,7 @@ const DATA = [
     "extranjero": false,
     "dificultad": 3,
     "url": "https://www.imagin.com/cuentas/domicilia-tu-nomina",
-    "actualizado": "30/12/2026"
+    "actualizado": "02/01/2027"
   },
   {
     "cat": "nomina",
@@ -9375,6 +9375,231 @@ const DATA = [
     "plazos": [
       "medio"
     ]
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "entidad": "Self Bank",
+    "producto": "Depósito 3 meses (dinero nuevo)",
+    "rate": 3.05,
+    "rateLabel": "TAE 3 meses (90 días)",
+    "desc": "Depósito de 90 días con 3,05% TAE para nuevos clientes y clientes actuales que aumenten su saldo en efectivo mediante aportaciones externas elegibles. De 6.000 a 1.000.000 €. Si al vencimiento no se acredita la elegibilidad, remunera 2,55% TAE (2,5256% TIN). No exige inversión adicional ni renovación automática.",
+    "cap": "6.000 €–1.000.000 €",
+    "condiciones": [
+      [
+        "TAE / TIN",
+        "3,05% / 3,0155%"
+      ],
+      [
+        "Plazo",
+        "3 meses (90 días)"
+      ],
+      [
+        "Importe",
+        "6.000–1.000.000 €"
+      ],
+      [
+        "Dinero nuevo",
+        "Aumento de patrimonio con aportaciones externas; comprobación al vencimiento"
+      ],
+      [
+        "Intereses",
+        "Al vencimiento"
+      ],
+      [
+        "Cancelación",
+        "Total con dos días hábiles de preaviso; capital íntegro sin intereses ni comisión"
+      ],
+      [
+        "Cuenta",
+        "Cuenta Self sin mantenimiento"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad (Singular Bank)"
+      ]
+    ],
+    "verdict": "El 3,05% requiere acreditar el dinero nuevo; no es la rentabilidad de la cuenta corriente.",
+    "deadline": null,
+    "top": false,
+    "sinCondicion": false,
+    "montoMin": 6000,
+    "montoMax": 1000000,
+    "plazos": [
+      "corto"
+    ],
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 2,
+    "url": "https://www.selfbank.es/ahorrar/depositos/deposito-3-meses-nuevos-saldos",
+    "actualizado": "02/01/2027",
+    "status": "active"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "entidad": "Self Bank",
+    "producto": "Depósito cancelable 3 meses",
+    "rate": 2.55,
+    "rateLabel": "TAE 3 meses (90 días)",
+    "desc": "Depósito ordinario de 90 días, sin vinculaciones, de 6.000 a 1.000.000 €. Intereses al vencimiento; permite recuperar el capital mediante cancelación total anticipada, sin intereses. No se renueva automáticamente.",
+    "cap": "6.000 €–1.000.000 €",
+    "condiciones": [
+      [
+        "TAE / TIN",
+        "2,55% / 2,5256%"
+      ],
+      [
+        "Plazo",
+        "3 meses (90 días)"
+      ],
+      [
+        "Importe",
+        "6.000–1.000.000 €"
+      ],
+      [
+        "Intereses",
+        "Al vencimiento"
+      ],
+      [
+        "Cancelación",
+        "Total; capital íntegro, sin intereses"
+      ],
+      [
+        "Vinculaciones",
+        "Ninguna inversión adicional"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad (Singular Bank)"
+      ]
+    ],
+    "verdict": "Alternativa ordinaria sin requisito de dinero nuevo.",
+    "deadline": null,
+    "top": false,
+    "sinCondicion": true,
+    "montoMin": 6000,
+    "montoMax": 1000000,
+    "plazos": [
+      "corto"
+    ],
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 1,
+    "url": "https://www.selfbank.es/ahorrar/depositos",
+    "actualizado": "02/01/2027",
+    "status": "active"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "entidad": "Self Bank",
+    "producto": "Depósito cancelable 6 meses",
+    "rate": 2.55,
+    "rateLabel": "TAE 6 meses (180 días)",
+    "desc": "Depósito ordinario a seis meses sin vinculaciones ni renovación automática. Entre 6.000 y 1.000.000 €, con pago trimestral de intereses; cancelación total anticipada con devolución íntegra del capital y pérdida de intereses del trimestre en curso.",
+    "cap": "6.000 €–1.000.000 €",
+    "condiciones": [
+      [
+        "TAE / TIN",
+        "2,55% / 2,5259%"
+      ],
+      [
+        "Plazo",
+        "6 meses (180 días)"
+      ],
+      [
+        "Importe",
+        "6.000–1.000.000 €"
+      ],
+      [
+        "Intereses",
+        "Trimestrales"
+      ],
+      [
+        "Cancelación",
+        "Total; pierde intereses del trimestre en curso"
+      ],
+      [
+        "Vinculaciones",
+        "Ninguna inversión adicional"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad (Singular Bank)"
+      ]
+    ],
+    "verdict": "El 2,55% es TAE anual, no una ganancia del 2,55% en seis meses.",
+    "deadline": null,
+    "top": false,
+    "sinCondicion": true,
+    "montoMin": 6000,
+    "montoMax": 1000000,
+    "plazos": [
+      "corto",
+      "medio"
+    ],
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 1,
+    "url": "https://www.selfbank.es/ahorrar/depositos",
+    "actualizado": "02/01/2027",
+    "status": "active"
+  },
+  {
+    "cat": "deposito",
+    "tipo": "tradicional",
+    "entidad": "Self Bank",
+    "producto": "Depósito 24 meses (cancelable desde 6 meses)",
+    "rate": 2.75,
+    "rateLabel": "TAE 24 meses",
+    "desc": "Depósito a dos años sin vinculación adicional, de 6.000 a 1.000.000 €, con abono mensual y sin renovación automática. No puede cancelarse durante los primeros 6 meses; después, admite cancelación total con comisión del 0,50% del principal, limitada a los intereses brutos devengados.",
+    "cap": "6.000 €–1.000.000 €",
+    "condiciones": [
+      [
+        "TAE / TIN",
+        "2,75% / 2,7159%"
+      ],
+      [
+        "Plazo",
+        "24 meses"
+      ],
+      [
+        "Importe",
+        "6.000–1.000.000 €"
+      ],
+      [
+        "Intereses",
+        "Mensuales"
+      ],
+      [
+        "Cancelación",
+        "No durante los primeros 6 meses; luego solo total, comisión 0,50% limitada a intereses brutos"
+      ],
+      [
+        "Vinculaciones",
+        "Ninguna inversión adicional"
+      ],
+      [
+        "Garantía",
+        "FGD español: 100.000 € por depositante y entidad (Singular Bank)"
+      ]
+    ],
+    "verdict": "Comprueba la necesidad de liquidez antes de elegir el plazo.",
+    "deadline": null,
+    "top": false,
+    "sinCondicion": true,
+    "montoMin": 6000,
+    "montoMax": 1000000,
+    "plazos": [
+      "largo"
+    ],
+    "requiereNomina": false,
+    "extranjero": false,
+    "dificultad": 1,
+    "url": "https://www.selfbank.es/ahorrar/depositos",
+    "actualizado": "02/01/2027",
+    "status": "active"
   }
 ].filter(item => !["expired", "unverified"].includes(item.status) && (!item.validUntil || Date.now() < Date.parse(item.validUntil)) && !/\braisin\b/i.test([item.entidad,item.producto,item.url,item.guideUrl,item.canal,item.contratacion,...(Array.isArray(item.condiciones)?item.condiciones.flat():[])].filter(Boolean).join(" ")));
 
